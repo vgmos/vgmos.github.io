@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Buck Converter Tool
-description: Interactive ideal-component buck converter calculator — duty cycle, inductor current ripple, and output voltage ripple with live CCM and fixed-frequency DCM switching waveforms.
+description: Interactive ideal-component buck converter calculator for duty cycle, inductor current ripple, and output voltage ripple, with live CCM and fixed-frequency DCM switching waveforms.
 permalink: /tools/buck-converter/
 stylesheets:
   - /css/tools/buck-converter.css
@@ -187,7 +187,7 @@ stylesheets:
         </div>
       </div>
 
-      <p class="bc-note" id="dcm-note"><strong>Light-load note:</strong> Δi<sub>L</sub>/2 exceeds i<sub>O</sub>, so inductor current reverses late in each cycle. Forced CCM allows that reverse current; a diode-rectified buck — or a synchronous buck with diode emulation — opens the low-side path near zero current and enters DCM. Enable DCM to inspect that regime.</p>
+      <p class="bc-note" id="dcm-note"><strong>Light-load note:</strong> Δi<sub>L</sub>/2 exceeds i<sub>O</sub>, so inductor current reverses late in each cycle. Forced CCM allows that reverse current; a diode-rectified buck, or a synchronous buck with diode emulation, opens the low-side path near zero current and enters DCM. Enable DCM to inspect that regime.</p>
     </div>
 
     <div class="bc-workbench-scope">
@@ -302,14 +302,14 @@ stylesheets:
 
   <section class="post-content project-body">
     <h2>Follow the current</h2>
-    <p>A linear regulator drops excess input voltage across a pass transistor, dissipating the difference as heat. A buck converter avoids that loss by transferring energy in discrete magnetic packets: two switches chop <var>v</var><sub>IN</sub> into a rectangular pulse train at <var>v</var><sub>SW</sub>, and the <span class="math-inline"><var>L</var><sub>X</sub>–<var>C</var><sub>O</sub></span> filter averages those pulses into a quiet output rail <var>v</var><sub>OUT</sub>.</p>
-    <p>To see how, follow the inductor current <var>i</var><sub>L</sub>. When the high-side switch S<sub>H</sub> closes, <var>L</var><sub>X</sub> sees <span class="math-inline"><var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub></span> across its terminals, ramping <var>i</var><sub>L</sub> upward into the output while energizing its magnetic field. When S<sub>H</sub> opens, that stored magnetic energy keeps <var>i</var><sub>L</sub> continuous — because <span class="math-inline"><var>v</var><sub>L</sub> = <var>L</var><sub>X</sub> · d<var>i</var><sub>L</sub>/d<var>t</var></span>, interrupting <var>i</var><sub>L</sub> instantaneously would force an unbounded voltage across the inductor. Instead, <var>v</var><sub>SW</sub> snaps toward ground and the low-side switch S<sub>L</sub> closes, providing a freewheeling return path while the opposing voltage <span class="math-inline">−<var>v</var><sub>OUT</sub></span> drains the stored energy into the output and ramps <var>i</var><sub>L</sub> back down.</p>
-    <p>Because the load draws a steady current <var>i</var><sub>O</sub>, the output capacitor C<sub>O</sub> absorbs the difference: <span class="math-inline"><var>i</var><sub>C</sub> = <var>i</var><sub>L</sub> − <var>i</var><sub>O</sub></span>. Whenever <var>i</var><sub>L</sub> exceeds <var>i</var><sub>O</sub>, surplus current charges C<sub>O</sub> and lifts <var>v</var><sub>OUT</sub>; whenever <var>i</var><sub>L</sub> dips below <var>i</var><sub>O</sub>, C<sub>O</sub> supplies the shortfall and <var>v</var><sub>OUT</sub> falls. Since capacitor voltage is the integral of <span class="math-inline"><var>i</var><sub>C</sub>/<var>C</var><sub>O</sub></span>, an ideal capacitor's voltage valleys and peaks land right where <var>i</var><sub>L</sub> crosses <var>i</var><sub>O</sub> — midway through <var>t</var><sub>ON</sub> and midway through <var>t</var><sub>OFF</sub> (a quarter-cycle lag at 50% duty), never at the switch edges. Raise C<sub>O</sub> at a fixed operating point and watch: <var>i</var><sub>L</sub> stays unchanged, yet the same charge packet moves <var>v</var><sub>OUT</sub> far less. That cleanly separates the two passives: <var>L</var><sub>X</sub> sets current ripple, and C<sub>O</sub> sets voltage ripple.</p>
+    <p>A linear regulator drops excess input voltage across a pass transistor, dissipating the difference as heat. A buck converter avoids that loss by transferring energy in discrete magnetic packets: two switches chop <var>v</var><sub>IN</sub> into a rectangular pulse train at <var>v</var><sub>SW</sub>, and the <span class="math-inline"><var>L</var><sub>X</sub>–<var>C</var><sub>O</sub></span> filter averages those pulses into a smooth output rail <var>v</var><sub>OUT</sub>.</p>
+    <p>To see how, let us follow the inductor current <var>i</var><sub>L</sub>. When the high-side switch S<sub>H</sub> closes, <var>L</var><sub>X</sub> sees <span class="math-inline"><var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub></span>, so <var>i</var><sub>L</sub> ramps up and energy builds in the inductor's magnetic field. What happens when S<sub>H</sub> opens? Since <span class="math-inline"><var>v</var><sub>L</sub> = <var>L</var><sub>X</sub> · d<var>i</var><sub>L</sub>/d<var>t</var></span>, <var>i</var><sub>L</sub> cannot change instantly; an abrupt step would require an unbounded voltage across the inductor. The switch node <var>v</var><sub>SW</sub> therefore falls toward ground, and the low-side switch S<sub>L</sub> closes to give <var>i</var><sub>L</sub> a freewheeling path. <var>L</var><sub>X</sub> now sees <span class="math-inline">−<var>v</var><sub>OUT</sub></span>, so <var>i</var><sub>L</sub> ramps down as the stored energy flows into the output.</p>
+    <p>Because the load draws a steady current <var>i</var><sub>O</sub>, the output capacitor C<sub>O</sub> absorbs the difference: <span class="math-inline"><var>i</var><sub>C</sub> = <var>i</var><sub>L</sub> − <var>i</var><sub>O</sub></span>. When <var>i</var><sub>L</sub> exceeds <var>i</var><sub>O</sub>, the surplus current charges C<sub>O</sub> and <var>v</var><sub>OUT</sub> rises. When <var>i</var><sub>L</sub> falls below <var>i</var><sub>O</sub>, C<sub>O</sub> supplies the difference and <var>v</var><sub>OUT</sub> falls. Since capacitor voltage is the integral of <span class="math-inline"><var>i</var><sub>C</sub>/<var>C</var><sub>O</sub></span>, the valleys and peaks of an ideal capacitor's voltage occur where <var>i</var><sub>L</sub> crosses <var>i</var><sub>O</sub>: midway through <var>t</var><sub>ON</sub> and midway through <var>t</var><sub>OFF</sub> (a quarter-cycle lag at 50% duty), not at the switch edges. If we raise C<sub>O</sub> at a fixed operating point, <var>i</var><sub>L</sub> does not change, but the same charge packet moves <var>v</var><sub>OUT</sub> much less. The two passives thus have separate roles: <var>L</var><sub>X</sub> sets the current ripple, and C<sub>O</sub> sets the voltage ripple that this current produces.</p>
     <h2>Steady-state balance and DCM</h2>
-    <p>In periodic steady state, inductor current must end each cycle where it began; otherwise net magnetic flux would build without bound. The volt-seconds applied during <var>t</var><sub>ON</sub> must therefore balance those applied during <var>t</var><sub>OFF</sub>: <span class="math-inline">(<var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub>) · <var>t</var><sub>ON</sub></span> = <span class="math-inline"><var>v</var><sub>OUT</sub> · <var>t</var><sub>OFF</sub></span>. In continuous conduction mode (CCM), where <span class="math-inline"><var>t</var><sub>ON</sub> + <var>t</var><sub>OFF</sub> = <var>t</var><sub>SW</sub></span>, volt-second balance sets the duty cycle directly: <span class="math-inline"><var>D</var> = <var>t</var><sub>ON</sub>/<var>t</var><sub>SW</sub></span> = <span class="math-inline"><var>v</var><sub>OUT</sub>/<var>v</var><sub>IN</sub></span>.</p>
-    <p>That same ramp fixes the peak-to-peak inductor-current ripple: <span class="math-inline">Δ<var>i</var><sub>L</sub> = (<var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub>) · <var>t</var><sub>ON</sub>/<var>L</var><sub>X</sub></span> = <span class="math-inline">(<var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub>) · <var>D</var>/(<var>f</var><sub>SW</sub> · <var>L</var><sub>X</sub>)</span>. Notice that <var>i</var><sub>O</sub> does not appear — in CCM, changing the load shifts the triangle wave vertically without changing its peak-to-peak height. Designing for roughly 25–50% current ripple at full load is a practical rule of thumb that trades inductor volume and transient slew rate against peak switch current and conduction loss, not a ratio that holds across load.</p>
-    <p>When <var>i</var><sub>O</sub> falls below <span class="math-inline">Δ<var>i</var><sub>L</sub>/2</span>, the valley of <var>i</var><sub>L</sub> crosses zero. A forced-CCM synchronous stage keeps S<sub>L</sub> closed and allows reverse current — pulling charge back out of C<sub>O</sub> toward ground and circulating energy at light load. Enable <strong>DCM</strong> to explore diode emulation instead: S<sub>L</sub> opens as <var>i</var><sub>L</sub> reaches the zero-cross threshold <var>i</var><sub>ZC</sub>, leaving both switches open while C<sub>O</sub> carries the load alone. Unclamped, <var>v</var><sub>SW</sub> settles to <var>v</var><sub>OUT</sub> (or rings around <var>v</var><sub>OUT</sub> against any parasitic switch-node capacitance C<sub>SW</sub>), and the controller shortens <var>D</var> so each smaller energy packet matches the lighter load.</p>
-    <p>This stage assumes ideal switches, zero dead time, and lossless reactances so the core energy transfer remains transparent. Adding output ESR superposes an in-phase drop <span class="math-inline"><var>i</var><sub>C</sub> · <var>R</var><sub>ESR</sub></span> directly onto terminal <var>v</var><sub>OUT</sub>, reshaping the smooth piecewise-parabolic capacitor ripple toward a triangle without changing duty cycle or inductor current.</p>
+    <p>In periodic steady state, inductor current must end each cycle where it began; otherwise net magnetic flux would build without bound. The volt-seconds applied during <var>t</var><sub>ON</sub> must therefore balance those applied during <var>t</var><sub>OFF</sub>: <span class="math-inline">(<var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub>) · <var>t</var><sub>ON</sub></span> = <span class="math-inline"><var>v</var><sub>OUT</sub> · <var>t</var><sub>OFF</sub></span>. In continuous conduction mode (CCM), where <span class="math-inline"><var>t</var><sub>ON</sub> + <var>t</var><sub>OFF</sub> = <var>t</var><sub>SW</sub></span>, volt-second balance sets the duty cycle: <span class="math-inline"><var>D</var> = <var>t</var><sub>ON</sub>/<var>t</var><sub>SW</sub></span> = <span class="math-inline"><var>v</var><sub>OUT</sub>/<var>v</var><sub>IN</sub></span>.</p>
+    <p>That same ramp fixes the peak-to-peak inductor-current ripple: <span class="math-inline">Δ<var>i</var><sub>L</sub> = (<var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub>) · <var>t</var><sub>ON</sub>/<var>L</var><sub>X</sub></span> = <span class="math-inline">(<var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub>) · <var>D</var>/(<var>f</var><sub>SW</sub> · <var>L</var><sub>X</sub>)</span>. Note that <var>i</var><sub>O</sub> does not appear. In CCM, changing the load shifts the triangle wave vertically without changing its peak-to-peak height. A common rule of thumb is to design for roughly 25–50% current ripple at full load. This choice trades inductor volume and transient slew rate against peak switch current and conduction loss. The percentage applies at full load only, since Δ<var>i</var><sub>L</sub> stays fixed as the load changes.</p>
+    <p>When <var>i</var><sub>O</sub> falls below <span class="math-inline">Δ<var>i</var><sub>L</sub>/2</span>, the valley of <var>i</var><sub>L</sub> crosses zero. A forced-CCM synchronous stage keeps S<sub>L</sub> closed and allows reverse current. This current pulls charge back out of C<sub>O</sub> toward ground and circulates energy at light load. Enable <strong>DCM</strong> to explore diode emulation instead: S<sub>L</sub> opens as <var>i</var><sub>L</sub> reaches the zero-cross threshold <var>i</var><sub>ZC</sub>, leaving both switches open while C<sub>O</sub> carries the load alone. Unclamped, <var>v</var><sub>SW</sub> settles to <var>v</var><sub>OUT</sub> (or rings around <var>v</var><sub>OUT</sub> against any parasitic switch-node capacitance C<sub>SW</sub>), and the controller shortens <var>D</var> so each smaller energy packet matches the lighter load.</p>
+    <p>This stage assumes ideal switches, zero dead time, and lossless reactances, so that the core energy transfer is easy to see. Adding output ESR adds an in-phase drop <span class="math-inline"><var>i</var><sub>C</sub> · <var>R</var><sub>ESR</sub></span> to the terminal voltage <var>v</var><sub>OUT</sub>. This drop reshapes the smooth piecewise-parabolic capacitor ripple toward a triangle without changing duty cycle or inductor current.</p>
   </section>
 </article>
 
@@ -895,7 +895,13 @@ stylesheets:
 
   /* ---------- SVG plotting ---------- */
   var NS = "http://www.w3.org/2000/svg";
-  var W = 680;
+  // Plot width in SVG units. Phones use a narrower width so labels render near 12 px, not 8 px.
+  var W_DESKTOP = 680;
+  var W_MOBILE = 440;
+  var W = W_DESKTOP;
+  function plotWidth() {
+    return window.innerWidth <= 700 ? W_MOBILE : W_DESKTOP;
+  }
   var M = { l: 8, r: 76, t: 24, b: 8 };
   var AXIS_H = 24;
 
@@ -951,6 +957,7 @@ stylesheets:
     };
 
     while (svg.firstChild) { svg.removeChild(svg.firstChild); }
+    svg.setAttribute("viewBox", "0 0 " + W + " " + h);
     registryCursor[svg.id] = {};
 
     // ON-time shading
@@ -1482,6 +1489,7 @@ stylesheets:
   /* ---------- render ---------- */
   function render() {
     if (disposed) { return; }
+    W = plotWidth();
     clearDeltaProbe();
     var s = workingState();
     var d = designValues(state);
@@ -1540,7 +1548,7 @@ stylesheets:
     if (r.requestedDcm && !r.dcmValid) {
       notes.push("<strong>DCM boundary:</strong> " + r.dcmReason + " The plots below show the forced-CCM solution rather than an artificial idle interval.");
     } else if (!dcmEnabled && r.iVal < 0) {
-      notes.push("<strong>Light-load note:</strong> Δi<sub>L</sub>/2 exceeds i<sub>O</sub>, so inductor current reverses late in each cycle. Forced CCM allows that reverse current; a diode-rectified buck — or a synchronous buck with diode emulation — opens the low-side path near zero current and enters DCM. Enable DCM to inspect that regime.");
+      notes.push("<strong>Light-load note:</strong> Δi<sub>L</sub>/2 exceeds i<sub>O</sub>, so inductor current reverses late in each cycle. Forced CCM allows that reverse current; a diode-rectified buck, or a synchronous buck with diode emulation, opens the low-side path near zero current and enters DCM. Enable DCM to inspect that regime.");
     }
     if (notes.length) {
       el["dcm-note"].innerHTML = notes.join("<br> ");

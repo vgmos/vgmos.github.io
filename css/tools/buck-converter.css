@@ -1359,7 +1359,7 @@
 }
 .bc-dek {
   max-width: 700px;
-  font: 400 var(--type-body)/var(--leading-body) var(--font-text);
+  font: 400 1.125rem/1.75rem var(--font-text);
 }
 .bc-presets,
 .bc-mode,

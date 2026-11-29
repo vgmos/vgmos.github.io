@@ -14,7 +14,7 @@ topics:
   - CAD modeling
 status: DATE 2020 paper; device published in Nature Electronics 2019
 date: 2020-03-01
-summary: Modeling how floating-gate charge tunes subthreshold conductance, then training an array of those weights to calibrate a 4-bit DAC.
+summary: A compact model of a floating-gate cell whose stored charge sets its subthreshold conductance. An array of these cells is then trained to calibrate a 4-bit DAC.
 description: Y-Flash floating-gate memristive device modeling with the Technion ASIC2 group, including Verilog-A CAD infrastructure, small-signal analysis, and a trainable 4-bit DAC architecture.
 ---
 
@@ -22,11 +22,11 @@ My BITS undergraduate thesis grew into a two-year collaboration with the ASIC<su
 
 ## How a floating gate stores an analog weight
 
-A Y-Flash cell pairs two NMOS transistors in a standard 180 nm CMOS process — requiring no extra process masks — around one shared, electrically isolated polysilicon **floating gate**: an injection transistor for charge transfer and a readout transistor for sensing ([Danial et al., 2019](https://doi.org/10.1038/s41928-019-0331-1)). Applying a high positive program pulse (~5 V) injects hot electrons onto the floating gate, screening the readout channel, raising its effective threshold voltage <var>V</var><sub>th</sub>, and throttling readout current; applying an erase pulse (~8 V) drives band-to-band tunneling hot-hole injection to neutralize that charge, lowering <var>V</var><sub>th</sub> and restoring current. Because oxide insulates the floating gate completely, the stored analog state persists once the pulse ends.
+A Y-Flash cell is built in a standard 180 nm CMOS process with no extra masks. Two NMOS transistors share one electrically isolated polysilicon **floating gate**: an injection transistor for charge transfer and a readout transistor for sensing ([Danial et al., 2019](https://doi.org/10.1038/s41928-019-0331-1)). A positive program pulse (~5 V) injects hot electrons onto the floating gate. This charge screens the readout channel, raises the readout transistor's effective threshold voltage <var>V</var><sub>th</sub>, and reduces the readout current. An erase pulse (~8 V) drives band-to-band-tunneling hot-hole injection, which neutralizes the charge, lowers <var>V</var><sub>th</sub>, and restores the current. Because oxide insulates the floating gate completely, the stored analog state persists once the pulse ends.
 
-Readout operates at a lower bias in **subthreshold**, where drain current varies exponentially with threshold voltage while keeping static current in the nanoamp-to-microamp range. Because the floating gate couples capacitively to the read terminal, the large-signal <var>I</var>–<var>V</var> curve bends steeply upward with bias; yet perturbing the terminal slightly around a fixed operating point produces a linear incremental response, <span class="math-inline">Δ<var>I</var> ≈ <var>g</var><sub>read</sub>&thinsp;Δ<var>V</var></span>, whose local slope <var>g</var><sub>read</sub> is tuned directly by the stored charge. Below frequencies where floating-gate and junction capacitances begin to shunt the channel, the cell behaves to first order as a nonvolatile, programmable incremental conductance ([Danial et al., DATE 2020](https://doi.org/10.23919/DATE48585.2020.9116354)).
+Readout operates at a lower bias in **subthreshold**, where drain current varies exponentially with threshold voltage while keeping static current in the nanoamp-to-microamp range. Because the floating gate couples capacitively to the read terminal, the large-signal <var>I</var>–<var>V</var> curve bends steeply upward with bias. A small perturbation around a fixed operating point, however, produces a linear incremental response, <span class="math-inline">Δ<var>I</var> ≈ <var>g</var><sub>read</sub>&thinsp;Δ<var>V</var></span>, and the stored charge sets the local slope <var>g</var><sub>read</sub>. Below frequencies where floating-gate and junction capacitances begin to shunt the channel, the cell behaves to first order as a nonvolatile, programmable incremental conductance ([Danial et al., DATE 2020](https://doi.org/10.23919/DATE48585.2020.9116354)).
 
-Designing real circuits around Y-Flash therefore requires a compact model that unifies both regimes — high-voltage charge dynamics and low-voltage subthreshold conduction — alongside device-to-device variation and neighbor disturbances.
+Designing real circuits around Y-Flash therefore requires a compact model that covers both regimes (high-voltage charge dynamics and low-voltage subthreshold conduction), along with device-to-device variation and neighbor disturbances.
 
 <figure class="source-figure source-figure--wide">
   <div class="source-figure__frame">
@@ -37,19 +37,19 @@ Designing real circuits around Y-Flash therefore requires a compact model that u
 
 ## Bringing the device into Cadence
 
-The centerpiece of my work was the **Verilog-A compact model**, which let analog designers drop Y-Flash directly into Cadence Virtuoso schematics alongside standard CMOS transistors. Driven with 50%-duty, 20 µs pulses, the deterministic model resolves more than 650 continuous resistance states — a bound on numerical granularity rather than hardware noise margin, since the *Nature Electronics* device paper demonstrates 65 experimentally distinguishable resistive states. The modeling suite covers:
+My main contribution was the **Verilog-A compact model**, which lets analog designers place Y-Flash cells in Cadence Virtuoso schematics alongside standard CMOS transistors. Driven with 50%-duty, 20 µs pulses, the deterministic model resolves more than 650 continuous resistance states. This number reflects numerical granularity, not hardware noise margin; the *Nature Electronics* device paper demonstrates 65 experimentally distinguishable resistive states. The modeling suite covers:
 
 - program and erase dynamics fitted to measured Y-Flash switching data;
 - a subthreshold read equation mapping stored floating-gate threshold voltage to readout current;
 - a Cadence Virtuoso Verilog-A implementation exposing coupling ratio, initial threshold voltage, programming constants, read-current scaling, and timestep resolution;
 - a stochastic extension for Monte Carlo variation studies;
-- small-signal equivalent circuits delineating the voltage and frequency boundaries where the device acts as a passive incremental resistance.
+- small-signal equivalent circuits that define the voltage and frequency limits within which the device acts as a passive incremental resistance.
 
 The DATE 2020 paper integrates this model into a full top-down CAD flow spanning schematic simulation, Monte Carlo variation, layout, DRC/LVS, and parasitic extraction.
 
 ## Training a 4-bit DAC instead of matching it
 
-Conventional binary-weighted DACs earn sub-0.5 LSB linearity through large silicon area, common-centroid layout, and factory trim. In a follow-on study inspired by [DIDACTIC](https://doi.org/10.1109/JETCAS.2017.2780251), I explored inverting that tradeoff: begin with an imperfectly matched array of analog weights and *train* their states in situ until the output staircase locks onto the target codes. My earlier study used a VTEAM model fitted to an HfO<sub>x</sub> memristor in a 2T1R synapse; moving to Y-Flash introduced a distinct circuit constraint — living with asymmetric program/erase voltages and a fixed read bias.
+Conventional binary-weighted DACs achieve sub-0.5 LSB linearity through large silicon area, common-centroid layout, and factory trim. In a follow-on study inspired by [DIDACTIC](https://doi.org/10.1109/JETCAS.2017.2780251), I explored the opposite approach: start with an imperfectly matched array of analog weights and *train* their states in situ until the output staircase matches the target codes. My earlier study used a VTEAM model fitted to an HfO<sub>x</sub> memristor in a 2T1R synapse; moving to Y-Flash added a new circuit constraint: asymmetric program/erase voltages and a fixed read bias.
 
 <figure class="source-figure">
   <div class="source-figure__frame">
@@ -58,17 +58,17 @@ Conventional binary-weighted DACs earn sub-0.5 LSB linearity through large silic
   <figcaption><strong>My Y-Flash 4-bit DAC concept.</strong> Four floating-gate cells supply trainable branch currents into a transimpedance amplifier's virtual ground while an external training loop updates their threshold states.</figcaption>
 </figure>
 
-Follow a single branch in the 4×1 array: asserting a digital bit applies the 1.8 V read voltage to its Y-Flash cell, injecting a DC branch current set by that cell's stored threshold voltage into the transimpedance amplifier's virtual ground. Under ideal feedback, the enabled branches sum cleanly — <var>I</var><sub>sum</sub> ≈ <span class="math-inline"><var>B</var><sub>1</sub><var>I</var><sub>1</sub></span> + <span class="math-inline"><var>B</var><sub>2</sub><var>I</var><sub>2</sub></span> + <span class="math-inline"><var>B</var><sub>3</sub><var>I</var><sub>3</sub></span> + <span class="math-inline"><var>B</var><sub>4</sub><var>I</var><sub>4</sub></span>, producing <span class="math-inline"><var>V</var><sub>out</sub> ≈ −<var>R</var><sub>f</sub>&thinsp;<var>I</var><sub>sum</sub></span> (with each <var>B</var> equal to 0 or 1). Uniform DAC steps emerge once training drives those four currents into a 1:2:4:8 binary progression — which, because subthreshold current depends exponentially on threshold voltage, corresponds to four nearly equidistant values of <var>V</var><sub>th</sub>. During training, an external loop compares the sensed output against each target code and routes program or erase pulses to nudge each cell's threshold up or down.
+Consider a single branch in the 4×1 array. Asserting a digital bit applies the 1.8 V read voltage to its Y-Flash cell. The cell then injects a DC branch current, set by its stored threshold voltage, into the transimpedance amplifier's virtual ground. With ideal feedback, the enabled branch currents add: <var>I</var><sub>sum</sub> ≈ <span class="math-inline"><var>B</var><sub>1</sub><var>I</var><sub>1</sub></span> + <span class="math-inline"><var>B</var><sub>2</sub><var>I</var><sub>2</sub></span> + <span class="math-inline"><var>B</var><sub>3</sub><var>I</var><sub>3</sub></span> + <span class="math-inline"><var>B</var><sub>4</sub><var>I</var><sub>4</sub></span>, and <span class="math-inline"><var>V</var><sub>out</sub> ≈ −<var>R</var><sub>f</sub>&thinsp;<var>I</var><sub>sum</sub></span> (each <var>B</var> is 0 or 1). The DAC steps become uniform once training sets the four currents in a 1:2:4:8 ratio. Since subthreshold current depends exponentially on threshold voltage, this ratio corresponds to four nearly equidistant values of <var>V</var><sub>th</sub>. During training, an external loop compares the sensed output against each target code and routes program or erase pulses to move each cell's threshold up or down.
 
-Process voltage ratings shaped the array immediately. Programming requires 5 V pulses and erasing requires 8 V; integrating DIDACTIC's 2T1R access switches on chip would demand charge pumps and transistors able to withstand more than 8 V, which the TowerJazz process did not offer. Driving bare 1R cells from an external test bench sidestepped that breakdown limit for a proof of concept, keeping the core array compact while leaving the high-voltage training interface off chip.
+The process voltage ratings set the array architecture. Programming requires 5 V pulses and erasing requires 8 V; integrating DIDACTIC's 2T1R access switches on chip would demand charge pumps and transistors able to withstand more than 8 V, which the TowerJazz process did not offer. For a proof of concept, bare 1R cells driven from an external test bench avoid that breakdown limit. This keeps the core array compact and leaves the high-voltage training interface off chip.
 
-A subtle analog bottleneck surfaces at code `0000`: op-amp input offset. An assumed ±2 mV offset amplified 45× by the readout chain shifts the zero-code output by up to 90 mV. Under this unipolar positive read bias (1.8 V into a 0 V virtual ground), enabled branches inject current in only one direction — and at code `0000`, none of the four bit branches conduct at all — so training the four binary weights alone cannot cancel a bipolar offset. To absorb offset of either sign, I proposed adding two dedicated trim cells of opposing polarity: measure the zero-code error first, program whichever trim cell zeroes it out, and hold that cell active while training the four binary weights and throughout normal conversion.
+A subtle analog problem appears at code `0000`: op-amp input offset. An assumed ±2 mV offset amplified 45× by the readout chain shifts the zero-code output by up to 90 mV. With this unipolar positive read bias (1.8 V into a 0 V virtual ground), the enabled branches inject current in only one direction, and at code `0000` no bit branch conducts at all. Training the four binary weights alone therefore cannot cancel a bipolar offset. To absorb offset of either sign, I proposed adding two dedicated trim cells of opposing polarity: measure the zero-code error first, program whichever trim cell zeroes it out, and hold that cell active while training the four binary weights and throughout normal conversion.
 
 <figure class="source-figure source-figure--wide">
   <div class="source-figure__frame">
     <img src="{{ '/assets/projects/y-flash/y-flash-threshold-training.png' | relative_url }}" alt="Training plot showing four Y-Flash threshold voltages converging over roughly 300 samples." width="1295" height="906" loading="lazy" decoding="async">
   </div>
-  <figcaption><strong>My DAC training simulation.</strong> Program and erase pulses steer the four initially identical threshold voltages into nearly evenly spaced subthreshold levels (~1.11 to 1.41 V) over ~300 training samples — equal spacing in <var>V</var><sub>th</sub> that maps exponentially into binary-weighted branch currents.</figcaption>
+  <figcaption><strong>My DAC training simulation.</strong> Program and erase pulses steer the four initially identical threshold voltages into nearly evenly spaced subthreshold levels (~1.11 to 1.41 V) over ~300 training samples. Equal spacing in <var>V</var><sub>th</sub> maps exponentially into binary-weighted branch currents.</figcaption>
 </figure>
 
 <figure class="source-figure source-figure--wide">
@@ -78,7 +78,7 @@ A subtle analog bottleneck surfaces at code `0000`: op-amp input offset. An assu
   <figcaption><strong>My simulated DAC response, before and after training.</strong> Training corrects an irregular initial transfer curve into a uniform 4-bit staircase (plotted as output voltage magnitude <span class="math-inline"><var>A</var>(V)</span> across the initial and final 16-code sweeps).</figcaption>
 </figure>
 
-In preliminary SPICE simulations with ideal peripheral blocks, the trained 4-bit core reached 0.25 LSB DNL and 0.26 LSB INL — validating weight convergence before introducing non-ideal peripherals, implementing the proposed offset-trim cells, or taping out silicon.
+In preliminary SPICE simulations with ideal peripheral blocks, the trained 4-bit core reached 0.25 LSB DNL and 0.26 LSB INL. This result validates weight convergence only; it does not yet include non-ideal peripherals, the proposed offset-trim cells, or silicon.
 
 ## Published work
 
@@ -88,4 +88,4 @@ In preliminary SPICE simulations with ideal peripheral blocks, the trained 4-bit
 
 ## Further reading
 
-- Loai Danial, Nicolás Wainstein, Shraga Kraus, and Shahar Kvatinsky, ["DIDACTIC: A Data-Intelligent Digital-to-Analog Converter with a Trainable Integrated Circuit using Memristors,"](https://doi.org/10.1109/JETCAS.2017.2780251) IEEE Journal on Emerging and Selected Topics in Circuits and Systems, vol. 8, no. 1, pp. 146–158, March 2018 — the trainable-DAC approach behind my follow-on study.
+- Loai Danial, Nicolás Wainstein, Shraga Kraus, and Shahar Kvatinsky, ["DIDACTIC: A Data-Intelligent Digital-to-Analog Converter with a Trainable Integrated Circuit using Memristors,"](https://doi.org/10.1109/JETCAS.2017.2780251) IEEE Journal on Emerging and Selected Topics in Circuits and Systems, vol. 8, no. 1, pp. 146–158, March 2018. The trainable-DAC approach behind my follow-on study.

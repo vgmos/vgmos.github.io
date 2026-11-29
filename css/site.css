@@ -334,8 +334,7 @@ p {
   align-items: center;
   gap: 28px;
 }
-.site-nav .page-link,
-.site-nav .page-link:not(:last-child) {
+.site-nav .page-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -368,15 +367,14 @@ body:has(main[data-nav-section="about"]) .page-link--about {
   height: 44px;
   padding: 0;
   place-items: center;
-  border: 1px solid var(--field-border);
+  border: 0;
   border-radius: var(--field-radius);
   color: var(--ink);
-  background: var(--paper);
+  background: transparent;
   cursor: pointer;
 }
 .theme-toggle:hover {
   background: var(--soft);
-  border-color: var(--accent);
 }
 .theme-toggle__icon {
   position: absolute;
@@ -502,7 +500,8 @@ html[data-theme="dark"] .theme-toggle__icon--moon {
   font-size: var(--type-body);
   line-height: var(--leading-body);
 }
-.list-item--tool .item-summary {
+.list-item--tool .item-summary,
+.list-item--project .item-summary {
   max-width: 72ch;
 }
 .list-item--project,
@@ -560,7 +559,8 @@ html[data-theme="dark"] .theme-toggle__icon--moon {
 }
 .post-content,
 .project-body {
-  line-height: 1.625rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
 }
 .post-content p,
 .project-body p {
@@ -593,8 +593,8 @@ html[data-theme="dark"] .theme-toggle__icon--moon {
 .project-dek {
   max-width: 720px;
   color: var(--ink-soft);
-  font-size: var(--type-body);
-  line-height: 1.625rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
 }
 .project-facts {
   margin: 0 0 28px;
@@ -907,11 +907,6 @@ table tbody th {
   gap: 12px 28px;
   padding-block: 24px;
 }
-.footer-name {
-  margin: 0;
-  color: var(--ink);
-  font-weight: 500;
-}
 .footer-links {
   display: flex;
   flex-wrap: wrap;
@@ -1088,11 +1083,10 @@ table tbody th {
   gap: 8px;
   align-items: center;
   margin: 8px 0 0 auto;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  padding: 0;
+  border: 0;
   color: var(--muted);
-  background: var(--paper);
+  background: transparent;
   font-size: var(--type-small);
   line-height: var(--leading-small);
 }
@@ -1115,8 +1109,6 @@ table tbody th {
 .figure-inspect:hover .figure-inspect__hint,
 .figure-inspect:focus-visible .figure-inspect__hint {
   color: var(--accent);
-  border-color: var(--accent);
-  background: var(--soft);
 }
 
 .figure-inspector {
