@@ -15,9 +15,27 @@ layout: default
     <div class="item-list">
       {% for tool in site.data.tools %}
         <article class="list-item list-item--tool">
-          <h3><a href="{{ tool.url | relative_url }}">{{ tool.title }}</a></h3>
-          <p class="item-meta">{{ tool.meta }}</p>
-          <p class="item-summary">{{ tool.summary }}</p>
+          <div class="tool-copy">
+            <h3><a href="{{ tool.url | relative_url }}">{{ tool.title }}</a></h3>
+            <p class="item-meta">{{ tool.meta }}</p>
+            <p class="item-summary">{{ tool.summary }}</p>
+          </div>
+          {% if tool.url == '/tools/buck-converter/' %}
+            <figure class="tool-preview">
+              <svg viewBox="0 0 224 80" width="224" height="80" preserveAspectRatio="none" role="img" aria-labelledby="buck-preview-title" aria-describedby="buck-preview-description">
+                <title id="buck-preview-title">Inductor current at the default buck operating point</title>
+                <desc id="buck-preview-description">Four 0.5 µs cycles for an ideal 12 V to 3.3 V buck with a 2 A load, 2 MHz switching frequency, and 2.2 µH inductance. Current rises from 1.73 A to 2.27 A over 27.5% of each cycle and falls back to 1.73 A, for 0.54 A of peak-to-peak ripple.</desc>
+                <!-- Each 52-unit period rises for 14.3 units at a duty cycle of 27.5%. -->
+                <path class="tool-preview__baseline" d="M2 68H210" />
+                <polyline class="tool-preview__trace" points="2,68 16.3,12 54,68 68.3,12 106,68 120.3,12 158,68 172.3,12 210,68" />
+                <path class="tool-preview__span" d="M219 12V68M215 12H223M215 68H223" />
+              </svg>
+              <figcaption class="tool-preview__caption">
+                <span>Inductor current</span>
+                <span class="tool-preview__ripple">Δ<var>I</var><sub>L</sub> = 0.54 A p-p</span>
+              </figcaption>
+            </figure>
+          {% endif %}
         </article>
       {% else %}
         <p class="quiet-note">Small tools and utilities will live here.</p>
@@ -34,9 +52,16 @@ layout: default
       {% assign sorted_projects = site.projects | sort: "date" | reverse %}
       {% for project in sorted_projects %}
         <article class="list-item list-item--project">
+          <div class="project-context">
+            <span class="item-meta project-context__institution">{{ project.institution }}</span>
+            {% if project.period %}
+              <span class="item-date"><span class="project-context__date-separator" aria-hidden="true">·&nbsp;</span>{{ project.period }}</span>
+            {% endif %}
+            {% if project.publication %}
+              <span class="item-meta project-context__publication"><span aria-hidden="true">·&nbsp;</span>{{ project.publication }}</span>
+            {% endif %}
+          </div>
           <h3><a href="{{ project.url | relative_url }}">{{ project.display_title | default: project.title }}</a></h3>
-          <p class="item-date">{{ project.period }}</p>
-          <p class="item-meta">{{ project.institution }}{% if project.publication %} · {{ project.publication }}{% endif %}</p>
           {% if project.summary %}
             <p class="item-summary">{{ project.summary }}</p>
           {% endif %}

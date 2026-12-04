@@ -231,7 +231,7 @@
     window.scrollTo({
       top: Math.max(0, scroll.y),
       left: Math.max(0, scroll.x),
-      behavior: "auto"
+      behavior: "instant"
     });
   }
 
@@ -247,11 +247,12 @@
   }
 
   function scheduleScrollSave() {
-    if (navInFlight || scrollSaveTimer) return;
-    scrollSaveTimer = window.setTimeout(function () {
-      scrollSaveTimer = 0;
-      saveCurrentScroll();
-    }, scrollSaveDelayMs);
+    if (navInFlight) return;
+    if (scrollSaveTimer) {
+      if (!sectionSelection || !sectionSelection.scrolling) return;
+      window.clearTimeout(scrollSaveTimer);
+    }
+    scrollSaveTimer = window.setTimeout(finishScroll, scrollSaveDelayMs);
   }
 
   function flushScrollSave() {
@@ -262,12 +263,20 @@
     saveCurrentScroll();
   }
 
+  function finishScroll() {
+    if (navInFlight) return;
+    if (sectionSelection && sectionSelection.scrolling) {
+      sectionSelection.scrolling = false;
+      syncCurrentFromScroll();
+    }
+    flushScrollSave();
+  }
+
   var initialScroll = scrollFromState(history.state);
   if (initialScroll) scrollToPosition(initialScroll);
-  saveCurrentScroll();
 
   if ("onscrollend" in window) {
-    window.addEventListener("scrollend", flushScrollSave, { passive: true });
+    window.addEventListener("scrollend", finishScroll, { passive: true });
   } else {
     window.addEventListener("scroll", scheduleScrollSave, { passive: true });
   }
@@ -289,13 +298,16 @@
 
   // Current navigation section
   var nav = document.querySelector(".site-nav");
+  var header = nav && nav.closest(".site-header");
   var trigger = nav && nav.querySelector(".trigger");
   var navLinks = trigger ? Array.prototype.slice.call(trigger.querySelectorAll(".page-link")) : [];
   var current = navLinks.filter(function (a) { return a.classList.contains("page-link--active"); })[0] || null;
-  var suppressSpyUntil = 0;
-  var sectionSpy = null;
+  var homeSections = [];
+  var sectionSelection = null;
+  var sectionFrame = 0;
 
   function setCurrent(link) {
+    if (link === current) return;
     current = link;
     navLinks.forEach(function (a) {
       var isCurrent = a === link;
@@ -309,59 +321,61 @@
     return pathname.replace(/\/index\.html$/, "/");
   }
 
-  function homePath() {
-    var home = document.querySelector(".site-title");
-    try {
-      return cleanPath(new URL(home ? home.href : "/", window.location.href).pathname);
-    } catch (error) {
-      return "/";
-    }
-  }
-
-  function linkPath(a) {
-    try {
-      return cleanPath(new URL(a.href, window.location.href).pathname);
-    } catch (error) {
-      return "";
-    }
-  }
-
-  function syncCurrentFromLocation() {
-    var path = cleanPath(window.location.pathname);
-    var hash = window.location.hash.replace(/^#/, "");
-    var active = null;
-
-    if (path === homePath() && hash) {
-      active = navLinks.filter(function (a) { return hashOf(a) === hash; })[0] || null;
-    } else {
-      active = navLinks.filter(function (a) {
-        return !hashOf(a) && linkPath(a) === path;
-      })[0] || null;
-
-      if (!active) {
-        var parentSection = "";
-        if (/\/tools(?:\/|$)/.test(path)) parentSection = "tools";
-        else if (/\/projects(?:\/|$)/.test(path)) parentSection = "projects";
-        else if (/\/writing(?:\/|$)/.test(path) || /\/\d{4}\/\d{2}\/\d{2}\//.test(path)) parentSection = "notebook";
-
-        if (parentSection) {
-          active = navLinks.filter(function (a) { return hashOf(a) === parentSection; })[0] || null;
-        }
-      }
-    }
-
-    setCurrent(active);
-  }
-
-  function scrollToHash(hash, smooth) {
+  function hashTarget(hash) {
     var id = (hash || "").replace(/^#/, "");
-    var target = id && document.getElementById(id);
+    var target = id ? document.getElementById(id) : null;
+    if (target && target.classList.contains("anchor-compat")) return target.nextElementSibling;
+    return target;
+  }
+
+  function homeSectionForHash(hash) {
+    var target = hashTarget(hash);
+    return homeSections.find(function (section) { return section.target === target; });
+  }
+
+  function pageScrollPadding() {
+    return parseFloat(window.getComputedStyle(root).scrollPaddingTop) || 0;
+  }
+
+  function sectionScrollPosition(target) {
+    var scrollRoot = document.scrollingElement;
+    var margin = parseFloat(window.getComputedStyle(target).scrollMarginTop) || 0;
+    var top = target.getBoundingClientRect().top + scrollRoot.scrollTop - pageScrollPadding() - margin;
+    return Math.max(0, Math.min(top, scrollRoot.scrollHeight - scrollRoot.clientHeight));
+  }
+
+  function selectSection(link, position, scrolling) {
+    sectionSelection = { position: position, scrolling: scrolling };
+    setCurrent(link);
+  }
+
+  function syncCurrentFromLocation(restoreScroll) {
+    if (homeSections.length) {
+      var section = homeSectionForHash(window.location.hash);
+      var position = currentScrollPosition().y;
+      if (section && (!restoreScroll || Math.abs(position - sectionScrollPosition(section.target)) <= 1)) {
+        selectSection(section.link, position, false);
+      } else {
+        syncCurrentFromScroll();
+      }
+      return;
+    }
+
+    var main = document.querySelector("main[data-nav-section]");
+    var active = main && navLinks.find(function (a) {
+      return a.classList.contains("page-link--" + main.dataset.navSection);
+    });
+    setCurrent(active || null);
+  }
+
+  function scrollToHash(hash) {
+    var target = hashTarget(hash);
     if (!target) return false;
-    target.scrollIntoView({ behavior: smooth && !reduce ? "smooth" : "auto", block: "start" });
+    target.scrollIntoView({ behavior: "auto", block: "start" });
     return true;
   }
 
-  function preserveHashInAddress(a) {
+  function preserveHashInAddress(a, position) {
     if (!history.pushState) return;
     var next;
     try {
@@ -372,36 +386,44 @@
     if (!next.hash || next.hash === window.location.hash) return;
     flushScrollSave();
     history.pushState(
-      makeHistoryState(null, currentScrollPosition()),
+      makeHistoryState(null, { x: currentScrollPosition().x, y: position }),
       "",
       next.pathname + next.search + next.hash
     );
   }
 
-  // smooth scroll for any in-page anchor link
+  function followsInSameTab(a, event) {
+    return a && !event.defaultPrevented && event.button === 0 &&
+      !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&
+      !a.hasAttribute("download") && (!a.target || a.target === "_self");
+  }
+
   document.addEventListener("click", function (event) {
     var a = event.target && event.target.closest ? event.target.closest("a[data-scroll]") : null;
-    if (!a) return;
+    if (!followsInSameTab(a, event) || a.origin !== window.location.origin ||
+        cleanPath(a.pathname) !== cleanPath(window.location.pathname)) return;
 
-    var id = hashOf(a);
-    var target = id && document.getElementById(id);
-    if (!target) return; // section isn't on this page; page navigation handles it
+    var section = homeSectionForHash(hashOf(a));
+    if (!section) return;
 
     event.preventDefault();
-    if (a.classList.contains("page-link")) {
-      suppressSpyUntil = Date.now() + 1200;
-      setCurrent(a);
+    var position = sectionScrollPosition(section.target);
+    var smooth = !reduce && Math.abs(currentScrollPosition().y - position) > 1;
+    preserveHashInAddress(a, position);
+    selectSection(section.link, position, smooth);
+    if (event.detail === 0) {
+      var heading = section.target.querySelector("h2");
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
     }
-    preserveHashInAddress(a);
-    scrollToHash(id, true);
+    window.scrollTo({ top: position, behavior: smooth ? "smooth" : "auto" });
   });
 
   // Same-origin page navigation
   function transitionableLink(a, event) {
-    if (!a || reduce || event.defaultPrevented || event.button !== 0) return null;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
-    if (a.hasAttribute("download")) return null;
-    if (a.target && a.target !== "_self") return null;
+    if (reduce || !followsInSameTab(a, event)) return null;
 
     var url;
     try {
@@ -753,37 +775,62 @@
   }
 
   function setupScrollSpy() {
-    if (sectionSpy) {
-      sectionSpy.disconnect();
-      sectionSpy = null;
-    }
+    homeSections = [];
+    sectionSelection = null;
+    var home = document.querySelector(".home-shell");
+    if (!home) return;
 
-    var spyLinks = navLinks.filter(function (a) {
-      return a.hasAttribute("data-scroll") && document.getElementById(hashOf(a));
+    navLinks.forEach(function (link) {
+      var target = link.hasAttribute("data-scroll") && hashTarget(hashOf(link));
+      if (target && home.contains(target)) homeSections.push({ link: link, target: target });
     });
-    var linkFor = {};
-    spyLinks.forEach(function (a) { linkFor[hashOf(a)] = a; });
-    var sections = spyLinks.map(function (a) { return document.getElementById(hashOf(a)); });
-
-    if ("IntersectionObserver" in window && sections.length) {
-      sectionSpy = new IntersectionObserver(function (entries) {
-        if (Date.now() < suppressSpyUntil) return;
-        entries.forEach(function (en) {
-          if (en.isIntersecting) {
-            var link = linkFor[en.target.id];
-            if (link && link !== current) setCurrent(link);
-          }
-        });
-      }, { rootMargin: "-96px 0px -70% 0px", threshold: 0 });
-      sections.forEach(function (s) { sectionSpy.observe(s); });
-    }
   }
+
+  function syncCurrentFromScroll() {
+    var scrollRoot = document.scrollingElement;
+    var position = scrollRoot.scrollTop;
+
+    if (sectionSelection) {
+      if (sectionSelection.scrolling || Math.abs(position - sectionSelection.position) <= 1) return;
+      sectionSelection = null;
+    }
+
+    if (!homeSections.length || position <= 0) {
+      setCurrent(null);
+      return;
+    }
+    // The last section can be too close to the footer to reach the reading line.
+    if (position >= scrollRoot.scrollHeight - scrollRoot.clientHeight - 1) {
+      setCurrent(homeSections[homeSections.length - 1].link);
+      return;
+    }
+
+    var readingLine = Math.max(pageScrollPadding(), header.getBoundingClientRect().bottom) + 1;
+    var section = null;
+    for (var index = homeSections.length - 1; index >= 0; index -= 1) {
+      if (homeSections[index].target.getBoundingClientRect().top <= readingLine) {
+        section = homeSections[index];
+        break;
+      }
+    }
+    setCurrent(section ? section.link : null);
+  }
+
+  function queueCurrentFromScroll() {
+    if (!homeSections.length || sectionFrame || navInFlight) return;
+    sectionFrame = window.requestAnimationFrame(function () {
+      sectionFrame = 0;
+      if (homeSections.length && !navInFlight) syncCurrentFromScroll();
+    });
+  }
+
+  window.addEventListener("scroll", queueCurrentFromScroll, { passive: true });
+  window.addEventListener("resize", queueCurrentFromScroll, { passive: true });
 
   function completeNavigation(
     url,
     doc,
     replaceHistory,
-    transientHash,
     restoreScroll,
     destinationState,
     hasDestinationState,
@@ -817,17 +864,12 @@
     dispatchMainLifecycle("vgmos:mainchange", replacementMain);
 
     setupScrollSpy();
-    syncCurrentFromLocation();
-
-    if (url.hash) {
-      if (scrollToHash(url.hash, false) && transientHash) {
-        setCurrent(navLinks.filter(function (a) { return hashOf(a) === url.hash.replace(/^#/, ""); })[0] || current);
-      }
-    } else if (restoreScroll) {
+    if (restoreScroll) {
       scrollToPosition(restoreScroll);
-    } else {
+    } else if (!scrollToHash(url.hash)) {
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     }
+    syncCurrentFromLocation(restoreScroll);
     saveCurrentScroll();
     return replacementMain;
   }
@@ -857,7 +899,6 @@
   function softNavigate(
     url,
     replaceHistory,
-    transientHash,
     restoreScroll,
     destinationState,
     hasDestinationState,
@@ -869,6 +910,11 @@
     if (fallbackNavigationTimer) {
       fallbackNavigate(url, false);
       return;
+    }
+    var interruptedSectionScroll = sectionSelection && sectionSelection.scrolling;
+    if (interruptedSectionScroll) {
+      sectionSelection.scrolling = false;
+      scrollToPosition(currentScrollPosition());
     }
     if (replaceHistory) {
       if (scrollSaveTimer) {
@@ -882,7 +928,6 @@
       pendingNavigation = {
         url: new URL(url.href),
         replaceHistory: replaceHistory,
-        transientHash: transientHash,
         restoreScroll: restoreScroll,
         destinationState: destinationState,
         hasDestinationState: !!hasDestinationState,
@@ -930,7 +975,6 @@
           url,
           doc,
           replaceHistory,
-          transientHash,
           restoreScroll,
           destinationState,
           !!hasDestinationState,
@@ -948,10 +992,18 @@
           committedHistoryEntryId = history.state && history.state.softEntryId;
         }
 
-        return navigation.race(hydratePage(doc, main)).then(function () {
+        var hydrated = hydratePage(doc, main);
+        if (restoreScroll && interruptedSectionScroll && !document.hidden) {
+          // Let the interrupted smooth scroll's last frame finish before restoring history.
+          hydrated = hydrated.then(function () {
+            return new Promise(function (resolve) { window.requestAnimationFrame(resolve); });
+          });
+        }
+        return navigation.race(hydrated).then(function () {
           finalizePageStyles(expectedPageStyles);
           if (restoreScroll) {
             scrollToPosition(restoreScroll);
+            syncCurrentFromLocation(restoreScroll);
             saveCurrentScroll();
           }
           if (!pendingNavigation && main && main.isConnected) {
@@ -993,7 +1045,6 @@
         softNavigate(
           nextNavigation.url,
           nextNavigation.replaceHistory,
-          nextNavigation.transientHash,
           nextNavigation.restoreScroll,
           nextNavigation.destinationState,
           nextNavigation.hasDestinationState,
@@ -1031,7 +1082,7 @@
       }
 
       flushScrollSave();
-      softNavigate(url, !!(options && options.replace), false, null);
+      softNavigate(url, !!(options && options.replace), null);
       return true;
     }
   };
@@ -1054,7 +1105,7 @@
       return;
     }
     flushScrollSave();
-    softNavigate(url, false, a.hasAttribute("data-scroll"));
+    softNavigate(url, false);
   });
 
   document.addEventListener("pointerenter", function (event) {
@@ -1075,7 +1126,6 @@
     softNavigate(
       new URL(window.location.href),
       true,
-      false,
       scrollFromState(destinationState),
       destinationState,
       true,
@@ -1083,6 +1133,8 @@
     );
   });
 
-  syncCurrentFromLocation();
   setupScrollSpy();
+  if (!initialScroll && homeSectionForHash(window.location.hash)) scrollToHash(window.location.hash);
+  syncCurrentFromLocation(initialScroll);
+  saveCurrentScroll();
 })();

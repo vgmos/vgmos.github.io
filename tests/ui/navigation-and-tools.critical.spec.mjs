@@ -369,12 +369,115 @@ test.describe("global navigation", () => {
     expect(issues).toEqual([]);
   });
 
-  test("direct section URLs scroll and expose the matching active navigation item", async ({ page }) => {
-    await page.goto("/#projects", { waitUntil: "domcontentloaded" });
+  for (const viewport of [{ width: 1365, height: 925 }, { width: 390, height: 844 }]) {
+    test(`home section navigation follows scrolling at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await settlePage(page);
+      const current = page.locator(".site-nav .page-link--active, .site-nav [aria-current]");
+      await expect(current).toHaveCount(0);
+
+      await page.evaluate(() => window.scrollTo(0, 32));
+      await settlePage(page);
+      await expect(current).toHaveCount(0);
+
+      await page.locator("#tools").evaluate((section) => section.scrollIntoView({ block: "start" }));
+      await expect(current).toHaveText("Tools");
+      await page.locator("#projects").evaluate((section) => section.scrollIntoView({ block: "start" }));
+      await expect(current).toHaveText("Projects");
+      await expect(current).toHaveAttribute("aria-current", "location");
+
+      await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
+      await expect(current).toHaveText("Notebook");
+      await page.locator("#tools").evaluate((section) => section.scrollIntoView({ block: "start" }));
+      await expect(current).toHaveText("Tools");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(current).toHaveCount(0);
+      await expect(page).toHaveURL(/\/$/);
+    });
+  }
+
+  for (const [fragment, heading] of [
+    ["tools", "Tools"],
+    ["projects", "Projects"],
+    ["technical", "Projects"],
+    ["notebook", "Notebook"],
+    ["writing", "Notebook"]
+  ]) {
+    test(`direct home #${fragment} links reach ${heading} and select its navigation item`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`/#${fragment}`, { waitUntil: "domcontentloaded" });
+      await settlePage(page);
+      const sectionTitle = page.getByRole("heading", { level: 2, name: heading, exact: true });
+      await expect(sectionTitle).toBeInViewport();
+      await expect.poll(() => sectionTitle.evaluate((title) => {
+        return title.getBoundingClientRect().top - document.querySelector(".site-header").getBoundingClientRect().bottom;
+      })).toBeGreaterThanOrEqual(0);
+      const current = page.locator(".site-nav .page-link--active");
+      await expect(current).toHaveText(heading);
+      await expect(current).toHaveAttribute("aria-current", "location");
+    });
+  }
+
+  test("home section keyboard links and Back/Forward follow the saved scroll position", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePage(page);
-    await expect(page.locator("#projects")).toBeVisible();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
-    await expect(page.locator(".site-nav .page-link--projects")).toHaveClass(/page-link--active/);
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    const current = nav.locator(".page-link--active, [aria-current]");
+    const heading = page.getByRole("heading", { level: 2, name: "Notebook", exact: true });
+    await nav.getByRole("link", { name: "Notebook" }).press("Enter");
+    await expect(page).toHaveURL(/\/#notebook$/);
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    await expect(current).toHaveText("Notebook");
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await settlePage(page);
+    await expect(current).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/#notebook$/);
+    await settlePage(page);
+    await expect(current).toHaveText("Notebook");
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(current).toHaveCount(0);
+    await nav.getByRole("link", { name: "About" }).click();
+    await expect(page).toHaveURL(/\/about\/$/);
+    await expect(current).toHaveText("About");
+    await page.goBack();
+    await expect(page).toHaveURL(/\/#notebook$/);
+    await settlePage(page);
+    await expect(current).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("a home section link stays selected when its destination is clamped", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settlePage(page);
+    const height = await page.evaluate(() => document.scrollingElement.scrollHeight - 60);
+    await page.setViewportSize({ width: 1440, height });
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    const current = nav.locator(".page-link--active, [aria-current]");
+    await expect(current).toHaveCount(0);
+    await nav.getByRole("link", { name: "Projects" }).click();
+    await expect(page).toHaveURL(/\/#projects$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(59);
+    await expect(current).toHaveText("Projects");
+
+    // Use the visible sticky link without scrolling it into view first.
+    const about = await nav.getByRole("link", { name: "About" }).boundingBox();
+    await page.mouse.click(about.x + about.width / 2, about.y + about.height / 2);
+    await expect(page).toHaveURL(/\/about\/$/);
+    await expect(current).toHaveText("About");
+    await page.goBack();
+    await expect(page).toHaveURL(/\/#projects$/);
+    await settlePage(page);
+    await expect(current).toHaveText("Projects");
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(59);
   });
 
   test("the 320px header keeps inline navigation and the theme control reachable", async ({ page }) => {
