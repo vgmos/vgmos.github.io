@@ -130,6 +130,5 @@ if (figure) {
 
   rInput.addEventListener("input", () => render());
   cInput.addEventListener("input", () => render());
-  document.addEventListener("vgmos:themechange", () => render(false));
   render(true);
 }

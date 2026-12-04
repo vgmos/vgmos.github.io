@@ -70,7 +70,7 @@ stylesheets:
               <details>
                 <summary><span>MOSFET &amp; gate drive</span><span class="blx-acc-chevron" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 6.5 8 10.5 12 6.5"></path></svg></span></summary>
                 <div class="blx-detail-panel"><div class="blx-detail-body">
-                  <p class="blx-hint">The two switches default to EPC2090 values. R<sub>DS(on)</sub> uses the conservative maximum; Q<sub>G</sub> uses the typical 50 V characterization.</p>
+                  <p class="blx-hint">The two switches default to EPC2090 values. R<sub>DS(on)</sub> uses the conservative maximum; Q<sub>G</sub> uses the typical 50V characterization.</p>
                   <div class="blx-detail-grid">
                     <div class="blx-field"><div class="blx-field-head"><label for="blx-num-rhs">High-side R<sub>DS(on)</sub></label><span class="blx-entry"><input id="blx-num-rhs" data-blx-number="rdsHigh" type="number" inputmode="decimal" step="0.1"><span class="blx-unit">mΩ</span></span></div><input data-blx-range="rdsHigh" type="range" min="0" max="1000" step="1" aria-label="High-side RDS on slider"></div>
                     <div class="blx-field"><div class="blx-field-head"><label for="blx-num-rls">Low-side R<sub>DS(on)</sub></label><span class="blx-entry"><input id="blx-num-rls" data-blx-number="rdsLow" type="number" inputmode="decimal" step="0.1"><span class="blx-unit">mΩ</span></span></div><input data-blx-range="rdsLow" type="range" min="0" max="1000" step="1" aria-label="Low-side RDS on slider"></div>
@@ -119,7 +119,7 @@ stylesheets:
                     <p class="blx-catalog-message" data-blx-catalog-message role="status" hidden></p>
                     <p class="blx-field-help">Selecting a part fills inductance, DCR, and I<sub>SAT</sub> from the manufacturer datasheet. Inductor conduction always uses full RMS current. Approved parts add a Coilcraft-derived AC/core residual after subtracting ripple I²R already counted in DCR. Confirm the current datasheet before design release. This tool is unaffiliated with Coilcraft.</p>
                   </div>
-                  <p class="blx-hint">Pair E<sub>OSS</sub> defaults are derived from 441 pF C<sub>OSS(ER)</sub> per EPC2090 at each preset input voltage.</p>
+                  <p class="blx-hint">Pair E<sub>OSS</sub> defaults are derived from 441pF C<sub>OSS(ER)</sub> per EPC2090 at each preset input voltage.</p>
                   <div class="blx-detail-grid">
                     <div class="blx-field"><div class="blx-field-head"><label for="blx-num-dcr">Inductor DCR</label><span class="blx-entry"><input id="blx-num-dcr" data-blx-number="dcr" type="number" inputmode="decimal" step="0.1"><span class="blx-unit">mΩ</span></span></div><input data-blx-range="dcr" type="range" min="0" max="1000" step="1" aria-label="Inductor DCR slider"></div>
                     <div class="blx-field"><div class="blx-field-head"><label for="blx-num-inductor-ac">Manual additional AC/core loss</label><span class="blx-entry"><input id="blx-num-inductor-ac" data-blx-number="inductorAcManual" type="number" inputmode="decimal" min="0" step="1"><span class="blx-unit">mW</span></span></div><p class="blx-field-help">Added at every load point. RMS ripple copper remains in the DCR term.</p></div>
@@ -150,7 +150,7 @@ stylesheets:
 
     <div class="blx-results">
       <div class="blx-mobile-context" data-blx-mobile-context>
-        <p data-blx-mobile-summary>12 V → 3.3 V · 2 A · 1 MHz</p>
+        <p data-blx-mobile-summary>12V → 3.3V · 2A · 1MHz</p>
         <button type="button" data-blx-input-open aria-haspopup="dialog" aria-controls="blx-input-sheet">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M5.5 8h5M7 12h2"></path></svg>
           <span>Tune inputs</span>
@@ -256,7 +256,7 @@ stylesheets:
     <h2>Model limits</h2>
     <ol>
       <li>Fixed-frequency diode-emulation DCM and forced CCM comparison are modeled; PFM, burst, and minimum-on-time control are not.</li>
-      <li>GaN and synthetic silicon templates use typical 25 °C values without electrothermal iteration.</li>
+      <li>GaN and synthetic silicon templates use typical 25°C values without electrothermal iteration.</li>
       <li>Catalog magnetics use RMS copper plus a characterized residual exactly once. Missing core or out-of-domain EOSS data produces a subtotal.</li>
       <li>Transition timing is either derived from disclosed gate-charge phases or entered as an effective-time approximation.</li>
       <li>Bootstrap, snubbers, PCB/package resistance, ringing, and full IC leakage remain outside scope.</li>

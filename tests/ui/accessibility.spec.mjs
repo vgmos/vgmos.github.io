@@ -4,9 +4,7 @@ import {
   AUDIT_ROUTES,
   BUCK_LOSS_V2_ROUTE,
   CRITICAL_VISUAL_ROUTES,
-  LT83402_PROJECT_ROUTE,
   pageOverflow,
-  setStoredTheme,
   settlePage,
   LOSS_TOOL_SERVED,
   LOSS_TOOL_SKIP,
@@ -14,14 +12,12 @@ import {
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
-async function auditRoute(page, route, theme, testInfo) {
-  await setStoredTheme(page, theme);
+async function auditRoute(page, route, testInfo) {
   await page.goto(route, { waitUntil: "domcontentloaded" });
   await settlePage(page);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  await testInfo.attach(`axe-${theme}-${route.replace(/\W+/g, "-") || "home"}`, {
+  await testInfo.attach(`axe-${route.replace(/\W+/g, "-") || "home"}`, {
     body: Buffer.from(JSON.stringify(results, null, 2)),
     contentType: "application/json"
   });
@@ -34,19 +30,13 @@ async function auditRoute(page, route, theme, testInfo) {
       help: violation.help,
       targets: violation.nodes.flatMap((node) => node.target)
     }));
-  expect(severe, `${route} (${theme}) has serious or critical axe violations`).toEqual([]);
+  expect(severe, `${route} has serious or critical axe violations`).toEqual([]);
 }
 
 test.describe("automated accessibility", () => {
   for (const route of AUDIT_ROUTES) {
-    test(`${route} has no serious or critical WCAG violations in light theme`, async ({ page }, testInfo) => {
-      await auditRoute(page, route, "light", testInfo);
-    });
-  }
-
-  for (const route of [...CRITICAL_VISUAL_ROUTES.map(({ path }) => path), LT83402_PROJECT_ROUTE]) {
-    test(`${route} has no serious or critical WCAG violations in dark theme`, async ({ page }, testInfo) => {
-      await auditRoute(page, route, "dark", testInfo);
+    test(`${route} has no serious or critical WCAG violations`, async ({ page }, testInfo) => {
+      await auditRoute(page, route, testInfo);
     });
   }
 
@@ -94,39 +84,37 @@ test.describe("automated accessibility", () => {
 
   test("the read-only legacy viewer has no serious or critical WCAG violations", async ({ page }, testInfo) => {
     test.skip(!LOSS_TOOL_SERVED, LOSS_TOOL_SKIP);
-    await auditRoute(page, "/tools/buck-losses/?p=12v-to-3v3-pol&i=2", "light", testInfo);
+    await auditRoute(page, "/tools/buck-losses/?p=12v-to-3v3-pol&i=2", testInfo);
   });
 });
 
 test.describe("keyboard and assistive-technology contracts", () => {
-  for (const theme of ["light", "dark"]) {
-    test(`global focus treatment and skip link are visible in ${theme} theme`, async ({ page }) => {
-      await setStoredTheme(page, theme);
-      await page.goto("/", { waitUntil: "domcontentloaded" });
-      await settlePage(page);
+  test("global focus treatment and skip link are visible", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await settlePage(page);
 
-      const skipLink = page.locator('a[href="#main-content"]');
-      await page.keyboard.press("Tab");
-      await expect(skipLink).toBeFocused();
-      await expect(skipLink).toBeVisible();
+    const skipLink = page.locator('a[href="#main-content"]');
+    await page.keyboard.press("Tab");
+    await expect(skipLink).toBeFocused();
+    await expect(skipLink).toBeVisible();
 
-      const themeToggle = page.locator(".theme-toggle");
-      await themeToggle.focus();
-      await expect(themeToggle).toBeFocused();
-      const treatment = await themeToggle.evaluate((element) => {
-        const style = getComputedStyle(element);
-        return {
-          outlineStyle: style.outlineStyle,
-          outlineWidth: Number.parseFloat(style.outlineWidth) || 0,
-          boxShadow: style.boxShadow
-        };
-      });
-      const hasVisibleFocus = (
-        treatment.outlineStyle !== "none" && treatment.outlineWidth >= 1
-      ) || treatment.boxShadow !== "none";
-      expect(hasVisibleFocus, `theme toggle focus style: ${JSON.stringify(treatment)}`).toBe(true);
+    const projects = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Projects" });
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(projects).toBeFocused();
+    const treatment = await projects.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        outlineStyle: style.outlineStyle,
+        outlineWidth: Number.parseFloat(style.outlineWidth) || 0,
+        boxShadow: style.boxShadow
+      };
     });
-  }
+    const hasVisibleFocus = (
+      treatment.outlineStyle !== "none" && treatment.outlineWidth >= 1
+    ) || treatment.boxShadow !== "none";
+    expect(hasVisibleFocus, `Projects link focus style: ${JSON.stringify(treatment)}`).toBe(true);
+  });
 
   test("the converter animation is silent and its waveform probe is keyboard operable", async ({ page }) => {
     await page.goto("/tools/buck-converter/", { waitUntil: "domcontentloaded" });

@@ -15,7 +15,6 @@ function served(route) {
 
 export const HTML_ROUTES = [
   "/",
-  "/2026/06/12/a-working-notebook.html",
   "/about/",
   LT83402_PROJECT_ROUTE,
   "/projects/bits-ceeri-image-processing/",
@@ -24,9 +23,7 @@ export const HTML_ROUTES = [
   "/projects/georgia-tech-noise-shaping-sar-adc/",
   "/projects/technion-y-flash/",
   "/tools/buck-converter/",
-  "/tools/buck-losses/",
-  "/writing/",
-  "/writing/index/"
+  "/tools/buck-losses/"
 ].filter(served);
 
 export const AUDIT_ROUTES = [
@@ -41,7 +38,7 @@ export const CRITICAL_VISUAL_ROUTES = [
   { name: "buck-loss-entry", path: "/tools/buck-losses/" },
   { name: "buck-losses", path: BUCK_LOSS_V2_ROUTE },
   { name: "sar-project", path: "/projects/georgia-tech-noise-shaping-sar-adc/" },
-  { name: "notebook-post", path: "/2026/06/12/a-working-notebook.html" },
+  { name: "gmid-project", path: "/projects/bits-gmid-op-amp/" },
   { name: "not-found", path: "/404.html" }
 ].filter(({ path }) => served(path));
 
@@ -117,13 +114,6 @@ export function observeRuntimeIssues(page) {
     issues.push(`requestfailed: ${request.method()} ${request.url()} (${failure})`);
   });
   return issues;
-}
-
-export async function setStoredTheme(page, theme) {
-  await page.addInitScript((nextTheme) => {
-    window.localStorage.setItem("vgmos-theme", nextTheme);
-  }, theme);
-  await page.emulateMedia({ colorScheme: theme });
 }
 
 export async function pageOverflow(page) {

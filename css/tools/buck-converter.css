@@ -72,7 +72,7 @@
   top: 0;
   transform: translateX(-50%);
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-schematic .cycle-labs span.is-live {
   color: var(--accent);
@@ -122,7 +122,7 @@
 .bc-schematic .lbl,
 .bc-schematic .node {
   fill: var(--ink);
-  font: 400 17px/24px var(--font-text);
+  font: 400 17px/24px var(--font-ui);
 }
 .bc-schematic .node {
   fill: var(--accent);
@@ -149,7 +149,7 @@
   background: var(--paper);
   color: var(--accent);
   cursor: pointer;
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-playback button:hover {
   background: var(--soft);
@@ -169,10 +169,10 @@
 }
 .bc-playback label {
   color: var(--ink);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-playback-head span {
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   color: var(--muted);
 }
 .bc-playback input[type="range"] {
@@ -228,7 +228,7 @@
   padding-top: 14px;
   margin: 0;
   color: var(--ink-soft);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 #bc-anim-phase {
   color: var(--ink);
@@ -246,7 +246,7 @@
 }
 .bc-schematic-reference {
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   margin: 14px 0 0;
 }
 .bc-schematic-reference a {
@@ -286,7 +286,7 @@
 .bc-duty-label {
   display: block;
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-duty-rail {
   display: grid;
@@ -360,7 +360,7 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-duty-tick::before {
   content: "";
@@ -401,7 +401,7 @@
   align-self: center;
   color: var(--muted);
   margin-right: 4px;
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-presets button {
   background: transparent;
@@ -438,7 +438,7 @@
 }
 .bc-mode-label {
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-segmented {
   display: inline-flex;
@@ -482,7 +482,7 @@
   color: var(--ink-soft);
   cursor: pointer;
   padding: 6px 14px;
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-segmented button[aria-pressed="true"] {
   background: transparent;
@@ -512,7 +512,7 @@
   padding: 0 14px;
   text-align: center;
   white-space: nowrap;
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-dcm-toggle[aria-pressed="true"] {
   border-color: var(--ink);
@@ -560,12 +560,11 @@
   flex: 0 0 auto;
   white-space: nowrap;
   color: var(--ink);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-field-head .bc-entry {
   display: flex;
   align-items: baseline;
-  gap: 5px;
 }
 .bc-entry--compound {
   align-items: center;
@@ -577,13 +576,13 @@
 .bc-inline-param input[type="number"] {
   -moz-appearance: textfield;
   width: 5.2em;
-  padding: 2px 6px;
+  padding: 2px 2px 2px 6px;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--paper);
   color: var(--ink);
   text-align: right;
-  font: 400 var(--type-body)/var(--leading-body) var(--font-text);
+  font: 400 var(--type-body)/var(--leading-body) var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
 .bc-entry input[type="number"]::-webkit-outer-spin-button,
@@ -602,17 +601,17 @@
 .bc-inline-param .bc-unit {
   color: var(--muted);
   min-width: 2.2em;
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-inline-param {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
   white-space: nowrap;
 }
 .bc-inline-param label {
+  margin-inline-end: 4px;
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-inline-param input[type="number"] {
   width: 4.6em;
@@ -634,13 +633,12 @@
 }
 .bc-field-subparam label {
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-field-subparam .bc-entry {
   display: flex;
   flex: 0 0 auto;
   align-items: baseline;
-  gap: 5px;
 }
 .bc-field-subparam--optional {
   display: none;
@@ -738,7 +736,7 @@
 .bc-card .bc-k {
   margin: 0 0 3px;
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-card .bc-v {
   margin: 0;
@@ -748,7 +746,7 @@
   margin: 2px 0 0;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 
 
@@ -772,7 +770,7 @@
   background: var(--soft);
   border-radius: 0 4px 4px 0;
   color: var(--ink-soft);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-note.bc-show {
   display: block;
@@ -801,18 +799,18 @@
 .bc-design-k {
   margin: 0 0 3px;
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-design-v {
   margin: 0;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
-  font: 400 var(--type-body)/var(--leading-body) var(--font-text);
+  font: 400 var(--type-body)/var(--leading-body) var(--font-ui);
 }
 .bc-design-s {
   margin: 2px 0 0;
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-design-row {
   display: flex;
@@ -846,7 +844,7 @@
   margin: 0;
   padding: 6px 16px 14px;
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 
 .bc-workbench {
@@ -893,7 +891,7 @@
   gap: 10px;
   margin: 0 2px 14px;
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-probe-control label {
   color: var(--ink);
@@ -990,7 +988,7 @@
 }
 .bc-panel .chan {
   fill: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-panel .chan .val {
   fill: var(--accent);
@@ -1004,7 +1002,7 @@
   stroke: var(--paper);
   stroke-width: 4.5px;
   stroke-linejoin: round;
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-panel .tag--accent {
   fill: var(--accent);
@@ -1016,7 +1014,7 @@
 }
 .bc-panel .dim-name {
   fill: var(--ink-soft);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-panel .dim-name tspan {
   font-size: 9.5px;
@@ -1024,7 +1022,7 @@
 .bc-panel .dim-val {
   fill: var(--ink);
   font-variant-numeric: tabular-nums;
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-panel .tick {
   stroke: var(--muted);
@@ -1081,12 +1079,12 @@
 .bc-panel .probe-flag text {
   fill: var(--paper);
   font-variant-numeric: tabular-nums;
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-scope .bc-scope-foot {
   margin: 10px 2px 2px;
   color: var(--muted);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-panel .bc-playback-cursor {
   stroke: var(--accent);
@@ -1185,7 +1183,7 @@
     grid-row: 1;
     align-self: center;
     white-space: nowrap;
-    font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+    font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   }
   .bc-duty-rail {
     grid-column: 2;
@@ -1217,7 +1215,7 @@
     min-height: 24px;
     padding: 7px 3px 0;
     transform: translateX(-50%);
-    font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+    font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   }
   .bc-duty-tick::before {
     top: -3px;
@@ -1251,7 +1249,7 @@
     padding: 12px 10px 10px;
   }
   .bc-schematic .cycle-labs span {
-    font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+    font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   }
   .bc-playback {
     grid-template-columns: minmax(0, 1fr);
@@ -1265,14 +1263,14 @@
     margin-bottom: 0.45rem;
   }
   .bc-mode-label {
-    font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+    font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   }
   .bc-presets span {
-    font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+    font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   }
   .bc-presets button {
     padding: 5px 9px;
-    font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+    font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   }
   .bc-preset-full {
     display: none;
@@ -1291,7 +1289,7 @@
   .bc-switchers .bc-segmented button,
   .bc-dcm-toggle {
     padding-inline: 8px;
-    font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+    font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   }
   .bc-dcm-toggle {
     min-height: 40px;
@@ -1326,9 +1324,6 @@
     flex-wrap: wrap;
     gap: 5px;
   }
-  .bc-field-head--compound .bc-inline-param {
-    gap: 3px;
-  }
   .bc-field-head--compound .bc-inline-param .bc-unit {
     min-width: 0;
   }
@@ -1343,7 +1338,7 @@
   }
   .bc-field-head--compound .bc-inline-param input[type="number"] {
     width: 4.05em;
-    padding-inline: 5px;
+    padding-inline-start: 5px;
   }
 }
 
@@ -1359,7 +1354,7 @@
 }
 .bc-dek {
   max-width: 700px;
-  font: 400 1.125rem/1.75rem var(--font-text);
+  font: 400 var(--type-reading)/1.55 var(--font-text);
 }
 .bc-presets,
 .bc-mode,
@@ -1373,7 +1368,7 @@
 .bc-unit,
 .bc-tick,
 .bc-card {
-  font-family: var(--font-text);
+  font-family: var(--font-ui);
 }
 .bc-schematic,
 .bc-controls,
@@ -1388,13 +1383,13 @@
 .bc-card .bc-k,
 .bc-card .bc-s,
 .bc-scope .bc-scope-foot {
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-presets button {
   min-height: 34px;
   color: var(--ink-soft);
   border-radius: 4px;
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-presets button:hover,
 .bc-presets button:focus-visible {
@@ -1405,10 +1400,10 @@
 }
 .bc-field-head label {
   color: var(--ink);
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-entry input[type="number"] {
-  font: 400 var(--type-body)/var(--leading-body) var(--font-text);
+  font: 400 var(--type-body)/var(--leading-body) var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
 .bc-entry input[type="number"]:focus-visible {
@@ -1422,7 +1417,7 @@
   transform: scale(1.08);
 }
 .bc-tick {
-  font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 .bc-tick:hover,
 .bc-tick:focus-visible {
@@ -1437,7 +1432,7 @@
 .bc-card .bc-v {
   color: var(--ink);
   letter-spacing: normal;
-  font: 500 var(--type-entry)/var(--leading-entry) var(--font-text);
+  font: 500 var(--type-entry)/var(--leading-entry) var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1575,11 +1570,11 @@
   }
   .bc-workbench-main .bc-card .bc-v {
     white-space: normal;
-    font: 500 var(--type-entry)/var(--leading-entry) var(--font-text);
+    font: 500 var(--type-entry)/var(--leading-entry) var(--font-ui);
     font-variant-numeric: tabular-nums;
   }
   .bc-workbench-main .bc-card .bc-s {
-    font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+    font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   }
 }
 
@@ -1604,19 +1599,19 @@
     padding: 14px 10px 10px;
   }
   .bc-panel .chan {
-    font: 400 16px/20px var(--font-text);
+    font: 400 16px/20px var(--font-ui);
   }
   .bc-panel .tag {
-    font: 400 15px/19px var(--font-text);
+    font: 400 15px/19px var(--font-ui);
   }
   .bc-panel .dim-name {
-    font: 400 15px/19px var(--font-text);
+    font: 400 15px/19px var(--font-ui);
   }
   .bc-panel .dim-val {
-    font: 400 15px/19px var(--font-text);
+    font: 400 15px/19px var(--font-ui);
   }
   .bc-panel .probe-flag text {
-    font: 400 15px/19px var(--font-text);
+    font: 400 15px/19px var(--font-ui);
   }
   .bc-panel .chan tspan[dy],
   .bc-panel .tag tspan[dy],
@@ -1627,7 +1622,7 @@
     gap: 10px;
   }
   .bc-card .bc-v {
-    font: 500 var(--type-entry)/var(--leading-entry) var(--font-text);
+    font: 500 var(--type-entry)/var(--leading-entry) var(--font-ui);
     font-variant-numeric: tabular-nums;
   }
 }
@@ -1654,15 +1649,15 @@
     padding: 10px 10px 9px;
   }
   .bc-card .bc-k {
-    font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+    font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   }
   .bc-card .bc-v {
     white-space: normal;
-    font: 500 var(--type-entry)/var(--leading-entry) var(--font-text);
+    font: 500 var(--type-entry)/var(--leading-entry) var(--font-ui);
     font-variant-numeric: tabular-nums;
   }
   .bc-card .bc-s {
-    font: 400 var(--type-small)/var(--leading-small) var(--font-text);
+    font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
   }
 }
 
@@ -1733,7 +1728,7 @@
   .bc-entry input[type="number"],
   .bc-inline-param input[type="number"] {
     min-height: 44px;
-    font: 400 var(--type-body)/var(--leading-body) var(--font-text);
+    font: 400 var(--type-body)/var(--leading-body) var(--font-ui);
     font-variant-numeric: tabular-nums;
   }
   .bc-field input[type="range"] {
@@ -1759,7 +1754,7 @@
   .bc-entry input[type="number"],
   .bc-inline-param input[type="number"] {
     min-height: 44px;
-    font: 400 var(--type-body)/var(--leading-body) var(--font-text);
+    font: 400 var(--type-body)/var(--leading-body) var(--font-ui);
     font-variant-numeric: tabular-nums;
   }
   .bc-presets button,

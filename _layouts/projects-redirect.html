@@ -1,0 +1,17 @@
+{%- assign destination = '/#projects' | relative_url -%}
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'en' }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Projects | {{ site.title | escape }}</title>
+    <link rel="canonical" href="{{ '/' | absolute_url }}">
+    <meta http-equiv="refresh" content="0; url={{ destination }}">
+  </head>
+  <body>
+    <main>
+      <p>Browse <a href="{{ destination }}">projects</a>.</p>
+    </main>
+  </body>
+</html>

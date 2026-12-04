@@ -3,91 +3,85 @@ layout: default
 ---
 
 <section class="home-hero" aria-labelledby="home-title">
-  <h1 class="home-title" id="home-title">Analog and power IC design</h1>
-  <p class="hero-lede">I design low-noise DC-DC buck converters at Analog Devices. Each page starts from the currents in a circuit and works toward the tradeoffs that limit it.</p>
+  <div class="home-hero__intro">
+    <h1 class="home-title" id="home-title">Analog and power IC design</h1>
+    <p class="hero-lede">I design low-noise DC-DC buck converters at Analog Devices. Each page starts from the currents in a circuit and works toward the tradeoffs that limit it.</p>
+  </div>
+  <figure class="home-hero__figure" data-board-turntable>
+    <picture>
+      <source data-board-angle media="(scripting: enabled) and (prefers-reduced-motion: no-preference)"
+        srcset="{{ '/assets/projects/lt83402/lt83402-board-poster.webp' | relative_url }}">
+      <img src="{{ '/assets/projects/lt83402/lt83402-board-overhead.webp' | relative_url }}" width="960" height="640"
+        alt="LT83402 evaluation board with a green PCB, silver test turrets, and labeled circuits.">
+    </picture>
+    <video id="lt83402-board-turntable" aria-hidden="true" width="960" height="640"
+      muted playsinline preload="none" hidden
+      data-video-src="{{ '/assets/projects/lt83402/lt83402-board-turntable.mp4' | relative_url }}"></video>
+    <div id="lt83402-copper-view" class="home-hero__copper" data-board-copper aria-hidden="true"></div>
+    <a class="home-hero__board-link" href="https://www.analog.com/en/resources/evaluation-hardware-and-software/evaluation-boards-kits/eval-lt83401-az-eval-lt83402-az.html" data-board-link>
+      <span class="visually-hidden">View the LT83402 evaluation board at Analog Devices</span>
+    </a>
+    <div class="home-hero__pcb-controls">
+      <button type="button" tabindex="0" aria-controls="lt83402-copper-view" data-board-pcb hidden>PCB</button>
+      <button class="home-hero__board-control" type="button" tabindex="0" aria-controls="lt83402-board-turntable"
+        aria-label="Play LT83402 board rotation" data-board-control data-state="paused" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path class="board-play-icon" d="M7 5l8 5-8 5z" fill="currentColor"/>
+          <path class="board-pause-icon" d="M7 5v10m6-10v10" stroke="currentColor" stroke-width="2"/>
+          <path class="board-replay-icon" d="M4 10a6 6 0 1 1 6 6M4 5v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="home-hero__copper-controls" data-board-copper-controls hidden>
+        <fieldset class="home-hero__layer-set" data-board-layers>
+          <legend class="visually-hidden">Copper layer</legend>
+          <label>
+            <input type="radio" name="lt83402-copper-layer" value="{{ '/assets/projects/lt83402/lt83402-copper-top.webp' | relative_url }}" checked>
+            <span>Top</span>
+          </label>
+          <label>
+            <input type="radio" name="lt83402-copper-layer" value="{{ '/assets/projects/lt83402/lt83402-copper-inner-2.webp' | relative_url }}">
+            <span>Inner 2</span>
+          </label>
+          <label>
+            <input type="radio" name="lt83402-copper-layer" value="{{ '/assets/projects/lt83402/lt83402-copper-inner-3.webp' | relative_url }}">
+            <span>Inner 3</span>
+          </label>
+          <label>
+            <input type="radio" name="lt83402-copper-layer" value="{{ '/assets/projects/lt83402/lt83402-copper-bottom.webp' | relative_url }}">
+            <span>Bottom</span>
+          </label>
+        </fieldset>
+        <button type="button" tabindex="0" data-board-return>Board</button>
+      </div>
+    </div>
+    <p class="home-hero__pcb-status" role="status" data-board-pcb-status></p>
+  </figure>
 </section>
 
 <div class="home-shell">
-  <section class="section-block" id="tools">
+  <section id="projects" aria-labelledby="projects-title">
+    <div class="anchor-compat" id="technical" aria-hidden="true"></div>
+    <div class="anchor-compat" id="notebook" aria-hidden="true"></div>
+    <div class="anchor-compat" id="writing" aria-hidden="true"></div>
     <div class="section-heading">
-      <h2>Tools</h2>
+      <h2 id="projects-title">Projects</h2>
     </div>
-    <div class="item-list">
-      {% for tool in site.data.tools %}
-        <article class="list-item list-item--tool">
-          <div class="tool-copy">
-            <h3><a href="{{ tool.url | relative_url }}">{{ tool.title }}</a></h3>
-            <p class="item-meta">{{ tool.meta }}</p>
-            <p class="item-summary">{{ tool.summary }}</p>
-          </div>
-          {% if tool.url == '/tools/buck-converter/' %}
-            <figure class="tool-preview">
-              <svg viewBox="0 0 224 80" width="224" height="80" preserveAspectRatio="none" role="img" aria-labelledby="buck-preview-title" aria-describedby="buck-preview-description">
-                <title id="buck-preview-title">Inductor current at the default buck operating point</title>
-                <desc id="buck-preview-description">Four 0.5 µs cycles for an ideal 12 V to 3.3 V buck with a 2 A load, 2 MHz switching frequency, and 2.2 µH inductance. Current rises from 1.73 A to 2.27 A over 27.5% of each cycle and falls back to 1.73 A, for 0.54 A of peak-to-peak ripple.</desc>
-                <!-- Each 52-unit period rises for 14.3 units at a duty cycle of 27.5%. -->
-                <path class="tool-preview__baseline" d="M2 68H210" />
-                <polyline class="tool-preview__trace" points="2,68 16.3,12 54,68 68.3,12 106,68 120.3,12 158,68 172.3,12 210,68" />
-                <path class="tool-preview__span" d="M219 12V68M215 12H223M215 68H223" />
-              </svg>
-              <figcaption class="tool-preview__caption">
-                <span>Inductor current</span>
-                <span class="tool-preview__ripple">Δ<var>I</var><sub>L</sub> = 0.54 A p-p</span>
-              </figcaption>
-            </figure>
-          {% endif %}
-        </article>
-      {% else %}
-        <p class="quiet-note">Small tools and utilities will live here.</p>
-      {% endfor %}
-    </div>
-  </section>
-
-  <div class="anchor-compat" id="technical" aria-hidden="true"></div>
-  <section class="section-block" id="projects">
-    <div class="section-heading">
-      <h2>Projects</h2>
-    </div>
-    <div class="item-list">
+    <ul class="item-list" role="list">
       {% assign sorted_projects = site.projects | sort: "date" | reverse %}
       {% for project in sorted_projects %}
-        <article class="list-item list-item--project">
-          <div class="project-context">
-            <span class="item-meta project-context__institution">{{ project.institution }}</span>
-            {% if project.period %}
-              <span class="item-date"><span class="project-context__date-separator" aria-hidden="true">·&nbsp;</span>{{ project.period }}</span>
-            {% endif %}
-            {% if project.publication %}
-              <span class="item-meta project-context__publication"><span aria-hidden="true">·&nbsp;</span>{{ project.publication }}</span>
-            {% endif %}
-          </div>
+        <li class="list-item list-item--project">
+          <p class="item-meta project-context">{{ project.institution }}{% if project.period %} ·&nbsp;{{ project.period }}{% endif %}{% if project.publication %} ·&nbsp;{{ project.publication }}{% endif %}</p>
           <h3><a href="{{ project.url | relative_url }}">{{ project.display_title | default: project.title }}</a></h3>
-          {% if project.summary %}
-            <p class="item-summary">{{ project.summary }}</p>
-          {% endif %}
-        </article>
+        </li>
       {% endfor %}
-    </div>
-  </section>
 
-  <div class="anchor-compat" id="writing" aria-hidden="true"></div>
-  <section class="section-block" id="notebook">
-    <div class="section-heading">
-      <h2>Notebook</h2>
-    </div>
-    <div class="item-list">
-      {% for post in site.posts %}
-        <article class="list-item list-item--note">
-          <h3><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
-          <time class="item-date" datetime="{{ post.date | date: '%Y-%m-%d' }}">{{ post.date | date: "%B %-d, %Y" }}</time>
-          {% if post.excerpt %}
-            <p class="item-summary">{{ post.excerpt | strip_html | truncate: 180 }}</p>
-          {% endif %}
-        </article>
-      {% else %}
-        <p class="quiet-note">Nothing here yet.</p>
+      {% for tool in site.data.tools %}
+        <li class="list-item list-item--tool"{% if forloop.first %} id="tools"{% endif %}>
+          <p class="item-meta">{{ tool.meta }}</p>
+          <h3><a href="{{ tool.url | relative_url }}">{{ tool.title }}</a></h3>
+        </li>
       {% endfor %}
-    </div>
-    <p class="index-link"><a href="{{ '/writing/' | relative_url }}">Browse all notes</a></p>
+
+    </ul>
   </section>
 </div>

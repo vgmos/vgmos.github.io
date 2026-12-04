@@ -39,7 +39,7 @@ test.describe("Buck loss switching-edge viewer", () => {
     const originalStatus = await status.textContent();
 
     await page.locator("[data-blx-waveform-ringing-model] summary").click();
-    await expect(page.locator("[data-blx-waveform-ringing-source]")).toContainText("EPC2090 datasheet COSS typical at 50 V");
+    await expect(page.locator("[data-blx-waveform-ringing-source]")).toContainText("EPC2090 datasheet COSS typical at 50V");
     await page.locator('[data-blx-waveform-ringing-input="loopInductanceNh"]').fill("4");
     await expect(status).not.toHaveText(originalStatus || "");
     await expect(ringing).not.toHaveAttribute("d", originalPath || "");
@@ -80,7 +80,7 @@ test.describe("Buck loss switching-edge viewer", () => {
     await expect.poll(() => waveformView(page).then((view) => view.mode)).toBe("rising");
     await page.waitForTimeout(180);
     await expect(status).toContainText("Rising edge");
-    await expect(waveform.locator(".blx-waveform-dead-label")).toContainText("1 ns");
+    await expect(waveform.locator(".blx-waveform-dead-label")).toContainText("1ns");
     expect(await waveform.locator('[data-blx-waveform-trace="inductor-current"]').evaluate((path) => path.getBBox().height)).toBeGreaterThan(75);
     const risingStates = await waveform.evaluate((element) => element.blxWaveformController.geometry.segments
       .filter((segment) => segment.visibleEndPhase - segment.visibleStartPhase > 1e-12)
@@ -113,7 +113,7 @@ test.describe("Buck loss switching-edge viewer", () => {
     await expect.poll(() => waveformView(page).then((view) => view.mode)).toBe("falling");
     await page.waitForTimeout(180);
     await expect(status).toContainText("Falling edge");
-    await expect(waveform.locator(".blx-waveform-dead-label")).toContainText("7 ns");
+    await expect(waveform.locator(".blx-waveform-dead-label")).toContainText("7ns");
     const fallingStates = await waveform.evaluate((element) => element.blxWaveformController.geometry.segments
       .filter((segment) => segment.visibleEndPhase - segment.visibleStartPhase > 1e-12)
       .map((segment) => segment.state)

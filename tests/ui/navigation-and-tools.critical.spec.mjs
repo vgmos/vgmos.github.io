@@ -1,37 +1,78 @@
 import { test, expect } from "./fixtures.mjs";
 import { BUCK_LOSS_V2_ROUTE, observeRuntimeIssues, pageOverflow, settlePage, LOSS_TOOL_SERVED, LOSS_TOOL_SKIP } from "./site.mjs";
 
+const GMID_PROJECT_ROUTE = "/projects/bits-gmid-op-amp/";
+const SAR_PROJECT_ROUTE = "/projects/georgia-tech-noise-shaping-sar-adc/";
+
 test.describe("global navigation", () => {
-  test("soft navigation keeps metadata, theme, focus, and history coherent", async ({ page }) => {
+  test("soft navigation keeps metadata, focus, and history coherent", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePage(page);
-
-    const initialTheme = await page.locator("html").getAttribute("data-theme");
-    await page.locator(".theme-toggle").click();
-    const selectedTheme = initialTheme === "dark" ? "light" : "dark";
-    await expect(page.locator("html")).toHaveAttribute("data-theme", selectedTheme);
 
     await page.locator(".site-nav .page-link--about").click();
     await expect(page).toHaveURL(/\/about\/$/);
     await expect(page.locator("body > main.page-content")).toBeFocused();
     await expect(page).toHaveTitle(/About/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/about\/$/);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", selectedTheme);
-    await expect(page.locator(".site-nav .page-link--about")).toHaveClass(/page-link--active/);
+    await expect(page.locator(".site-nav .page-link--about")).toHaveAttribute("aria-current", "page");
     await page.waitForTimeout(400);
 
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { level: 1, name: "Analog and power IC design" })).toBeVisible();
     await expect(page.locator("body > main.page-content")).toBeFocused();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", selectedTheme);
+    await expect(page.locator(".site-nav [aria-current]")).toHaveCount(0);
     await page.waitForTimeout(400);
 
     await page.goForward();
     await expect(page).toHaveURL(/\/about\/$/);
     await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
     await expect(page.locator("body > main.page-content")).toBeFocused();
-    await expect(page.locator(".site-nav .page-link--about")).toHaveClass(/page-link--active/);
+    await expect(page.locator(".site-nav .page-link--about")).toHaveAttribute("aria-current", "page");
+  });
+
+  test("page motion leaves focus immediate and cancels for Back and reduced motion", async ({ page }) => {
+    await page.addInitScript(() => {
+      const animate = Element.prototype.animate;
+      window.pageEntryAnimations = [];
+      Element.prototype.animate = function (keyframes, options) {
+        const animation = animate.call(this, keyframes, options);
+        if (this.matches("main.page-content")) {
+          window.pageEntryAnimations.push({
+            animation,
+            interactive: !this.inert && document.activeElement === this,
+          });
+          // Hold the browser's own animation so Back always interrupts it.
+          animation.pause();
+        }
+        return animation;
+      };
+    });
+
+    await page.goto("/");
+    await page.getByRole("link", { name: "About", exact: true }).click();
+    await expect(page).toHaveURL(/\/about\/$/);
+    await expect.poll(() => page.evaluate(() => window.pageEntryAnimations.length)).toBe(1);
+    const entry = await page.evaluate(() => {
+      const { animation, interactive } = window.pageEntryAnimations[0];
+      const { duration, delay } = animation.effect.getTiming();
+      return { duration, delay, interactive };
+    });
+    expect(entry.duration).toBeGreaterThan(0);
+    expect(entry.duration).toBeLessThanOrEqual(200);
+    expect(entry.delay).toBe(0);
+    expect(entry.interactive).toBe(true);
+    await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect.poll(() => page.evaluate(() => window.pageEntryAnimations.map(({ animation }) => animation.playState))).toEqual(["idle", "paused"]);
+    await expect(page.locator("main.page-content")).toBeFocused();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => page.evaluate(() => window.pageEntryAnimations.at(-1).animation.playState)).toBe("idle");
+    await expect.poll(() => page.evaluate(() => history.scrollRestoration)).toBe("auto");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect.poll(() => page.evaluate(() => history.scrollRestoration)).toBe("manual");
   });
 
   test("tools share one soft-navigation lifecycle and restore Buck route state", async ({ page }) => {
@@ -39,10 +80,6 @@ test.describe("global navigation", () => {
     const issues = observeRuntimeIssues(page);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePage(page);
-    const initialTheme = await page.locator("html").getAttribute("data-theme");
-    await page.locator(".theme-toggle").click();
-    const selectedTheme = initialTheme === "dark" ? "light" : "dark";
-
     await page.evaluate(() => { window.__documentBoundaryMarker = "home"; });
     await page.getByRole("link", { name: "Buck Converter Tool", exact: true }).click();
     await expect(page).toHaveURL(/\/tools\/buck-converter\/$/);
@@ -50,8 +87,7 @@ test.describe("global navigation", () => {
     expect(await page.evaluate(() => window.__documentBoundaryMarker)).toBe("home");
     await expect(page).toHaveTitle(/Buck Converter Tool/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/tools\/buck-converter\/$/);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", selectedTheme);
-    await expect(page.locator(".site-nav .page-link--tools")).toHaveClass(/page-link--active/);
+    await expect(page.locator(".site-nav .page-link--projects")).toHaveAttribute("aria-current", "location");
     await expect(page.locator("#out-d")).not.toHaveText("—");
 
     await page.locator("#num-vin").fill("24");
@@ -70,7 +106,6 @@ test.describe("global navigation", () => {
     await expect(page.locator("#num-vin")).toHaveValue("24");
     await settlePage(page);
     expect(await page.evaluate(() => window.__documentBoundaryMarker)).toBe("home");
-    await expect(page.locator("html")).toHaveAttribute("data-theme", selectedTheme);
     await expect.poll(() => page.locator('link[data-vgmos-page-style][href*="buck-losses.css"]').count()).toBe(0);
 
     await page.goBack();
@@ -82,7 +117,7 @@ test.describe("global navigation", () => {
     await expect(page).toHaveURL(/\/tools\/buck-converter\/$/);
     await expect(page.locator("#num-vin")).toHaveValue("24");
     await settlePage(page);
-    await expect(page.locator(".site-nav .page-link--tools")).toHaveClass(/page-link--active/);
+    await expect(page.locator(".site-nav .page-link--projects")).toHaveAttribute("aria-current", "location");
 
     await page.goForward();
     await expect(page).toHaveURL(/\/tools\/buck-losses\/$/);
@@ -94,6 +129,7 @@ test.describe("global navigation", () => {
   });
 
   test("back navigation restores the saved home-page scroll position", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePage(page);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -101,14 +137,58 @@ test.describe("global navigation", () => {
     const savedScroll = await page.evaluate(() => window.scrollY);
     expect(savedScroll).toBeGreaterThan(100);
 
-    await page.getByRole("link", { name: "A Working Notebook", exact: true }).click();
-    await expect(page).toHaveURL(/\/2026\/06\/12\/a-working-notebook\.html$/);
+    await page.locator(`#projects a[href="${GMID_PROJECT_ROUTE}"]`).click();
+    await expect(page).toHaveURL(url => url.pathname === GMID_PROJECT_ROUTE);
     await expect(page.locator("body > main.page-content")).toBeFocused();
     await page.waitForTimeout(400);
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { level: 1, name: "Analog and power IC design" })).toBeVisible();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(savedScroll - 30);
+  });
+
+  test("native reduced-motion history restores home and article scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 745 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await settlePage(page);
+    await page.evaluate(() => { window.homeDocumentMarker = true; });
+
+    const project = page.getByRole("link", { name: "High-Order Noise-Shaping SAR ADC", exact: true });
+    await project.evaluate(link => window.scrollTo({
+      top: link.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2,
+      behavior: "instant",
+    }));
+    const homeScroll = await page.evaluate(() => Math.round(window.scrollY));
+    expect(homeScroll).toBeGreaterThan(100);
+    await project.click();
+    await expect(page).toHaveURL(url => url.pathname === SAR_PROJECT_ROUTE);
+    expect(await page.evaluate(() => window.homeDocumentMarker)).toBeUndefined();
+
+    const figure = page.locator("[data-figure-inspect]").first();
+    await figure.click();
+    const inspector = page.getByRole("dialog", { name: "Figure inspector" });
+    await expect(inspector).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(inspector).toBeHidden();
+    await settlePage(page);
+    const articleScroll = await page.evaluate(() => Math.round(window.scrollY));
+    expect(articleScroll).toBeGreaterThan(100);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator(".home-title")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(homeScroll);
+
+    await page.goForward();
+    await expect(page).toHaveURL(url => url.pathname === SAR_PROJECT_ROUTE);
+    await expect(figure).toBeVisible();
+    await expect(inspector).toBeHidden();
+    await expect.poll(() => page.evaluate(y => Math.abs(Math.round(window.scrollY) - y), articleScroll)).toBeLessThanOrEqual(3);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(homeScroll);
   });
 
   test("an in-flight Loss edit cannot overwrite a Back or Forward destination", async ({ page }) => {
@@ -211,7 +291,7 @@ test.describe("global navigation", () => {
     await settlePage(page);
     await page.evaluate(() => { window.__documentBoundaryMarker = "home"; });
 
-    const entryIds = await page.evaluate(() => new Promise((resolve, reject) => {
+    const entryIds = await page.evaluate((projectRoute) => new Promise((resolve, reject) => {
       let stage = 0;
       let aboutEntryId;
       const timeout = setTimeout(() => { document.removeEventListener("vgmos:mainchange", advance); reject(new Error("Chained navigation did not commit")); }, 4000);
@@ -220,22 +300,22 @@ test.describe("global navigation", () => {
         if (stage === 0 && location.pathname === "/about/") {
           aboutEntryId = history.state?.softEntryId;
           stage = 1;
-          window.vgmosNavigation.navigate("/writing/");
-        } else if (stage === 1 && location.pathname === "/writing/") {
-          const writingEntryId = history.state?.softEntryId;
+          window.vgmosNavigation.navigate(projectRoute);
+        } else if (stage === 1 && location.pathname === projectRoute) {
+          const projectEntryId = history.state?.softEntryId;
           document.removeEventListener("vgmos:mainchange", advance);
           clearTimeout(timeout);
           window.vgmosNavigation.navigate("/about/");
-          resolve({aboutEntryId, writingEntryId});
+          resolve({aboutEntryId, projectEntryId});
         }
       };
       document.addEventListener("vgmos:mainchange", advance);
       window.vgmosNavigation.navigate("/about/");
-    }));
+    }), GMID_PROJECT_ROUTE);
 
     expect(entryIds.aboutEntryId).toBeTruthy();
-    expect(entryIds.writingEntryId).toBeTruthy();
-    expect(entryIds.writingEntryId).not.toBe(entryIds.aboutEntryId);
+    expect(entryIds.projectEntryId).toBeTruthy();
+    expect(entryIds.projectEntryId).not.toBe(entryIds.aboutEntryId);
     await expect(page).toHaveURL(/\/about\/$/);
     await settlePage(page);
     await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
@@ -349,17 +429,17 @@ test.describe("global navigation", () => {
     // The router sees Back first; a click in the same popstate task replaces
     // the queued destination before its cancellation work finishes.
     await settlePage(page);
-    await page.evaluate(() => new Promise(resolve => {
+    await page.evaluate((projectRoute) => new Promise(resolve => {
       window.addEventListener("popstate", () => {
-        window.vgmosNavigation.navigate("/writing/");
+        window.vgmosNavigation.navigate(projectRoute);
         resolve();
       }, { once: true });
       window.history.back();
-    }));
+    }), GMID_PROJECT_ROUTE);
 
-    await expect(page).toHaveURL(/\/writing\/$/);
+    await expect(page).toHaveURL(url => url.pathname === GMID_PROJECT_ROUTE);
     await settlePage(page);
-    await expect(page.getByRole("heading", { level: 1, name: "Notebook" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Op-Amp Sizing/ })).toBeVisible();
     expect(await page.evaluate(() => window.__documentBoundaryMarker)).toBe("home");
 
     await page.goBack();
@@ -370,7 +450,7 @@ test.describe("global navigation", () => {
   });
 
   for (const viewport of [{ width: 1365, height: 925 }, { width: 390, height: 844 }]) {
-    test(`home section navigation follows scrolling at ${viewport.width}px`, async ({ page }) => {
+    test(`the Projects link follows the home index at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto("/", { waitUntil: "domcontentloaded" });
       await settlePage(page);
@@ -381,16 +461,10 @@ test.describe("global navigation", () => {
       await settlePage(page);
       await expect(current).toHaveCount(0);
 
-      await page.locator("#tools").evaluate((section) => section.scrollIntoView({ block: "start" }));
-      await expect(current).toHaveText("Tools");
-      await page.locator("#projects").evaluate((section) => section.scrollIntoView({ block: "start" }));
+      await page.locator("#projects").evaluate((index) => index.scrollIntoView({ block: "start" }));
       await expect(current).toHaveText("Projects");
-      await expect(current).toHaveAttribute("aria-current", "location");
-
       await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
-      await expect(current).toHaveText("Notebook");
-      await page.locator("#tools").evaluate((section) => section.scrollIntoView({ block: "start" }));
-      await expect(current).toHaveText("Tools");
+      await expect(current).toHaveText("Projects");
       await page.evaluate(() => window.scrollTo(0, 0));
       await expect(current).toHaveCount(0);
       await expect(page).toHaveURL(/\/$/);
@@ -398,23 +472,23 @@ test.describe("global navigation", () => {
   }
 
   for (const [fragment, heading] of [
-    ["tools", "Tools"],
+    ["tools", "Buck Converter Tool"],
     ["projects", "Projects"],
     ["technical", "Projects"],
-    ["notebook", "Notebook"],
-    ["writing", "Notebook"]
+    ["notebook", "Projects"],
+    ["writing", "Projects"]
   ]) {
-    test(`direct home #${fragment} links reach ${heading} and select its navigation item`, async ({ page }) => {
+    test(`direct #${fragment} links reach ${heading} within Projects`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`/#${fragment}`, { waitUntil: "domcontentloaded" });
       await settlePage(page);
-      const sectionTitle = page.getByRole("heading", { level: 2, name: heading, exact: true });
+      const sectionTitle = page.locator("#projects").getByRole("heading", { name: heading, exact: true });
       await expect(sectionTitle).toBeInViewport();
       await expect.poll(() => sectionTitle.evaluate((title) => {
         return title.getBoundingClientRect().top - document.querySelector(".site-header").getBoundingClientRect().bottom;
       })).toBeGreaterThanOrEqual(0);
       const current = page.locator(".site-nav .page-link--active");
-      await expect(current).toHaveText(heading);
+      await expect(current).toHaveText("Projects");
       await expect(current).toHaveAttribute("aria-current", "location");
     });
   }
@@ -425,12 +499,12 @@ test.describe("global navigation", () => {
     await settlePage(page);
     const nav = page.getByRole("navigation", { name: "Primary" });
     const current = nav.locator(".page-link--active, [aria-current]");
-    const heading = page.getByRole("heading", { level: 2, name: "Notebook", exact: true });
-    await nav.getByRole("link", { name: "Notebook" }).press("Enter");
-    await expect(page).toHaveURL(/\/#notebook$/);
+    const heading = page.getByRole("heading", { level: 2, name: "Projects", exact: true });
+    await nav.getByRole("link", { name: "Projects" }).press("Enter");
+    await expect(page).toHaveURL(/\/#projects$/);
     await expect(heading).toBeFocused();
     await expect(heading).toBeInViewport();
-    await expect(current).toHaveText("Notebook");
+    await expect(current).toHaveText("Projects");
 
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
@@ -438,9 +512,9 @@ test.describe("global navigation", () => {
     await expect(current).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await page.goForward();
-    await expect(page).toHaveURL(/\/#notebook$/);
+    await expect(page).toHaveURL(/\/#projects$/);
     await settlePage(page);
-    await expect(current).toHaveText("Notebook");
+    await expect(current).toHaveText("Projects");
 
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(current).toHaveCount(0);
@@ -448,7 +522,7 @@ test.describe("global navigation", () => {
     await expect(page).toHaveURL(/\/about\/$/);
     await expect(current).toHaveText("About");
     await page.goBack();
-    await expect(page).toHaveURL(/\/#notebook$/);
+    await expect(page).toHaveURL(/\/#projects$/);
     await settlePage(page);
     await expect(current).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
@@ -480,17 +554,17 @@ test.describe("global navigation", () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(59);
   });
 
-  test("the 320px header keeps inline navigation and the theme control reachable", async ({ page }) => {
+  test("the 320px header keeps the name and navigation together on one row", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePage(page);
 
     await expect(page.locator(".site-title")).toBeVisible();
-    await expect(page.locator(".theme-toggle")).toBeVisible();
-    const links = page.locator(".site-nav .page-link");
-    await expect(links).toHaveCount(4);
-    for (let index = 0; index < 4; index += 1) await expect(links.nth(index)).toBeVisible();
-    const headerGeometry = await page.locator(".site-title, .site-nav .page-link, .theme-toggle").evaluateAll((elements) => {
+    await expect(page.locator(".site-header button")).toHaveCount(0);
+    const links = page.getByRole("navigation", { name: "Primary" }).getByRole("link");
+    await expect(links).toHaveText(["Projects", "About"]);
+    for (const link of await links.all()) await expect(link).toBeVisible();
+    const headerGeometry = await page.locator(".site-header a").evaluateAll((elements) => {
       const boxes = elements.map((element) => ({
         label: element.textContent?.trim() || element.getAttribute("aria-label"),
         href: element.getAttribute("href"),
@@ -508,11 +582,13 @@ test.describe("global navigation", () => {
       }
       return { boxes, overlaps, viewportWidth: window.innerWidth };
     });
-    expect(new Set(headerGeometry.boxes.filter((box) => box.href).map((box) => box.href)).size).toBe(5);
+    expect(headerGeometry.boxes.map((box) => box.href)).toEqual(["/", "/#projects", "/about/"]);
     expect(headerGeometry.overlaps).toEqual([]);
+    const { top, height } = headerGeometry.boxes[0].rect;
     for (const box of headerGeometry.boxes) {
       expect.soft(box.rect.left, `${box.label} starts outside the viewport`).toBeGreaterThanOrEqual(0);
       expect.soft(box.rect.right, `${box.label} ends outside the viewport`).toBeLessThanOrEqual(headerGeometry.viewportWidth);
+      expect(box.rect.top + box.rect.height / 2).toBeCloseTo(top + height / 2, 0);
     }
 
     const overflow = await pageOverflow(page);
@@ -526,10 +602,16 @@ test.describe("Buck Converter Tool", () => {
     await settlePage(page);
 
     await expect(page.locator("#out-d")).not.toHaveText("—");
+    await expect(page.locator("#out-tsw")).toHaveText("500ns");
+    await expect(page.locator("#out-ipk")).toHaveText("2.27A / 1.73A");
+    await expect(page.locator("#sl-vin")).toHaveAttribute("aria-valuetext", "12V");
+    await expect(page.locator("#sl-fsw")).toHaveAttribute("aria-valuetext", "2MHz");
+    await expect(page.locator('.bc-ticks[data-for="fsw"] button')).toHaveText(["500kHz", "1MHz", "2MHz"]);
     const vinRangeBefore = await page.locator("#sl-vin").inputValue();
     await page.locator("#num-vin").fill("24");
     await page.locator("#num-vin").press("Tab");
     await expect(page.locator("#num-vin")).toHaveValue("24");
+    await expect(page.locator("#sl-vin")).toHaveAttribute("aria-valuetext", "24V");
     await expect.poll(() => page.locator("#sl-vin").inputValue()).not.toBe(vinRangeBefore);
 
     await page.locator('button[data-preset="bus"]').click();
@@ -554,13 +636,13 @@ test.describe("Buck Converter Tool", () => {
 
     const probe = page.locator("#bc-probe-slider");
     await expect(probe).toHaveAttribute("type", "range");
-    await expect(probe).toHaveAttribute("aria-valuetext", /\S+/);
     await probe.focus();
     const probeBefore = await probe.inputValue();
     const readoutBefore = await page.locator("#bc-probe-readout").textContent();
     await page.keyboard.press("ArrowRight");
     await expect.poll(() => probe.inputValue()).not.toBe(probeBefore);
     await expect.poll(() => page.locator("#bc-probe-readout").textContent()).not.toBe(readoutBefore);
+    await expect(probe).toHaveAttribute("aria-valuetext", /^Time \d+(?:\.\d+)?(?:ns|µs|s); switch node /);
 
     const toolText = await page.locator(".bc-page").innerText();
     expect(toolText).not.toMatch(/\b(?:NaN|Infinity)\b/);
@@ -617,7 +699,7 @@ test.describe("Buck Converter Loss Tool", () => {
     await expect(page.locator('[data-blx-v2-group="magnetics"] [data-blx-catalog]')).toHaveCount(0);
 
     await page.locator('[data-blx-current-fraction="0.25"]').click();
-    await expect(page.locator('[data-blx-out="current"]')).toHaveText("0.75 A");
+    await expect(page.locator('[data-blx-out="current"]')).toHaveText("0.75A");
     await expect(page.locator('[data-blx-current-fraction="0.25"]')).toHaveAttribute("aria-pressed", "true");
     await expect.poll(() => new URL(page.url()).searchParams.get("i")).toBe("0.75");
 
@@ -634,7 +716,7 @@ test.describe("Buck Converter Loss Tool", () => {
     await expect(recoveryChooser).toBeVisible();
     await page.locator('[data-blx-device-choice="silicon-60v"]').click();
     await expect(page.locator("#buck-loss-explorer")).toHaveAttribute("data-blx-status", "ready");
-    await expect(page.locator("[data-blx-device-label]")).toHaveText("60 V MOSFET example");
+    await expect(page.locator("[data-blx-device-label]")).toHaveText("60V MOSFET example");
     await expect(page).toHaveURL(/device=silicon-60v/);
   });
 
@@ -666,8 +748,8 @@ test.describe("Buck Converter Loss Tool", () => {
     await page.getByRole("button", { name: "Review assumptions" }).click();
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Review assumptions");
-    await expect(page.locator(".blx-entry-review-rows")).toContainText("48 V → 12 V · 3.5 A max · 0.4 MHz");
-    await expect(page.locator(".blx-entry-review-rows")).toContainText("60 V MOSFET example");
+    await expect(page.locator(".blx-entry-review-rows")).toContainText("48V → 12V · 3.5A max · 400kHz");
+    await expect(page.locator(".blx-entry-review-rows")).toContainText("60V MOSFET example");
     await expect(page.locator(".blx-entry-review-rows")).toContainText("XGL6060-153");
     await page.getByRole("button", { name: "Open loss explorer" }).click();
     await settlePage(page);
@@ -703,7 +785,7 @@ test.describe("Buck Converter Loss Tool", () => {
     await expect.poll(async () => Number(await qg.inputValue())).toBeLessThan(qgAt5V);
     await expect.poll(async () => Number(await turnOn.inputValue())).toBeGreaterThan(turnOnAt5V);
     await expect.poll(async () => Number(await plateau.inputValue())).toBeCloseTo(plateauAt5V, 10);
-    await expect(page.locator("[data-blx-entry-condition-preview]")).toContainText("outside the device's 4.5-5 V recommended range");
+    await expect(page.locator("[data-blx-entry-condition-preview]")).toContainText("outside the device's 4.5-5V recommended range");
 
     await qg.fill("9");
     await expect(qg).toHaveValue("9");
@@ -793,8 +875,8 @@ test.describe("Buck Converter Loss Tool", () => {
 
     const chooser = page.locator("[data-blx-device-dialog]");
     await expect(chooser).toBeVisible();
-    await expect(chooser).toContainText("Choose a switch rated for 48 V");
-    await expect(chooser).toContainText("30 V MOSFET example is below this preset's input-voltage class");
+    await expect(chooser).toContainText("Choose a switch rated for 48V");
+    await expect(chooser).toContainText("30V MOSFET example is below this preset's input-voltage class");
     await expect(chooser.locator('[data-blx-device-choice="epc2090"]')).toHaveCount(1);
     await expect(chooser.locator('[data-blx-device-choice="silicon-60v"]')).toHaveCount(1);
     await expect(chooser.locator('[data-blx-device-choice="silicon-100v"]')).toHaveCount(1);
@@ -807,12 +889,12 @@ test.describe("Buck Converter Loss Tool", () => {
     await chooser.locator("[data-blx-device-cancel]").click();
     await expect(chooser).toBeHidden();
     await expect(page.locator("#blx-v2-vin")).toHaveValue("12");
-    await expect(page.locator("[data-blx-device-label]")).toHaveText("30 V MOSFET example");
+    await expect(page.locator("[data-blx-device-label]")).toHaveText("30V MOSFET example");
 
     await page.locator('[data-blx-preset="48v-to-12v-bus"]').click();
     await chooser.locator('[data-blx-device-choice="silicon-60v"]').click();
     await expect(page.locator("#buck-loss-explorer")).toHaveAttribute("data-blx-status", "ready");
-    await expect(page.locator("[data-blx-device-label]")).toHaveText("60 V MOSFET example");
+    await expect(page.locator("[data-blx-device-label]")).toHaveText("60V MOSFET example");
     await expect(page.locator("#blx-v2-vin")).toHaveValue("48");
     await expect(page.locator("#blx-v2-ioutMax")).toHaveValue("3.5");
     await expect(page.locator("#blx-v2-dcr")).toHaveValue("28.2");
@@ -833,24 +915,24 @@ test.describe("Buck Converter Loss Tool", () => {
     await page.goto("/tools/buck-losses/?m=2&p=48v-to-12v-bus&i=3", { waitUntil: "domcontentloaded" });
     const rememberedChooser = page.locator("[data-blx-device-dialog]");
     await expect(rememberedChooser).toBeVisible();
-    await expect(rememberedChooser).toContainText("Choose a switch rated for 48 V");
+    await expect(rememberedChooser).toContainText("Choose a switch rated for 48V");
     await expect(rememberedChooser.locator('[data-blx-device-choice="silicon-30v"]')).toHaveCount(0);
   });
 
   test("EPC startup conditions and catalog-failure fallbacks stay explicit", async ({ page }) => {
     await page.goto(BUCK_LOSS_V2_ROUTE, { waitUntil: "domcontentloaded" });
     await settlePage(page);
-    await expect(page.locator('[data-blx-out="loss-total"]')).toHaveText("Total · 293.76 mW");
-    await expect(page.locator("[data-blx-device-condition-summary]")).toContainText("50 V, 16 A test");
+    await expect(page.locator('[data-blx-out="loss-total"]')).toHaveText("Total · 293.76mW");
+    await expect(page.locator("[data-blx-device-condition-summary]")).toContainText("50V, 16A test");
     await expect(page.locator("[data-blx-warnings]")).toContainText("scaled from an illustrative reference");
     await expect(page.locator(".blx-equations")).toContainText("supplied devices have no EON/EOFF tables");
     const conditions = page.locator("[data-blx-device-conditions]");
     await conditions.locator("summary").click();
     await expect(conditions.locator("[data-blx-device-condition-list] li")).toHaveCount(11);
-    await expect(conditions).toContainText("High/low-side QG: 7.3 nC typical");
-    await expect(conditions).toContainText("maximum 9.3 nC");
-    await expect(conditions).toContainText("High/low-side COSS(ER): 441 pF energy-equivalent");
-    await expect(conditions).toContainText("Effective turn-on overlap: 3 ns illustrative assumption");
+    await expect(conditions).toContainText("High/low-side QG: 7.3nC typical");
+    await expect(conditions).toContainText("maximum 9.3nC");
+    await expect(conditions).toContainText("High/low-side COSS(ER): 441pF energy-equivalent");
+    await expect(conditions).toContainText("Effective turn-on overlap: 3ns illustrative assumption");
 
     await page.route("**/assets/data/coilcraft-inductors.v1.json*", (route) => route.abort());
     await page.goto(BUCK_LOSS_V2_ROUTE, { waitUntil: "domcontentloaded" });
@@ -874,7 +956,7 @@ test.describe("Buck Converter Loss Tool", () => {
     await expect(page.locator("[data-blx-device-model-guide]")).toHaveAttribute("href", /powermosfet-simulationmodels/i);
     await expect(page.locator("[data-blx-device-model-note]")).toContainText("Vendor archive 280225 · 28-Feb-2025");
     await expect(page.locator("[data-blx-device-model-note]")).toContainText("LTspice requires .options Thev_Induc=1");
-    await expect(page.locator("[data-blx-device-summary]")).toContainText("40 V MOSFET · high-side and low-side");
+    await expect(page.locator("[data-blx-device-summary]")).toContainText("40V MOSFET · high-side and low-side");
     await expect(page.locator("[data-blx-device-condition-summary]")).toContainText("QGS2 is estimated as QGS − QG(th)");
     await expect(page.locator("[data-blx-estimate-limit]")).toContainText("switching-transition loss");
     await expect(page.locator("[data-blx-operating-metrics]")).toContainText("3 terms omitted");
@@ -894,11 +976,11 @@ test.describe("Buck Converter Loss Tool", () => {
     const conditions = page.locator("[data-blx-device-conditions]");
     await conditions.locator("summary").click();
     await expect(conditions.locator("[data-blx-device-condition-list] li")).toHaveCount(9);
-    await expect(conditions).toContainText("High/low-side QGD: 8.1 nC typical");
-    await expect(conditions).toContainText("maximum 12 nC");
+    await expect(conditions).toContainText("High/low-side QGD: 8.1nC typical");
+    await expect(conditions).toContainText("maximum 12nC");
     await expect(conditions).toContainText("Defined by design; not subject to production test");
-    await expect(conditions).toContainText("QRR reference current: 10 A reference condition");
-    await expect(conditions).toContainText("Gate drive voltage: 4.5 V selected test condition");
+    await expect(conditions).toContainText("QRR reference current: 10A reference condition");
+    await expect(conditions).toContainText("Gate drive voltage: 4.5V selected test condition");
 
     for (const familyId of ["switchingTransitions", "nodeEnergy"]) {
       const family = page.locator(`[data-blx-family="${familyId}"]`);
@@ -949,7 +1031,7 @@ test.describe("Buck Converter Loss Tool", () => {
     await expect(page.locator("[data-blx-timing-mode]")).toHaveValue("auto");
     await expect(page.locator("[data-blx-availability-label]")).toHaveText("Total");
     await expect(page.locator("[data-blx-model-label]")).toHaveCount(0);
-    await expect(page.locator("[data-blx-device-summary]")).toContainText("100 V GaN · high-side and low-side");
+    await expect(page.locator("[data-blx-device-summary]")).toContainText("100V GaN · high-side and low-side");
     await expect(page.locator("[data-blx-device-model-source]")).toHaveAttribute("href", /EPCGaNLibrary\.zip$/);
     await expect(page.locator("[data-blx-device-model-note]")).toContainText("Vendor archive 1.104 · 22-Jul-2025");
     await expect(page.locator("[data-blx-operating-metrics]")).toContainText("Coverage");
@@ -1124,7 +1206,7 @@ test.describe("Buck Converter Loss Tool", () => {
     await expect(loss).not.toHaveText(lossAt5V || "");
     await expect(edgeEnergy).not.toHaveText(edgeEnergyAt5V || "");
     await expect(page.locator(".blx-equations")).toContainText("EON uses valley current; EOFF uses peak current");
-    await expect(page.locator("[data-blx-warnings]")).toContainText("outside the device's 4.5-5 V recommended range");
+    await expect(page.locator("[data-blx-warnings]")).toContainText("outside the device's 4.5-5V recommended range");
     await expect.poll(() => {
       const params = new URL(page.url()).searchParams;
       return {
@@ -1241,7 +1323,7 @@ test.describe("Buck Converter Loss Tool", () => {
 
     await page.locator("[data-blx-change-device]").click();
     await page.locator('[data-blx-device-choice="silicon-30v"]').click();
-    await expect(page.locator("[data-blx-device-label]")).toHaveText("30 V MOSFET example");
+    await expect(page.locator("[data-blx-device-label]")).toHaveText("30V MOSFET example");
     await expect(root).toHaveAttribute("data-blx-technology", "silicon");
     await expect(page.locator('[data-blx-field="qrrRef"]')).not.toHaveAttribute("hidden", "");
     await expect(page).not.toHaveURL(/teon=/);
@@ -1279,7 +1361,7 @@ test.describe("Buck Converter Loss Tool", () => {
     await expect(page).toHaveURL(/device=epc2090/);
     await expect(root).toHaveAttribute("data-blx-model", "2");
     await expect(page.locator("#blx-v2-vDrive")).toHaveValue("6");
-    await expect(page.locator('[data-blx-v2-message="vDrive"]')).toContainText("outside this condition model's 3-5 V domain");
+    await expect(page.locator('[data-blx-v2-message="vDrive"]')).toContainText("outside this condition model's 3-5V domain");
     await expect(page.locator("[data-blx-model-failure]")).toContainText("gate-drive condition is unsupported");
     await expect(root.locator('[data-blx-out="efficiency"]')).toHaveText("—");
 

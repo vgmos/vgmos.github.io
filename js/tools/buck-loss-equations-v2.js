@@ -130,7 +130,7 @@ export const BUCK_LOSS_TERM_METADATA_V2 = Object.freeze({
   reverseRecovery: Object.freeze({
     label: "Reverse recovery",
     family: "deadTimeRecovery",
-    formula: "VSW · QRR(IO) · [1 − e^(−tdlh/τF)] · fSW",
+    formula: "VSW · QRR,ref · (ION / Iref) · [1 − exp(−tDEAD,LS→HS / τF)] · fSW",
     source: source("4.57", 207, 221, "Adapted to a buck hard-switch event: silicon recovered charge is limited by the diffusion charge established during the LS→HS dead time, with τF = QRR,ref / Iref; buildup follows Eq. 4.49–4.50 and §4.5.3C. GaN suppresses this term.", "adapted")
   }),
   gateDriveHigh: Object.freeze({

@@ -45,8 +45,8 @@ test.describe("Coilcraft inductor catalog", () => {
     const meta = page.locator("[data-blx-catalog-meta]");
     await expect(meta).toBeVisible();
     await expect(page.locator("[data-blx-catalog-part]")).toHaveValue("XGL6060-222");
-    await expect(meta).toContainText("typ DCR 4.3 mΩ");
-    await expect(meta).toContainText("12.1 A");
+    await expect(meta).toContainText("typ DCR 4.3mΩ");
+    await expect(meta).toContainText("12.1A");
     await expect(meta).toContainText("20% drop");
     await expect(meta.locator("a")).toHaveAttribute("href", /coilcraft\.com/);
     const magnetics = page.locator('[data-blx-family="magnetics"]');
@@ -125,7 +125,7 @@ test.describe("Coilcraft inductor catalog", () => {
     const magnetics = page.locator('[data-blx-family="magnetics"]');
     await magnetics.locator("summary").click();
     await expect(magnetics).toContainText("Inductor characterized core residual");
-    await expect(magnetics).toContainText("25 mW");
+    await expect(magnetics).toContainText("25mW");
   });
 
   test("a catalog load failure keeps the manual workflow and stays quiet", async ({ page }) => {

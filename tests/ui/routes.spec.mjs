@@ -23,6 +23,32 @@ test.describe("route inventory and smoke coverage", () => {
     expect(sitemapRoutes).toEqual([...HTML_ROUTES].sort());
   });
 
+  test("retired writing links reach the project index without JavaScript", async ({ browser, request }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL: SITE_URL });
+    const page = await context.newPage();
+    for (const alias of ["/writing/", "/writing/index/", "/2026/06/12/a-working-notebook.html"]) {
+      const response = await request.get(alias);
+      expect(response.ok()).toBe(true);
+      const fallback = await page.evaluate((markup) => {
+        const archive = new DOMParser().parseFromString(markup, "text/html");
+        return archive.querySelector("a[href]")?.getAttribute("href");
+      }, await response.text());
+      expect(fallback, `${alias} includes a usable static link`).toBe("/#projects");
+      await page.goto(alias);
+      await expect(page).toHaveURL(/\/#projects$/);
+      await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeInViewport();
+      await expect(page.locator("#projects").getByRole("link", { name: "Buck Converter Tool" })).toHaveAttribute("href", "/tools/buck-converter/");
+      await expect(page.getByRole("link", { name: "A Working Notebook" })).toHaveCount(0);
+    }
+    await context.close();
+  });
+
+  test("the feed omits the retired notebook article", async ({ request }) => {
+    const response = await request.get("/feed.xml");
+    expect(response.ok()).toBe(true);
+    expect(await response.text()).not.toMatch(/a-working-notebook|A Working Notebook/);
+  });
+
   test("the Loss Explorer module graph is cache-versioned", async ({ page, request }) => {
     test.skip(!LOSS_TOOL_SERVED, LOSS_TOOL_SKIP);
     await page.goto(BUCK_LOSS_V2_ROUTE, { waitUntil: "domcontentloaded" });
@@ -61,6 +87,10 @@ test.describe("route inventory and smoke coverage", () => {
       await expect(page.locator("body > main.page-content")).toBeVisible();
       await expect(page.locator("body > main.page-content h1")).toHaveCount(1);
       await expect(page.locator("body > main.page-content h1")).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link")).toHaveText(["Projects", "About"]);
+      await expect(page.getByRole("contentinfo").getByRole("link")).toHaveText(["LinkedIn", "Google Scholar", "Email"]);
+      await expect(page.getByRole("contentinfo")).not.toContainText("©");
+      await expect(page.getByRole("navigation", { name: /^(post|project) navigation$/i })).toHaveCount(0);
 
       const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
       expect(canonical, "each route should publish a canonical URL").toBeTruthy();

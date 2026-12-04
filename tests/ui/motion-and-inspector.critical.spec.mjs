@@ -1,8 +1,22 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./fixtures.mjs";
-import { LT83402_PROJECT_ROUTE, SITE_URL, pageOverflow, settlePage } from "./site.mjs";
+import { LT83402_PROJECT_ROUTE, pageOverflow, settlePage } from "./site.mjs";
 
 const SAR_PROJECT = "/projects/georgia-tech-noise-shaping-sar-adc/";
+const BOARD_VIDEO = /lt83402-board-turntable\.mp4$/;
+const BOARD_ANGLE = /lt83402-board-poster\.webp$/;
+const BOARD_OVERHEAD = /lt83402-board-overhead\.webp$/;
+const BOARD_SOURCE = "View the LT83402 evaluation board at Analog Devices";
+const PLAY_ROTATION = "Play LT83402 board rotation";
+const PAUSE_ROTATION = "Pause LT83402 board rotation";
+const REPLAY_ROTATION = "Replay LT83402 board rotation";
+const BOARD_FRAME = "[data-board-turntable]";
+const BOARD_SELECTOR = `${BOARD_FRAME} video`;
+const BOARD_STILL = `${BOARD_FRAME} picture img`;
+const PCB_ART = "[data-board-copper] img";
+const COPPER_ASSET = /lt83402-copper-(top|inner-2|inner-3|bottom)\.webp$/;
+const INSPECTOR_TEMPLATE = "template[data-figure-inspector-template]";
+
 test.describe("immediately visible homepage", () => {
   for (const motion of ["no-preference", "reduce"]) {
     test(`all entries are visible with ${motion} motion`, async ({ page }) => {
@@ -12,7 +26,17 @@ test.describe("immediately visible homepage", () => {
       await expect(page.locator(".home-title")).toHaveText("Analog and power IC design");
       await expect(page.locator(".hero-lede")).toContainText("low-noise DC-DC buck converters");
       await expect(page.locator("[data-signal-path], [data-reveal], .page-exit-layer")).toHaveCount(0);
-      await expect(page.locator(".list-item")).toHaveCount(8);
+      await expect(page.locator("dialog[data-figure-inspector]")).toHaveCount(0);
+      await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(0);
+      const index = page.getByRole("region", { name: "Projects" });
+      await expect(index.getByRole("list")).toHaveCount(1);
+      await expect(index.getByRole("listitem")).toHaveCount(7);
+      await expect(index.getByRole("link")).toHaveCount(7);
+      await expect(index.getByRole("link", { name: "Buck Converter Tool", exact: true })).toHaveAttribute("href", /\/tools\/buck-converter\/$/);
+      await expect(index.getByRole("link", { name: "A Working Notebook", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("main").getByRole("region")).toHaveCount(2);
+      await expect(index.locator("#technical, #tools, #notebook, #writing")).toHaveCount(4);
+      await expect(page.getByRole("link", { name: "Browse all notes" })).toHaveCount(0);
       expect(await page.locator(".list-item").evaluateAll(items => items.every(item => {
         const style = getComputedStyle(item);
         return style.visibility === "visible" && style.opacity === "1" && style.transform === "none";
@@ -23,27 +47,505 @@ test.describe("immediately visible homepage", () => {
       await settlePage(page);
       await page.goBack();
       await settlePage(page);
-      await expect(page.locator(".list-item")).toHaveCount(8);
+      await expect(page.locator(".list-item")).toHaveCount(7);
+      await expect(page.locator("dialog[data-figure-inspector]")).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
     });
   }
-  test("homepage and original figures remain complete without JavaScript", async ({ browser }) => {
-    const context = await browser.newContext({javaScriptEnabled: false});
-    const page = await context.newPage();
-    await page.goto(new URL("/", SITE_URL).href);
-    await expect(page.locator(".list-item")).toHaveCount(8);
-    for (const item of await page.locator(".list-item").all()) await expect(item).toBeVisible();
-    await expect(page.getByRole("link", {name: "Browse all notes"})).toBeVisible();
-    await expect(page.locator("[data-signal-path], [data-reveal]")).toHaveCount(0);
-    await page.goto(new URL(SAR_PROJECT, SITE_URL).href);
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const motion of ["no-preference", "reduce"]) {
+    test(`homepage shows only the overhead board still with ${motion} motion`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: motion });
+      const mediaRequests = [];
+      page.on("request", request => {
+        const url = request.url();
+        if (BOARD_VIDEO.test(url) || BOARD_ANGLE.test(url) || COPPER_ASSET.test(url)) mediaRequests.push(url);
+      });
+      await page.goto("/");
+      const index = page.getByRole("region", { name: "Projects" });
+      await expect(index.getByRole("link")).toHaveCount(7);
+      for (const item of await index.getByRole("listitem").all()) await expect(item).toBeVisible();
+      await expect(page.locator("[data-signal-path], [data-reveal]")).toHaveCount(0);
+      await expect(page.locator(".home-hero__figure figcaption")).toHaveCount(0);
+      await expect(page.locator("dialog[data-figure-inspector]")).toHaveCount(0);
+      const video = page.locator(BOARD_SELECTOR);
+      const poster = page.locator(BOARD_STILL);
+      await expect(poster).toBeVisible();
+      await expect.poll(() => poster.evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
+      await expect.poll(() => poster.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([960, 640]);
+      await expect(video).toBeHidden();
+      await expect(video).not.toHaveAttribute("src");
+      await expect(page.locator("[data-board-control]")).toBeHidden();
+      await expect(page.getByRole("button", { name: "PCB", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("group", { name: "Copper layer" })).toHaveCount(0);
+      expect(mediaRequests).toEqual([]);
+      const boardSource = page.getByRole("link", { name: BOARD_SOURCE, exact: true });
+      await expect(boardSource).toBeVisible();
+      await expect(boardSource).toHaveAttribute("href", /^https:\/\/www\.analog\.com\/.*eval-lt83401-az-eval-lt83402-az\.html$/);
+      await expect(boardSource).not.toHaveAttribute("target");
+    });
+  }
+
+  test("published article figures keep their originals and source links", async ({ page }) => {
+    await page.goto(SAR_PROJECT);
     await expect(page.locator("[data-figure-inspect]")).toHaveCount(0);
     await expect(page.locator(".source-figure img")).toHaveCount(2);
     await expect(page.locator(".source-figure img").first()).toBeVisible();
-    await page.goto(new URL(LT83402_PROJECT_ROUTE, SITE_URL).href);
+    await page.goto(LT83402_PROJECT_ROUTE);
     await expect(page.locator("[data-figure-inspect]")).toHaveCount(0);
     await expect(page.locator(".source-figure img")).toHaveCount(6);
     await expect(page.locator(".source-figure figcaption a")).toHaveCount(6);
-    await context.close();
+    const publishedFigure = page.locator(".source-figure").filter({
+      has: page.locator('img[src$="lt83402-rev1-p38-fig59-application.png"]'),
+    });
+    await expect(publishedFigure.locator("img")).toHaveAttribute("width", "1042");
+    await expect(publishedFigure.locator("img")).toHaveAttribute("height", "540");
+    await expect(publishedFigure.locator("figcaption a")).toHaveAttribute("href", /lt83401-lt83402\.pdf#page=38$/);
+  });
+});
+
+test.describe("homepage board rotation", () => {
+  test.use({ hasTouch: true });
+
+  test("plays once in view, pauses offscreen, and supports keyboard replay", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 540 });
+    await page.goto("/");
+    const video = page.locator(BOARD_SELECTOR);
+    const pause = page.getByRole("button", { name: PAUSE_ROTATION, exact: true });
+    const pcb = page.getByRole("button", { name: "PCB", exact: true });
+    await expect(video).toHaveAttribute("src", BOARD_VIDEO);
+    await expect(video).toHaveAttribute("playsinline", "");
+    await expect(video).not.toHaveAttribute("controls");
+    await expect(video).toHaveJSProperty("muted", true);
+    await expect(video).toHaveJSProperty("loop", false);
+    await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0.05);
+    await expect(video).toHaveAttribute("data-board-frame", "");
+    await expect(pause).toBeVisible();
+    await expect(pcb).toBeHidden();
+    expect(await video.evaluate(el => [el.videoWidth, el.videoHeight])).toEqual([960, 640]);
+    const duration = await video.evaluate(el => el.duration);
+    expect(duration).toBeGreaterThanOrEqual(5);
+    expect(duration).toBeLessThanOrEqual(7);
+    await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_ANGLE);
+    await expect(page.locator("[data-figure-inspect]")).toHaveCount(0);
+
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await expect(video).not.toBeInViewport({ ratio: 0.25 });
+    await expect(video).toHaveJSProperty("paused", true);
+    const pausedAt = await video.evaluate(el => el.currentTime);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(pausedAt);
+
+    await video.evaluate(el => { el.currentTime = el.duration - 0.2; });
+    await expect(video).toHaveJSProperty("ended", true);
+    const replay = page.getByRole("button", { name: REPLAY_ROTATION, exact: true });
+    await expect(replay).toBeVisible();
+    await expect(pcb).toBeVisible();
+    await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
+    await expect(video).not.toHaveAttribute("data-board-frame");
+    await replay.focus();
+    await page.keyboard.press("Enter");
+    await expect(pause).toBeVisible();
+    await expect(pause).toBeFocused();
+    await expect(video).toHaveAttribute("data-board-frame", "");
+    expect(await video.evaluate(el => el.currentTime)).toBeLessThan(2);
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("button", { name: PLAY_ROTATION, exact: true })).toBeFocused();
+    await expect(video).toHaveJSProperty("paused", true);
+  });
+
+  test("uses the overhead still for reduced motion and plays on demand", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 650 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const mediaRequests = [];
+    page.on("request", request => {
+      const url = request.url();
+      if (BOARD_VIDEO.test(url) || BOARD_ANGLE.test(url)) mediaRequests.push(url);
+    });
+    await page.goto("/");
+    await settlePage(page);
+    const video = page.locator(BOARD_SELECTOR);
+    const play = page.getByRole("button", { name: PLAY_ROTATION, exact: true });
+    const pause = page.getByRole("button", { name: PAUSE_ROTATION, exact: true });
+    const poster = page.locator(BOARD_STILL);
+    await expect.poll(() => poster.evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
+    expect(mediaRequests).toEqual([]);
+    await expect(video).toBeHidden();
+    await expect(video).not.toHaveAttribute("src");
+    await expect(video).toHaveJSProperty("currentTime", 0);
+    const posterBox = await poster.boundingBox();
+    expect(posterBox.width / posterBox.height).toBeCloseTo(1.5, 2);
+    const playBox = await play.boundingBox();
+    expect(playBox.width).toBeGreaterThanOrEqual(44);
+    expect(playBox.height).toBeGreaterThanOrEqual(44);
+    expect((await pageOverflow(page)).scrollWidth).toBeLessThanOrEqual(321);
+
+    await play.tap();
+    await expect(pause).toBeVisible();
+    await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0.05);
+    await settlePage(page);
+    expect(await video.boundingBox()).toEqual(posterBox);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await settlePage(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(video).toHaveJSProperty("paused", true);
+    await expect(video).not.toHaveAttribute("data-board-frame");
+    await expect.poll(() => poster.evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
+    await expect(play).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await settlePage(page);
+    await expect(play).toBeVisible();
+    await expect(video).toHaveJSProperty("paused", true);
+  });
+
+  test("releases media on soft navigation and honors a manual pause after Back", async ({ page }) => {
+    await page.goto("/");
+    const video = page.locator(BOARD_SELECTOR);
+    const pause = page.getByRole("button", { name: PAUSE_ROTATION, exact: true });
+    const play = page.getByRole("button", { name: PLAY_ROTATION, exact: true });
+    await expect(pause).toBeVisible();
+    const initialVideo = await video.elementHandle();
+    await page.getByRole("link", { name: "About", exact: true }).click();
+    await expect(page).toHaveURL(/\/about\/$/);
+    expect(await initialVideo.evaluate(el => [el.isConnected, el.paused, el.hasAttribute("src")])).toEqual([false, true, false]);
+
+    await page.goBack();
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await pause.click();
+    await expect(play).toBeVisible();
+    await page.getByRole("link", { name: "About", exact: true }).click();
+    await expect(page).toHaveURL(/\/about\/$/);
+    await page.goBack();
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await settlePage(page);
+    await expect(play).toBeVisible();
+    await expect(video).not.toHaveAttribute("src");
+    await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_ANGLE);
+  });
+
+  test("returns to a completed overhead still and loads video only on replay", async ({ page }) => {
+    let videoRequests = 0;
+    page.on("request", request => {
+      if (BOARD_VIDEO.test(request.url())) videoRequests += 1;
+    });
+    await page.goto("/");
+    const video = page.locator(BOARD_SELECTOR);
+    const replay = page.getByRole("button", { name: REPLAY_ROTATION, exact: true });
+    await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0.05);
+    await video.evaluate(el => { el.currentTime = el.duration - 0.2; });
+    await expect(replay).toBeVisible();
+    await expect(video).toHaveJSProperty("ended", true);
+
+    await page.getByRole("link", { name: "About", exact: true }).click();
+    await expect(page).toHaveURL(/\/about\/$/);
+    await expect(video).toHaveCount(0);
+    const requestsBeforeBack = videoRequests;
+    expect(requestsBeforeBack).toBeGreaterThan(0);
+    await page.goBack();
+    await expect(page).toHaveURL(url => url.pathname === "/");
+    await settlePage(page);
+    await expect(replay).toBeVisible();
+    await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
+    await expect(video).toBeHidden();
+    await expect(video).not.toHaveAttribute("src");
+    expect(videoRequests).toBe(requestsBeforeBack);
+
+    await replay.tap();
+    await expect(video).toHaveAttribute("src", BOARD_VIDEO);
+    await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0);
+    expect(await video.evaluate(el => el.currentTime)).toBeLessThan(2);
+    await expect(page.getByRole("button", { name: PAUSE_ROTATION, exact: true })).toBeVisible();
+  });
+
+  test("recovers the official board link if the video cannot load", async ({ page }) => {
+    await page.route(BOARD_VIDEO, route => route.abort());
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: BOARD_SOURCE, exact: true })).toBeVisible();
+    await expect(page.locator("[data-board-control]")).toBeHidden();
+    await expect(page.locator(BOARD_SELECTOR)).toBeHidden();
+    await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
+  });
+
+  test("keeps the last movie frame when the overhead still cannot load", async ({ page }) => {
+    await page.route(BOARD_OVERHEAD, route => route.abort());
+    await page.goto("/");
+    const video = page.locator(BOARD_SELECTOR);
+    await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0.05);
+    const stillFailed = page.waitForEvent("requestfailed", request => BOARD_OVERHEAD.test(request.url()));
+    await video.evaluate(el => { el.currentTime = el.duration - 0.2; });
+    await expect(video).toHaveJSProperty("ended", true);
+    await stillFailed;
+    await expect(video).toHaveAttribute("data-board-frame", "");
+    await expect(page.getByRole("button", { name: REPLAY_ROTATION, exact: true })).toBeVisible();
+  });
+});
+
+test.describe("released PCB copper layers", () => {
+  test.use({ hasTouch: true });
+
+  test("shows the four registered layers and returns to Board with keyboard focus", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const mediaRequests = [];
+    page.on("request", request => {
+      if (COPPER_ASSET.test(request.url()) || BOARD_VIDEO.test(request.url())) mediaRequests.push(request.url());
+    });
+    await page.goto("/");
+    await settlePage(page);
+    const pcb = page.getByRole("button", { name: "PCB", exact: true });
+    const board = page.getByRole("button", { name: "Board", exact: true });
+    const group = page.getByRole("group", { name: "Copper layer" });
+    const radio = name => group.getByRole("radio", { name, exact: true });
+    const photo = page.locator(BOARD_STILL);
+    await expect(pcb).toBeVisible();
+    await expect(board).toBeHidden();
+    await expect(group).toBeHidden();
+    expect(mediaRequests).toEqual([]);
+    await pcb.scrollIntoViewIfNeeded();
+    const photoBox = await photo.boundingBox();
+    const scrollY = await page.evaluate(() => window.scrollY);
+
+    await pcb.press("Enter");
+    await expect(radio("Top")).toBeChecked();
+    await expect(radio("Top")).toBeFocused();
+    await expect(group.getByRole("radio")).toHaveCount(4);
+    await expect(pcb).toBeHidden();
+    await expect(page.locator("[data-board-control]")).toBeHidden();
+    const layers = [["Top", "top"], ["Inner 2", "inner-2"], ["Inner 3", "inner-3"], ["Bottom", "bottom"]];
+    const buttonBox = await board.boundingBox();
+    expect(buttonBox.width).toBeGreaterThanOrEqual(44);
+    expect(buttonBox.height).toBeGreaterThanOrEqual(44);
+    expect(await board.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(13);
+    for (const [label] of layers) {
+      const target = await radio(label).boundingBox();
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      expect(target.height).toBeGreaterThanOrEqual(44);
+      expect(target.y).toBeCloseTo(buttonBox.y, 0);
+      expect(target.y).toBeGreaterThanOrEqual(photoBox.y + photoBox.height - 0.5);
+    }
+
+    for (const [label, file] of layers) {
+      const choice = radio(label);
+      if (label === "Inner 2") {
+        await page.keyboard.press("ArrowRight");
+        await expect(choice).toBeFocused();
+        expect(await choice.evaluate(el => getComputedStyle(el.nextElementSibling).outlineStyle)).toBe("solid");
+      }
+      else if (label !== "Top") await choice.tap();
+      await expect(choice).toBeChecked();
+      const image = page.getByRole("img", { name: `${label} copper layer of the LT83402 evaluation board, viewed from above.` });
+      await expect(image).toHaveAttribute("src", new RegExp(`lt83402-copper-${file}\\.webp$`));
+      await expect.poll(() => image.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([960, 640]);
+      expect(await image.boundingBox()).toEqual(photoBox);
+      await expect(page.getByRole("img", { name: /^LT83402 evaluation board with a green PCB/ })).toHaveCount(0);
+    }
+    expect(mediaRequests.map(url => new URL(url).pathname.split("/").at(-1))).toEqual(layers.map(([, file]) => `lt83402-copper-${file}.webp`));
+
+    await radio("Bottom").focus();
+    await page.keyboard.press("Tab");
+    await expect(board).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(radio("Bottom")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(pcb).toBeFocused();
+    await expect(group).toBeHidden();
+    await expect(page.getByRole("img", { name: /^LT83402 evaluation board with a green PCB/ })).toBeVisible();
+    await expect.poll(() => photo.evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
+    await expect(page.getByRole("button", { name: PLAY_ROTATION, exact: true })).toBeVisible();
+    await expect(page.locator(BOARD_SELECTOR)).not.toHaveAttribute("src");
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+    expect((await pageOverflow(page)).scrollWidth).toBe(320);
+  });
+
+  test("soft Back remembers the copper view and never autoplays in it", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const pcb = page.getByRole("button", { name: "PCB", exact: true });
+    const radio = name => page.getByRole("radio", { name, exact: true });
+    const board = page.getByRole("button", { name: "Board", exact: true });
+    const video = page.locator(BOARD_SELECTOR);
+    await pcb.tap();
+    await radio("Inner 3").tap();
+    await expect(page.locator(PCB_ART)).toHaveAttribute("src", /lt83402-copper-inner-3\.webp$/);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await settlePage(page);
+    await expect(video).not.toHaveAttribute("src");
+
+    await page.evaluate(() => { window.copperVisitMarker = true; });
+    await page.getByRole("link", { name: "About", exact: true }).click();
+    await expect(page).toHaveURL(/\/about\/$/);
+    expect(await page.evaluate(() => window.copperVisitMarker)).toBe(true);
+    await page.goBack();
+    await expect(page).toHaveURL(url => url.pathname === "/");
+    await expect(page.locator(PCB_ART)).toHaveAttribute("src", /lt83402-copper-inner-3\.webp$/);
+    await expect(radio("Inner 3")).toBeChecked();
+    await expect(video).not.toHaveAttribute("src");
+    await board.tap();
+    await expect(pcb).toBeFocused();
+    await expect(page.getByRole("button", { name: PLAY_ROTATION, exact: true })).toBeVisible();
+    await expect(video).not.toHaveAttribute("src");
+  });
+
+  test("keeps the last valid image when copper requests finish late or fail", async ({ page }) => {
+    const slowLayer = /lt83402-copper-inner-2\.webp$/;
+    let notifySlowRequest;
+    let releaseSlowRequest;
+    const requested = new Promise(resolve => { notifySlowRequest = resolve; });
+    const release = new Promise(resolve => { releaseSlowRequest = resolve; });
+    await page.route(slowLayer, async route => {
+      notifySlowRequest();
+      await release;
+      await route.continue();
+    });
+    await page.route(/lt83402-copper-inner-3\.webp$/, route => route.abort());
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "PCB", exact: true }).tap();
+
+    const radio = name => page.getByRole("radio", { name, exact: true });
+    const art = page.locator(PCB_ART);
+    const copper = page.locator("[data-board-copper]");
+    await expect(art).toHaveAttribute("src", /lt83402-copper-top\.webp$/);
+    try {
+      await radio("Inner 2").tap();
+      await requested;
+      await expect(copper).toHaveAttribute("aria-busy", "true");
+      await expect(art).toHaveAttribute("src", /lt83402-copper-top\.webp$/);
+      await radio("Bottom").tap();
+      await expect(art).toHaveAttribute("src", /lt83402-copper-bottom\.webp$/);
+      const slowResponse = page.waitForResponse(slowLayer);
+      releaseSlowRequest();
+      await (await slowResponse).finished();
+      await settlePage(page);
+      await expect(art).toHaveAttribute("src", /lt83402-copper-bottom\.webp$/);
+
+      await radio("Inner 3").tap();
+      await expect(page.getByRole("status")).toHaveText("Copper layer unavailable.");
+      await expect(radio("Bottom")).toBeChecked();
+      await expect(art).toHaveAttribute("src", /lt83402-copper-bottom\.webp$/);
+      await expect(copper).not.toHaveAttribute("aria-busy");
+    } finally {
+      releaseSlowRequest();
+    }
+  });
+
+  test("dissolves registered layers with an opaque backdrop and cancels on Board return", async ({ page }) => {
+    await page.addInitScript(() => {
+      const animate = Element.prototype.animate;
+      window.copperFades = [];
+      Element.prototype.animate = function (frames, options) {
+        const animation = animate.call(this, frames, options);
+        if (this.matches("[data-board-copper] img")) {
+          animation.pause();
+          animation.currentTime = 70;
+          window.copperFades.push(animation);
+        }
+        return animation;
+      };
+    });
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "PCB", exact: true }).tap();
+    const art = page.locator(PCB_ART);
+    const copper = page.locator("[data-board-copper]");
+    await expect(art).toHaveAttribute("src", /lt83402-copper-top\.webp$/);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await settlePage(page);
+
+    await page.getByRole("radio", { name: "Inner 2", exact: true }).tap();
+    await expect(art).toHaveCount(2);
+    await expect(art.first()).toHaveAttribute("aria-hidden", "true");
+    const opacities = await art.evaluateAll(images => images.map(image => Number(getComputedStyle(image).opacity)));
+    expect(opacities[0]).toBe(1);
+    expect(opacities[1]).toBeGreaterThan(0);
+    expect(opacities[1]).toBeLessThan(1);
+    await expect(page.getByRole("img", { name: /copper layer of the LT83402/ })).toHaveCount(1);
+
+    await page.getByRole("radio", { name: "Inner 3", exact: true }).tap();
+    await page.getByRole("radio", { name: "Bottom", exact: true }).tap();
+    await expect(copper).toHaveAttribute("aria-busy", "true");
+    await expect(art).toHaveCount(2);
+    await page.evaluate(() => window.copperFades[0].finish());
+    await expect(page.getByRole("img", { name: /^Bottom copper layer/ })).toBeVisible();
+    await expect(art).toHaveCount(2);
+
+    await page.getByRole("button", { name: "Board", exact: true }).tap();
+    await expect(page.getByRole("button", { name: "PCB", exact: true })).toBeFocused();
+    await page.evaluate(() => window.copperFades.at(-1).finish());
+    await expect(art).toHaveCount(1);
+    await expect(copper).toHaveAttribute("aria-hidden", "true");
+    await expect(page.getByRole("img", { name: /^LT83402 evaluation board with a green PCB/ })).toBeVisible();
+    await expect(page.locator(BOARD_SELECTOR)).not.toHaveAttribute("src");
+  });
+
+  test("a layer that finishes after returning to Board cannot replace the overhead still", async ({ page }) => {
+    const topAsset = /lt83402-copper-top\.webp$/;
+    let recordRequest;
+    let releaseRequest;
+    const requested = new Promise(resolve => { recordRequest = resolve; });
+    const release = new Promise(resolve => { releaseRequest = resolve; });
+    await page.route(topAsset, async route => {
+      recordRequest();
+      await release;
+      await route.continue();
+    });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const pcb = page.getByRole("button", { name: "PCB", exact: true });
+    const photo = page.getByRole("img", { name: /^LT83402 evaluation board with a green PCB/ });
+    try {
+      await pcb.tap();
+      await requested;
+      await expect(page.locator(BOARD_STILL)).toBeVisible();
+      await expect(photo).toHaveCount(0);
+      await page.getByRole("button", { name: "Board", exact: true }).tap();
+      const response = page.waitForResponse(topAsset);
+      releaseRequest();
+      await (await response).finished();
+      await settlePage(page);
+      await expect(pcb).toBeFocused();
+      await expect(page.getByRole("group", { name: "Copper layer" })).toBeHidden();
+      await expect(page.locator(PCB_ART)).toHaveCount(0);
+      await expect(photo).toBeVisible();
+    } finally {
+      releaseRequest();
+    }
+  });
+});
+
+test.describe("published display equations", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("native fractions fit a narrow article without JavaScript", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    for (const [route, equationCount, fractionCount] of [
+      ["/projects/bits-gmid-op-amp/", 1, 1],
+      ["/tools/buck-converter/", 3, 4]
+    ]) {
+      await page.goto(route);
+      await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loaded");
+      const equations = page.locator('math[display="block"]');
+      await expect(equations).toHaveCount(equationCount);
+      await expect(equations.locator("mfrac")).toHaveCount(fractionCount);
+      for (const equation of await equations.all()) {
+        await expect(equation).toBeVisible();
+        const fits = await equation.evaluate((math) => {
+          const box = math.parentElement.getBoundingClientRect();
+          return [...math.children].every((term) => {
+            const bounds = term.getBoundingClientRect();
+            return bounds.left >= box.left - 1 && bounds.right <= box.right + 1;
+          });
+        });
+        expect(fits, `${route} equation stays within the article column`).toBe(true);
+      }
+    }
   });
 });
 
@@ -53,7 +555,7 @@ test.describe("project figure inspector", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(LT83402_PROJECT_ROUTE);
       await settlePage(page);
-      await expect(page.locator("h1")).toHaveText("LT83402: 42 V Low-Noise Buck Regulator");
+      await expect(page.locator("h1")).toHaveText("LT83402: 42V Low-Noise Buck Regulator");
       await expect(page.locator(".project-facts")).toHaveCount(0);
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://vgmos.github.io/assets/projects/lt83402/lt83402-package.png");
       const triggers = page.locator("[data-figure-inspect]");
@@ -89,19 +591,19 @@ test.describe("project figure inspector", () => {
         await expect(dialog).toBeHidden();
         await expect(trigger).toBeFocused();
       }
-      const comparison = page.getByRole("region", { name: "Published LT83402 and LT83205 noise at 2 MHz" });
+      const comparison = page.getByRole("region", { name: "Published LT83402 and LT83205 noise at 2MHz" });
       await expect(comparison.getByRole("columnheader")).toHaveCount(3);
       for (const row of [
-        "Noise at 0 A 3.31 µV RMS 4.42 µV RMS",
-        "Noise at 1 A 3.32 µV RMS 4.51 µV RMS",
-        "Noise at rated load 2.80 µV RMS at 2.5 A 5.64 µV RMS at 5 A",
-        "Input / output 12 V / 3.3 V 12 V / 1 V",
-        "Switching frequency 2 MHz 2 MHz",
-        "Inductor / nominal output capacitance 2.2 µH / 88 µF 0.47 µH / 183.4 µF",
-        "SET capacitor 1 µF 2.2 µF",
+        "Noise at 0A 3.31µV RMS 4.42µV RMS",
+        "Noise at 1A 3.32µV RMS 4.51µV RMS",
+        "Noise at rated load 2.80µV RMS at 2.5A 5.64µV RMS at 5A",
+        "Input / output 12V / 3.3V 12V / 1V",
+        "Switching frequency 2MHz 2MHz",
+        "Inductor / nominal output capacitance 2.2µH / 88µF 0.47µH / 183.4µF",
+        "SET capacitor 1µF 2.2µF",
       ]) await expect(comparison.getByRole("row", { name: row, exact: true })).toBeVisible();
       await expect(comparison).not.toContainText("1.93");
-      await expect(comparison).not.toContainText("6 MHz");
+      await expect(comparison).not.toContainText("6MHz");
       await expect(page.locator(".project-body")).toContainText("prevent a like-for-like noise ranking");
       await expect(page.locator(".project-body")).toContainText("neither figure specifies switching frequency");
       if (width <= 390) {
@@ -203,35 +705,39 @@ test.describe("project figure inspector", () => {
     await expect(dialog).not.toBeVisible();
   });
 
-  test("soft navigation tears down both open and closing inspectors", async ({ page }) => {
+  test("soft navigation mounts the LT83402 inspector only on the article", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePage(page);
-    await page.getByRole("link", { name: "High-Order Noise-Shaping SAR ADC", exact: true }).click();
-    await expect(page).toHaveURL((url) => url.pathname === SAR_PROJECT);
+    const dialog = page.locator("dialog[data-figure-inspector]");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(0);
+    await page.getByRole("link", { name: "LT83402: 42V Low-Noise Buck Regulator", exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === LT83402_PROJECT_ROUTE);
 
-    let triggers = page.locator("[data-figure-inspect]");
-    await expect(triggers).toHaveCount(2);
+    const triggers = page.locator("[data-figure-inspect]");
+    await expect(triggers).toHaveCount(6);
+    await expect(dialog).toHaveCount(1);
+    await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(1);
     await triggers.first().click();
-    const dialog = page.locator("[data-figure-inspector]");
     await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute("aria-describedby", "figure-inspector-caption");
 
     await page.goBack();
     await expect(page).toHaveURL((url) => url.pathname === "/");
-    await expect(dialog).not.toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(0);
     await expect(page.locator("body > main.page-content")).toBeFocused();
 
     await page.goForward();
-    await expect(page).toHaveURL((url) => url.pathname === SAR_PROJECT);
-    triggers = page.locator("[data-figure-inspect]");
-    await expect(triggers).toHaveCount(2);
+    await expect(page).toHaveURL((url) => url.pathname === LT83402_PROJECT_ROUTE);
+    await expect(triggers).toHaveCount(6);
     await triggers.first().click();
     await page.locator("[data-figure-inspector-close]").click();
     await page.goBack();
 
     await expect(page).toHaveURL((url) => url.pathname === "/");
-    await expect(dialog).not.toBeVisible();
-    await expect(page.locator(".figure-inspector__flight")).toHaveCount(0);
-    await expect(page.locator("[data-figure-inspector]")).toHaveCount(1);
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(0);
   });
 
   test("reduced motion opens and closes without transient flight layers", async ({ page }) => {

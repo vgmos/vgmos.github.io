@@ -7,7 +7,7 @@ function versionedModuleUrl(path) {
 }
 
 const [
-  { deviceName, deviceSummary, deviceModelNote },
+  { compactEngineeringUnits, deviceName, deviceSummary, deviceModelNote, switchingFrequencyText },
   {
     BUCK_LOSS_GROUPS_V2,
     BUCK_LOSS_MODEL_REVISION,
@@ -217,7 +217,7 @@ function waveformRingingForTemplate(template, rawInputs, previous = null) {
     loopInductanceH: previous?.loopInductanceH ?? EXAMPLE_RINGING_LOOP_INDUCTANCE_H,
     loopResistanceOhm: previous?.loopResistanceOhm ?? EXAMPLE_RINGING_LOOP_RESISTANCE_OHM,
     capacitanceSource: finite(sourcedCoss) && sourcedCoss > 0
-      ? template.waveformRinging.sourceLabel
+      ? compactEngineeringUnits(template.waveformRinging.sourceLabel)
       : "No small-signal device capacitance source available",
     characterizationVoltageV: template?.waveformRinging?.characterizationVoltageV ?? null,
     loopAssumptionSource: previous?.loopAssumptionSource ?? "illustrative-starting-point"
@@ -282,23 +282,23 @@ function cursorKeyboardStep(current, maximum) {
 
 function formatPower(value) {
   if (!finite(value)) return "—";
-  if (value < 1e-3) return `${displayNumber(value * 1e6, 2)} µW`;
-  if (value < 1) return `${displayNumber(value * 1e3, 2)} mW`;
-  return `${displayNumber(value, 3)} W`;
+  if (value < 1e-3) return `${displayNumber(value * 1e6, 2)}µW`;
+  if (value < 1) return `${displayNumber(value * 1e3, 2)}mW`;
+  return `${displayNumber(value, 3)}W`;
 }
 
 function formatEnergy(value) {
   if (!finite(value)) return "—";
-  if (value < 1e-9) return `${displayNumber(value * 1e12, 2)} pJ`;
-  if (value < 1e-6) return `${displayNumber(value * 1e9, 2)} nJ`;
-  if (value < 1e-3) return `${displayNumber(value * 1e6, 3)} µJ`;
-  return `${displayNumber(value * 1e3, 3)} mJ`;
+  if (value < 1e-9) return `${displayNumber(value * 1e12, 2)}pJ`;
+  if (value < 1e-6) return `${displayNumber(value * 1e9, 2)}nJ`;
+  if (value < 1e-3) return `${displayNumber(value * 1e6, 3)}µJ`;
+  return `${displayNumber(value * 1e3, 3)}mJ`;
 }
 
 function formatCurrent(value) {
   if (!finite(value)) return "—";
-  if (value < 0.1) return `${displayNumber(value * 1e3, 1)} mA`;
-  return `${displayNumber(value, 3)} A`;
+  if (Math.abs(value) < 0.1) return `${displayNumber(value * 1e3, 1)}mA`;
+  return `${displayNumber(value, 3)}A`;
 }
 
 function formatPercent(value) {
@@ -469,7 +469,7 @@ function prepareMarkup(root) {
   const equations = root.querySelector(".blx-equations");
   if (equations) equations.innerHTML = `<h2>Equations and assumptions</h2><p>Try increasing switching frequency with the other inputs fixed. In CCM, current ripple falls, but switching and gate-charging events occur more often. Open a loss row to see which effect drives the result.</p><p>For the entered dead times and load, the model solves the interval lengths so inductor current returns to its starting value and averages to the load current. The model evaluates <code>∫i dt</code> and <code>∫i² dt</code> over each interval. Dead time is excluded from channel conduction; reverse-path loss uses <code>VSD,0·|i| + RSD·i²</code>.</p><p>Switching loss follows EPC AN030: <code>QGS2(I)</code>, <code>QGD</code>, Miller voltage, threshold voltage, and gate-loop resistance set the current and voltage transitions. <code>QGD</code> tracks input voltage when a CRSS curve is available. <code>EON</code> uses valley current; <code>EOFF</code> uses peak current.</p><details><summary>Model selection and accounting</summary><p>The supplied devices have no EON/EOFF tables. Automatic mode uses gate-charge timing when available, then estimated switching times.</p><p>Most other loss equations follow Gabriel Alfonso Rincón-Mora, <em>Switched Inductor Power IC Design</em>, Chapter 4. Expand a loss row for its equation, source, and parameter conditions. Input power is <code>POUT + known PLOSS</code>.</p></details>`;
   const caveats = root.querySelector(".blx-caveats");
-  if (caveats) caveats.innerHTML = `<h2>Model limits</h2><ul><li>Fixed-frequency diode-emulation DCM and forced CCM only; no PFM, burst, or minimum-on-time control.</li><li>25 °C component data; no self-heating iteration.</li><li>Catalog AC and core loss applies only within its characterized CCM range. Maximum DCR changes copper loss, not the typical-data residual.</li><li>DCM switch-node commutation is omitted. The CCM ZVS estimate checks available charge and energy; it does not reduce EOSS loss.</li><li>The loss total excludes ringing, snubbers, probe loading, PCB/package resistance, bootstrap loss, and full IC leakage. The optional ringing trace uses a fixed effective capacitance.</li></ul>`;
+  if (caveats) caveats.innerHTML = `<h2>Model limits</h2><ul><li>Fixed-frequency diode-emulation DCM and forced CCM only; no PFM, burst, or minimum-on-time control.</li><li>25°C component data; no self-heating iteration.</li><li>Catalog AC and core loss applies only within its characterized CCM range. Maximum DCR changes copper loss, not the typical-data residual.</li><li>DCM switch-node commutation is omitted. The CCM ZVS estimate checks available charge and energy; it does not reduce EOSS loss.</li><li>The loss total excludes ringing, snubbers, probe loading, PCB/package resistance, bootstrap loss, and full IC leakage. The optional ringing trace uses a fixed effective capacitance.</li></ul>`;
 }
 
 function chooserCard(template, preloaded) {
@@ -499,7 +499,7 @@ export async function requestBuckLossDeviceV2(root, options = {}) {
   const preloaded = eligible.some((template) => template.id === requestedId) ? requestedId : fallbackId;
   const manufacturer = eligible.filter((template) => template.catalogKind === "manufacturer");
   const teaching = eligible.filter((template) => template.catalogKind !== "manufacturer");
-  const message = options.message ? `<p>${escapeHtml(options.message)}</p>` : "";
+  const message = options.message ? `<p>${escapeHtml(compactEngineeringUnits(options.message))}</p>` : "";
   dialog.innerHTML = `<div class="blx-device-dialog-frame"><div class="blx-device-dialog-head"><h2 id="blx-device-dialog-title">${escapeHtml(options.title || "Choose a switch pair")}</h2>${message}</div>${chooserGroup("manufacturer", manufacturer, preloaded)}${chooserGroup("teaching", teaching, preloaded)}${options.allowCancel ? '<button class="blx-device-dialog-cancel" type="button" data-blx-device-cancel>Cancel</button>' : ""}</div>`;
   return new Promise((resolve) => {
     let settled = false;
@@ -700,7 +700,9 @@ function syncControls(root, state) {
   root.querySelectorAll("[data-blx-v2-range]").forEach((range) => {
     const key = range.dataset.blxV2Range;
     range.value = String(toSlider(BUCK_LOSS_SCHEMA_V2[key], state.rawInputs[key]));
-    range.setAttribute("aria-valuetext", `${displayNumber(state.rawInputs[key], 3)} ${BUCK_LOSS_SCHEMA_V2[key].unit}`);
+    const value = state.rawInputs[key];
+    const quantity = key === "fsw" ? switchingFrequencyText(value) : displayNumber(value, 3) + BUCK_LOSS_SCHEMA_V2[key].unit;
+    range.setAttribute("aria-valuetext", quantity);
   });
   root.querySelectorAll("[data-blx-cursor-input]").forEach((range) => {
     range.value = String(state.rawInputs.ioutMax > 0 ? 1000 * cursor / state.rawInputs.ioutMax : 0);
@@ -748,7 +750,7 @@ function renderValidation(root, state) {
     message.hidden = !active;
     const conditionMessages = (state.conditioning?.errors || [])
       .filter((error) => conditionErrorField(error) === key)
-      .map((error) => error.message);
+      .map((error) => compactEngineeringUnits(error.message));
     message.textContent = key === "vout" && state.validation.errors.includes("vout-lt-vin")
       ? "VOUT must remain below VIN."
       : conditionMessages.length ? conditionMessages.join(" ")
@@ -825,10 +827,10 @@ function renderDevice(root, state) {
         if (first === second) label = `High/low-side ${first}`;
       }
       const unit = BUCK_LOSS_SCHEMA_V2[keys[0]]?.unit || "";
-      const maximum = finite(metadata.maximum) ? `; maximum ${displayNumber(metadata.maximum, 3)} ${unit}` : "";
+      const maximum = finite(metadata.maximum) ? `; maximum ${displayNumber(metadata.maximum, 3)}${unit}` : "";
       const qualification = metadata.qualification ? ` ${metadata.qualification}` : "";
       const item = document.createElement("li");
-      item.textContent = `${label}: ${displayNumber(value, 3)} ${unit} ${metadata.statistic}; ${metadata.conditions}${maximum}.${qualification}`;
+      item.textContent = `${label}: ${displayNumber(value, 3)}${unit} ${metadata.statistic}; ${compactEngineeringUnits(metadata.conditions)}${maximum}.${qualification}`;
       return item;
     });
     conditionList.replaceChildren(...rows);
@@ -866,8 +868,8 @@ function svgNode(name, attributes = {}) {
 
 function formatWaveformTime(seconds) {
   if (!finite(seconds)) return "—";
-  if (Math.abs(seconds) < 1e-6) return `${displayNumber(seconds * 1e9, 3)} ns`;
-  return `${displayNumber(seconds * 1e6, 3)} µs`;
+  if (Math.abs(seconds) < 1e-6) return `${displayNumber(seconds * 1e9, 3)}ns`;
+  return `${displayNumber(seconds * 1e6, 3)}µs`;
 }
 
 function waveformStateLabel(segment) {
@@ -887,7 +889,7 @@ function waveformTickLabel(seconds, spanSeconds) {
   const useNanoseconds = Math.abs(spanSeconds) < 2e-6;
   const scale = useNanoseconds ? 1e9 : 1e6;
   const value = Math.abs(seconds) < Math.abs(spanSeconds) * 1e-9 ? 0 : seconds * scale;
-  return `${displayNumber(value, 3)} ${useNanoseconds ? "ns" : "µs"}`;
+  return `${displayNumber(value, 3)}${useNanoseconds ? "ns" : "µs"}`;
 }
 
 function waveformPath(samples, xForPhase, yForValue, key) {
@@ -1132,7 +1134,7 @@ function renderDetailWaveform(controller) {
     }
     if (showRinging && view.endPhase - view.startPhase < 0.22 && plotWidth >= 420) {
       const label = svgNode("text", { x: clamp(x + 8, left + 4, width - right - 105), y: 116, class: "blx-waveform-ringing-label" });
-      label.textContent = `series RLC · ${displayNumber(geometry.ringingModel.frequencyHz / 1e6, 3)} MHz · ζ ${displayNumber(geometry.ringingModel.dampingRatio, 2)}`;
+      label.textContent = `series RLC · ${displayNumber(geometry.ringingModel.frequencyHz / 1e6, 3)}MHz · ζ ${displayNumber(geometry.ringingModel.dampingRatio, 2)}`;
       evidenceNodes.push(label);
     }
   });
@@ -1248,12 +1250,12 @@ function updateWaveformReadout(controller) {
   const sample = sampleWaveformAtPhaseV2(point, state.inputs, timeline, phase, state.waveformRinging);
   const model = calculateRingingModelV2(state.waveformRinging);
   const ringingCopy = point.waveform.mode === "ccm" && model.available && view.endPhase - view.startPhase < 0.22
-    ? ` · RLC ${displayNumber(model.frequencyHz / 1e6, 3)} MHz`
+    ? ` · RLC ${displayNumber(model.frequencyHz / 1e6, 3)}MHz`
     : "";
   const pinnedOutside = !finite(state.waveformGhostPhase) && (view.probePhase < view.startPhase || view.probePhase > view.endPhase);
   const voltageCopy = finite(sample.ringingVoltage)
-    ? `VSW RLC ≈ ${displayNumber(sample.ringingVoltage, 3)} V · drive target ${displayNumber(sample.supportedVoltage, 3)} V`
-    : `VSW ≈ ${displayNumber(sample.supportedVoltage, 3)} V`;
+    ? `VSW RLC ≈ ${displayNumber(sample.ringingVoltage, 3)}V · drive target ${displayNumber(sample.supportedVoltage, 3)}V`
+    : `VSW ≈ ${displayNumber(sample.supportedVoltage, 3)}V`;
   const copy = `${formatWaveformTime(sample.timeSeconds)} · ${waveformStateLabel(sample.segment)} · ${voltageCopy} · iL ${formatCurrent(sample.current)}${ringingCopy}${pinnedOutside ? " · pinned time outside view" : ""}`;
   const readout = root.querySelector("[data-blx-waveform-readout]");
   const probe = root.querySelector("[data-blx-waveform-probe]");
@@ -1392,7 +1394,7 @@ function renderWaveformDiagram(root, state, point) {
     status.textContent = point.waveform.mode !== "ccm"
       ? "unresolved in DCM"
       : model.available
-        ? `${displayNumber(model.frequencyHz / 1e6, 3)} MHz · ζ ${displayNumber(model.dampingRatio, 2)} · ${state.waveformRinging.loopAssumptionSource === "user-entered" ? "user L/R" : "example L/R"}`
+        ? `${displayNumber(model.frequencyHz / 1e6, 3)}MHz · ζ ${displayNumber(model.dampingRatio, 2)} · ${state.waveformRinging.loopAssumptionSource === "user-entered" ? "user L/R" : "example L/R"}`
         : model.status === "non-oscillatory" ? "non-oscillatory at these values" : "enter C, L, and R";
   }
   const source = root.querySelector("[data-blx-waveform-ringing-source]");
@@ -1400,8 +1402,8 @@ function renderWaveformDiagram(root, state, point) {
     const voltage = state.waveformRinging.characterizationVoltageV;
     const loopCopy = state.waveformRinging.loopAssumptionSource === "user-entered"
       ? "Loop L/R are user-entered board assumptions."
-      : "The default 2 nH loop L and 0.35 Ω damping R are illustrative board-level starting assumptions.";
-    source.textContent = `${state.waveformRinging.capacitanceSource}${finite(voltage) ? `; characterized at ${displayNumber(voltage, 3)} V` : ""}. This is a device-only, non-VIN-adjusted seed—confirm or edit it for the operating point. ${loopCopy} This first-order linear response excludes nonlinear COSS, edge-current/QRR excitation, clamps, and probe loading.`;
+      : "The default 2nH loop L and 0.35Ω damping R are illustrative board-level starting assumptions.";
+    source.textContent = `${state.waveformRinging.capacitanceSource}${finite(voltage) ? `; characterized at ${displayNumber(voltage, 3)}V` : ""}. This is a device-only, non-VIN-adjusted seed—confirm or edit it for the operating point. ${loopCopy} This first-order linear response excludes nonlinear COSS, edge-current/QRR excitation, clamps, and probe loading.`;
   }
 }
 
@@ -1984,7 +1986,7 @@ function renderWarnings(root, state, point) {
     messages.push({ copy: "Manual values stay fixed. Select “Use calculated” to track operating conditions again." });
   }
   if (state.urlNotes.length) messages.push({ copy: "Some URL values were unknown or adjusted to the valid schema." });
-  if (holder) holder.innerHTML = messages.map(({ copy, strong }) => `<p class="blx-note${strong ? " blx-note-strong" : ""}">${escapeHtml(copy)}</p>`).join("");
+  if (holder) holder.innerHTML = messages.map(({ copy, strong }) => `<p class="blx-note${strong ? " blx-note-strong" : ""}">${escapeHtml(compactEngineeringUnits(copy))}</p>`).join("");
 }
 
 function chartFrame(holder, yMaximum, yTicks, yFormatter) {
@@ -2271,9 +2273,9 @@ function makeReference(state) {
     cursor: displayedCursor(state),
     point: state.point,
     sweep: state.sweep,
-    label: state.template.label,
+    label: compactEngineeringUnits(state.template.label),
     mode: state.point.waveform.mode,
-    corner: state.template.cornerLabel || state.template.cornerId,
+    corner: compactEngineeringUnits(state.template.cornerLabel || state.template.cornerId),
     availability: state.point.availability
   };
 }
@@ -2319,11 +2321,11 @@ function renderReference(root, state) {
   const deltaCopy = finite(efficiencyDelta)
     ? `${efficiencyDelta >= 0 ? "+" : ""}${displayNumber(efficiencyDelta * 100, 2)} percentage points · known loss ${lossDelta >= 0 ? "+" : "−"}${formatPower(Math.abs(lossDelta))} vs. reference.`
     : `Loss subtotal ${lossDelta >= 0 ? "+" : "−"}${formatPower(Math.abs(lossDelta))} vs. reference. Efficiency change is not shown when either estimate omits losses.`;
-  card.innerHTML = `<div class="blx-section-heading"><h2>Held reference</h2><span class="blx-section-total">${escapeHtml(reference.label)}</span></div><div class="blx-v2-reference-sides"><div><span>Reference</span><strong>${formatPercent(reference.point.efficiency)} · ${formatPower(reference.point.pLoss)}</strong><small>${reference.technology === "gan" ? "GaN" : "Silicon"} · ${compactMode(reference.mode)} · ${reference.corner} · ${reference.point.availability}</small></div><div><span>Current</span><strong>${formatPercent(state.point.efficiency)} · ${formatPower(state.point.pLoss)}</strong><small>${state.template.technology === "gan" ? "GaN" : "Silicon"} · ${compactMode(state.point.waveform.mode)} · ${state.template.cornerLabel || state.template.cornerId} · ${state.point.availability}</small></div></div><p>${deltaCopy}</p>`;
+  card.innerHTML = `<div class="blx-section-heading"><h2>Held reference</h2><span class="blx-section-total">${escapeHtml(reference.label)}</span></div><div class="blx-v2-reference-sides"><div><span>Reference</span><strong>${formatPercent(reference.point.efficiency)} · ${formatPower(reference.point.pLoss)}</strong><small>${reference.technology === "gan" ? "GaN" : "Silicon"} · ${compactMode(reference.mode)} · ${reference.corner} · ${reference.point.availability}</small></div><div><span>Current</span><strong>${formatPercent(state.point.efficiency)} · ${formatPower(state.point.pLoss)}</strong><small>${state.template.technology === "gan" ? "GaN" : "Silicon"} · ${compactMode(state.point.waveform.mode)} · ${compactEngineeringUnits(state.template.cornerLabel || state.template.cornerId)} · ${state.point.availability}</small></div></div><p>${deltaCopy}</p>`;
   revealReferenceCard(card);
   if (key) {
     key.hidden = false;
-    key.textContent = `Solid: ${state.template.label} · ${state.controlMode} · ${state.template.cornerLabel || state.template.cornerId} · ${state.point.availability}. Dashed: ${reference.label} · ${reference.controlMode} · ${reference.corner} · ${reference.point.availability}.`;
+    key.textContent = `Solid: ${compactEngineeringUnits(state.template.label)} · ${state.controlMode} · ${compactEngineeringUnits(state.template.cornerLabel || state.template.cornerId)} · ${state.point.availability}. Dashed: ${reference.label} · ${reference.controlMode} · ${reference.corner} · ${reference.point.availability}.`;
   }
 }
 
@@ -2405,8 +2407,8 @@ function renderInvalid(root, state) {
     : conditionInvalid ? "No result — the gate-drive condition is unsupported."
       : "No result — check the highlighted inputs.");
   setText(root, "[data-blx-failure-explanation]", voutInvalid
-    ? `VOUT is ${displayNumber(state.rawInputs.vout, 3)} V but VIN is ${displayNumber(state.rawInputs.vin, 3)} V; a buck converter can only step down.`
-    : conditionInvalid ? conditionErrors.map((error) => error.message).join(" ")
+    ? `VOUT is ${displayNumber(state.rawInputs.vout, 3)}V but VIN is ${displayNumber(state.rawInputs.vin, 3)}V; a buck converter can only step down.`
+    : conditionInvalid ? conditionErrors.map((error) => compactEngineeringUnits(error.message)).join(" ")
       : "One or more inputs sit outside the model's declared range.");
   setText(root, "[data-blx-failure-recovery]", voutInvalid
     ? "Fix the output voltage or reset the operating point."
@@ -2431,7 +2433,7 @@ function failurePresentation(point) {
       title: "Not enough input headroom to regulate",
       explanation: "The requested output plus channel and inductor drop leaves no positive high-side inductor voltage.",
       recovery: "Raise VIN, lower VOUT or load current, or reduce the high-side and inductor resistance.",
-      equation: `VIN − VOUT − IO(RDS,HS + RDC) = ${finite(values.highVoltage) ? displayNumber(values.highVoltage, 4) : "—"} V`
+      equation: `VIN − VOUT − IO(RDS,HS + RDC) = ${finite(values.highVoltage) ? `${displayNumber(values.highVoltage, 4)}V` : "—"}`
     },
     "dead-time-infeasible": {
       title: "Dead time consumes the switching period",
@@ -2543,7 +2545,7 @@ function render(root, state, options = {}) {
   setText(root, '[data-blx-out="current"]', formatCurrent(cursor));
   setText(root, '[data-blx-out="mobile-current"]', formatCurrent(cursor));
   setText(root, '[data-blx-out="current-caption"]', formatCurrent(cursor));
-  const contextSummary = `${displayNumber(state.rawInputs.vin, 3)} V → ${displayNumber(state.rawInputs.vout, 3)} V · ${formatCurrent(cursor)} · ${displayNumber(state.rawInputs.fsw / 1000, 3)} MHz · ${state.template.partNumber || state.template.label}`;
+  const contextSummary = `${displayNumber(state.rawInputs.vin, 3)}V → ${displayNumber(state.rawInputs.vout, 3)}V · ${formatCurrent(cursor)} · ${switchingFrequencyText(state.rawInputs.fsw)} · ${compactEngineeringUnits(state.template.partNumber || state.template.label)}`;
   setText(root, "[data-blx-mobile-summary]", contextSummary);
   if (!state.validation.valid) {
     renderInvalid(root, state);
@@ -2818,7 +2820,7 @@ async function applyPreset(root, state, preset) {
   let deviceId = state.deviceId;
   if (state.template.voltageClass < preset.rawInputs.vin) {
     deviceId = await requestBuckLossDeviceV2(root, {
-      title: `Choose a switch rated for ${displayNumber(preset.rawInputs.vin, 3)} V`,
+      title: `Choose a switch rated for ${displayNumber(preset.rawInputs.vin, 3)}V`,
       message: `${deviceName(state.template)} is below this preset's input-voltage class. Choose a compatible device to apply the preset.`,
       vin: preset.rawInputs.vin,
       allowCancel: true,
@@ -2974,7 +2976,7 @@ function renderCatalogMeta(root, state) {
     return;
   }
   const isat = selectIsat(part);
-  meta.replaceChildren(document.createTextNode(`${state.dcrMode} DCR ${displayNumber(dcrForMode(part, state.dcrMode), 2)} mΩ${isat ? ` · Isat ${displayNumber(isat.value, 2)} A (${isat.dropPct}% drop)` : ""} · `));
+  meta.replaceChildren(document.createTextNode(`${state.dcrMode} DCR ${displayNumber(dcrForMode(part, state.dcrMode), 2)}mΩ${isat ? ` · Isat ${displayNumber(isat.value, 2)}A (${isat.dropPct}% drop)` : ""} · `));
   const link = document.createElement("a");
   link.href = part.datasheet_url;
   link.target = "_blank";
@@ -3035,7 +3037,7 @@ function populateCatalog(root, state) {
       const option = document.createElement("option");
       option.value = part.base_part_number;
       const modeled = state.inductorAcDataset?.parts?.[part.base_part_number];
-      option.textContent = `${part.base_part_number} · ${displayNumber(part.inductance_uh, 2)} µH${modeled ? " · AC modeled" : ""}`;
+      option.textContent = `${part.base_part_number} · ${displayNumber(part.inductance_uh, 2)}µH${modeled ? " · AC modeled" : ""}`;
       group.append(option);
     });
     select.append(group);
@@ -3196,7 +3198,7 @@ export async function initBuckLossExplorerV2(root, options = {}) {
   const incompatibleRememberedDevice = !searchParams.has("device") && parsedTemplate && parsedTemplate.voltageClass < parsed.rawInputs.vin;
   if (parsed.needsDevice || incompatibleRememberedDevice) {
     const deviceId = await requestBuckLossDeviceV2(root, {
-      title: incompatibleRememberedDevice ? `Choose a switch rated for ${displayNumber(parsed.rawInputs.vin, 3)} V` : undefined,
+      title: incompatibleRememberedDevice ? `Choose a switch rated for ${displayNumber(parsed.rawInputs.vin, 3)}V` : undefined,
       message: incompatibleRememberedDevice ? `${parsedTemplate.label} is below this preset's input-voltage class.` : undefined,
       vin: parsed.rawInputs.vin,
       signal: lifecycle.signal

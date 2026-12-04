@@ -25,7 +25,7 @@ const [
     getBuckLossPresetV2
   },
   { detectBuckLossUrlVersion, parseBuckLossUrlV2, serializeBuckLossUrlV2 },
-  { deviceName, deviceSummary },
+  { compactEngineeringUnits, deviceName, deviceSummary, switchingFrequencyText },
   { dcrForMode, groupPartsBySeries, loadCoilcraftCatalog, selectIsat }
 ] = await Promise.all([
   import(versionedModuleUrl("./buck-loss-schema-v2.js")),
@@ -249,7 +249,7 @@ function draftFromQuery(query) {
 function gatewayMarkup(lastQuery) {
   const last = lastQuery ? parseBuckLossUrlV2(lastQuery) : parseBuckLossUrlV2(seedBuckLossQueryV2());
   const template = getBuckLossDeviceTemplateV2(last.deviceId);
-  const summary = `${displayNumber(last.rawInputs.vin)} V → ${displayNumber(last.rawInputs.vout)} V · ${template?.partNumber || template?.label || "EPC2090"} · ${last.selectedInductorPart || "manual inductor"}`;
+  const summary = `${displayNumber(last.rawInputs.vin)}V → ${displayNumber(last.rawInputs.vout)}V · ${compactEngineeringUnits(template?.partNumber || template?.label || "EPC2090")} · ${last.selectedInductorPart || "manual inductor"}`;
   const resume = Boolean(lastQuery);
   return `<div class="blx-entry-gateway" data-blx-entry-panel>
     <header class="blx-entry-gateway-head">
@@ -280,10 +280,10 @@ function progressMarkup(stepIndex) {
 }
 
 function automaticPlaceholder(state, key) {
-  if (key === "vBias" && state.rawInputs.vBias === null) return `auto: ${displayNumber(state.rawInputs.vin)} V`;
-  if (key === "rac" && state.rawInputs.rac === null) return `auto: ${displayNumber(state.rawInputs.dcr)} mΩ`;
+  if (key === "vBias" && state.rawInputs.vBias === null) return `auto: ${displayNumber(state.rawInputs.vin)}V`;
+  if (key === "rac" && state.rawInputs.rac === null) return `auto: ${displayNumber(state.rawInputs.dcr)}mΩ`;
   if (["deadTimeHighToLow", "deadTimeLowToHigh"].includes(key) && state.rawInputs[key] === null) {
-    return `auto: ${displayNumber(state.rawInputs.deadTime)} ns`;
+    return `auto: ${displayNumber(state.rawInputs.deadTime)}ns`;
   }
   return "blank";
 }
@@ -295,7 +295,7 @@ function conditioningHelp(state, key) {
     return "Gate drive is outside the model range.";
   }
   if (provenance.startsWith("calculated-")) {
-    return `Auto-calculated for ${displayNumber(state.rawInputs.ioutMax)} A maximum load. Edit to override.`;
+    return `Auto-calculated for ${displayNumber(state.rawInputs.ioutMax)}A maximum load. Edit to override.`;
   }
   if (CONDITIONED_DEVICE_KEYS.has(key) && ["entered", "url-entered"].includes(provenance)) {
     return "Manual override. Reset to resume condition tracking.";
@@ -320,7 +320,7 @@ function fieldMarkup(state, key, help = "") {
     <label for="${id}">${escapeHtml(config.label)}</label>
     <span class="blx-entry-input-wrap"><input id="${id}" data-blx-entry-input="${key}" type="number" inputmode="decimal" min="${config.min}" max="${config.max}" step="${step}" value="${value ?? ""}"${config.optional ? ` placeholder="${escapeHtml(automaticPlaceholder(state, key))}"` : ""}${describedBy ? ` aria-describedby="${describedBy}"` : ""}${error ? ' aria-invalid="true"' : ""}><span>${escapeHtml(config.unit)}</span></span>
     ${showsHelp ? `<small id="${id}-help">${hasConditioningHelp ? `<span data-blx-entry-condition-help-text="${key}">${escapeHtml(fieldHelp)}</span> <button type="button" class="blx-entry-auto-reset" data-blx-entry-condition-reset="${key}"${canReset ? "" : " hidden"}>Reset to auto</button>` : escapeHtml(fieldHelp)}</small>` : ""}
-    ${error ? `<small class="blx-entry-error" id="${id}-error">${escapeHtml(error)}</small>` : ""}
+    ${error ? `<small class="blx-entry-error" id="${id}-error">${escapeHtml(compactEngineeringUnits(error))}</small>` : ""}
   </div>`;
 }
 
@@ -347,8 +347,8 @@ function switchMarkup(state) {
   const manufacturer = eligible.filter((template) => template.catalogKind === "manufacturer");
   const examples = eligible.filter((template) => template.catalogKind !== "manufacturer");
   const error = state.errors.device || "";
-  return `<header class="blx-entry-step-head"><p class="blx-entry-step-count">2 of 7</p><h1 id="blx-entry-step-title" tabindex="-1">Choose a switch pair</h1><p>Only devices rated for the ${displayNumber(state.rawInputs.vin)} V input are shown. Template values stay editable in later steps.</p><span class="blx-entry-context">${displayNumber(state.rawInputs.vin)} V → ${displayNumber(state.rawInputs.vout)} V · ${displayNumber(state.rawInputs.ioutMax)} A max · ${displayNumber(state.rawInputs.fsw / 1000)} MHz</span></header>
-    ${error ? `<p class="blx-entry-form-error" role="alert">${escapeHtml(error)}</p>` : ""}
+  return `<header class="blx-entry-step-head"><p class="blx-entry-step-count">2 of 7</p><h1 id="blx-entry-step-title" tabindex="-1">Choose a switch pair</h1><p>Only devices rated for the ${displayNumber(state.rawInputs.vin)}V input are shown. Template values stay editable in later steps.</p><span class="blx-entry-context">${displayNumber(state.rawInputs.vin)}V → ${displayNumber(state.rawInputs.vout)}V · ${displayNumber(state.rawInputs.ioutMax)}A max · ${switchingFrequencyText(state.rawInputs.fsw)}</span></header>
+    ${error ? `<p class="blx-entry-form-error" role="alert">${escapeHtml(compactEngineeringUnits(error))}</p>` : ""}
     <fieldset class="blx-entry-choice-group"><legend>Devices</legend><div class="blx-entry-device-grid">${manufacturer.map((template) => deviceChoiceMarkup(state, template)).join("")}</div></fieldset>
     <fieldset class="blx-entry-choice-group"><legend>Example FETs</legend><div class="blx-entry-device-grid blx-entry-device-grid-compact">${examples.map((template) => deviceChoiceMarkup(state, template)).join("")}</div></fieldset>
 `;
@@ -365,7 +365,7 @@ function gateConditionMarkup(state) {
     if (driveOutsideDomain) return "outside fitted domain";
     const effectiveValue = diagnostics[edge === "on" ? "effectiveTurnOnNs" : "effectiveTurnOffNs"];
     if (state.timingMode !== "derived" && Number.isFinite(effectiveValue)) {
-      return `${displayNumber(effectiveValue)} ns`;
+      return `${displayNumber(effectiveValue)}ns`;
     }
     if (state.timingMode === "effective") return "unavailable";
     const gateResistanceKey = edge === "on" ? "gateResistanceOnHigh" : "gateResistanceOffHigh";
@@ -374,16 +374,16 @@ function gateConditionMarkup(state) {
     return completeGatePath && driveHeadroomV > 0 ? "gate-charge path" : "unavailable";
   };
   const metrics = [
-    ["Miller plateau", `${displayNumber(plateauV)} V`],
-    ["Drive headroom", `${displayNumber(driveHeadroomV)} V`],
+    ["Miller plateau", Number.isFinite(plateauV) ? `${displayNumber(plateauV)}V` : "—"],
+    ["Drive headroom", Number.isFinite(driveHeadroomV) ? `${displayNumber(driveHeadroomV)}V` : "—"],
     ["Turn-on overlap", transitionMetric("on")],
     ["Turn-off overlap", transitionMetric("off")]
   ];
   return `<aside class="blx-entry-condition-preview" data-blx-entry-condition-preview data-supported="${diagnostics.supported === true}">
-    <div><strong>Resolved device model</strong><span>At I<sub>MAX</sub> = ${displayNumber(state.rawInputs.ioutMax)} A and V<sub>DRIVE</sub> = ${displayNumber(state.rawInputs.vDrive)} V</span></div>
+    <div><strong>Resolved device model</strong><span>At I<sub>MAX</sub> = ${displayNumber(state.rawInputs.ioutMax)}A and V<sub>DRIVE</sub> = ${displayNumber(state.rawInputs.vDrive)}V</span></div>
     <dl>${metrics.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
     <p>This preview uses maximum load. Switching loss uses valley current at turn-on and peak current at turn-off.</p>
-    ${issues.length ? `<ul>${issues.map(({ message }) => `<li>${escapeHtml(message)}</li>`).join("")}</ul>` : ""}
+    ${issues.length ? `<ul>${issues.map(({ message }) => `<li>${escapeHtml(compactEngineeringUnits(message))}</li>`).join("")}</ul>` : ""}
   </aside>`;
 }
 
@@ -394,8 +394,8 @@ function gateMarkup(state) {
   const effective = ["effectiveTurnOn", "effectiveTurnOff"];
   const advanced = state.timingMode === "derived" ? derived : state.timingMode === "effective" ? effective : [...derived, ...effective];
   const advancedHasError = advanced.some((key) => state.errors[key]);
-  return `<header class="blx-entry-step-head"><p class="blx-entry-step-count">3 of 7</p><h1 id="blx-entry-step-title" tabindex="-1">Review gate drive & switching</h1><p>${escapeHtml(template.label)} supplies the starting values. Keep the defaults or replace them with condition-matched data.</p></header>
-    ${error ? `<p class="blx-entry-form-error" role="alert">${escapeHtml(error)}</p>` : ""}
+  return `<header class="blx-entry-step-head"><p class="blx-entry-step-count">3 of 7</p><h1 id="blx-entry-step-title" tabindex="-1">Review gate drive & switching</h1><p>${escapeHtml(compactEngineeringUnits(template.label))} supplies the starting values. Keep the defaults or replace them with condition-matched data.</p></header>
+    ${error ? `<p class="blx-entry-form-error" role="alert">${escapeHtml(compactEngineeringUnits(error))}</p>` : ""}
     <div class="blx-entry-mode-row"><label for="blx-entry-timing-mode">Transition method</label><select id="blx-entry-timing-mode" data-blx-entry-timing-mode><option value="auto"${state.timingMode === "auto" ? " selected" : ""}>Automatic</option><option value="derived"${state.timingMode === "derived" ? " selected" : ""}>Gate-charge model</option><option value="effective"${state.timingMode === "effective" ? " selected" : ""}>Entered switching times</option></select><small>Automatic uses gate-charge data when available, then entered switching times.</small></div>
     ${gateConditionMarkup(state)}
     <section class="blx-entry-subsection"><h2>Gate drive and device parameters</h2><div class="blx-entry-field-grid">${["vDrive", "rdsHigh", "rdsLow", "qgHigh", "qgLow"].map((key) => fieldMarkup(state, key)).join("")}</div></section>
@@ -412,7 +412,7 @@ function timingMarkup(state) {
 
 function catalogOptions(state) {
   if (!state.catalog) return "";
-  return groupPartsBySeries(state.catalog.parts).map(({ series, parts }) => `<optgroup label="${escapeHtml(series)}">${parts.map((part) => `<option value="${part.base_part_number}"${state.selectedPart === part.base_part_number ? " selected" : ""}>${part.base_part_number} · ${displayNumber(part.inductance_uh)} µH</option>`).join("")}</optgroup>`).join("");
+  return groupPartsBySeries(state.catalog.parts).map(({ series, parts }) => `<optgroup label="${escapeHtml(series)}">${parts.map((part) => `<option value="${part.base_part_number}"${state.selectedPart === part.base_part_number ? " selected" : ""}>${part.base_part_number} · ${displayNumber(part.inductance_uh)}µH</option>`).join("")}</optgroup>`).join("");
 }
 
 function selectedCatalogPart(state) {
@@ -423,7 +423,7 @@ function catalogMeta(state) {
   const part = selectedCatalogPart(state);
   if (!part) return state.catalogStatus === "error" ? state.catalogError : "Choose a characterized part or keep the manual values below.";
   const isat = selectIsat(part);
-  return `${part.base_part_number} · ${displayNumber(part.inductance_uh)} µH · ${state.dcrMode} DCR ${displayNumber(dcrForMode(part, state.dcrMode))} mΩ${isat ? ` · ISAT ${displayNumber(isat.value)} A (${isat.dropPct}% drop)` : ""}`;
+  return `${part.base_part_number} · ${displayNumber(part.inductance_uh)}µH · ${state.dcrMode} DCR ${displayNumber(dcrForMode(part, state.dcrMode))}mΩ${isat ? ` · ISAT ${displayNumber(isat.value)}A (${isat.dropPct}% drop)` : ""}`;
 }
 
 function magneticsMarkup(state) {
@@ -443,11 +443,11 @@ function controlMarkup(state) {
 function reviewSummary(state) {
   const template = getBuckLossDeviceTemplateV2(state.deviceId);
   return [
-    ["Operating point", `${displayNumber(state.rawInputs.vin)} V → ${displayNumber(state.rawInputs.vout)} V · ${displayNumber(state.rawInputs.ioutMax)} A max · ${displayNumber(state.rawInputs.fsw / 1000)} MHz`, 0],
+    ["Operating point", `${displayNumber(state.rawInputs.vin)}V → ${displayNumber(state.rawInputs.vout)}V · ${displayNumber(state.rawInputs.ioutMax)}A max · ${switchingFrequencyText(state.rawInputs.fsw)}`, 0],
     ["Switch pair", deviceName(template), 1],
-    ["Gate drive & timing", `${displayNumber(state.rawInputs.vDrive)} V drive · ${state.timingMode === "auto" ? "automatic" : state.timingMode === "derived" ? "gate-charge model" : "entered switching times"}`, 2],
-    ["Magnetics", state.selectedPart ? `${state.selectedPart} · ${displayNumber(state.rawInputs.inductance)} µH · ${state.dcrMode === "max" ? "maximum" : "typical"} DCR` : `Manual · ${displayNumber(state.rawInputs.inductance)} µH · ${displayNumber(state.rawInputs.dcr)} mΩ RDC`, 4],
-    ["Capacitors & control", `${displayNumber(state.rawInputs.inputEsr)} mΩ input ESR · ${displayNumber(state.rawInputs.esr)} mΩ output ESR · ${state.controlMode === "auto-dcm" ? "automatic diode-emulation DCM" : "forced CCM"}`, 5]
+    ["Gate drive & timing", `${displayNumber(state.rawInputs.vDrive)}V drive · ${state.timingMode === "auto" ? "automatic" : state.timingMode === "derived" ? "gate-charge model" : "entered switching times"}`, 2],
+    ["Magnetics", state.selectedPart ? `${state.selectedPart} · ${displayNumber(state.rawInputs.inductance)}µH · ${state.dcrMode === "max" ? "maximum" : "typical"} DCR` : `Manual · ${displayNumber(state.rawInputs.inductance)}µH · ${displayNumber(state.rawInputs.dcr)}mΩ RDC`, 4],
+    ["Capacitors & control", `${displayNumber(state.rawInputs.inputEsr)}mΩ input ESR · ${displayNumber(state.rawInputs.esr)}mΩ output ESR · ${state.controlMode === "auto-dcm" ? "automatic diode-emulation DCM" : "forced CCM"}`, 5]
   ];
 }
 
@@ -455,7 +455,7 @@ function reviewMarkup(state) {
   const template = getBuckLossDeviceTemplateV2(state.deviceId);
   const notices = [
     "Switching loss uses gate-charge data or estimated switching times, not measured EON/EOFF tables.",
-    "Component data is at 25 °C. Verify a design with thermal analysis and measurement."
+    "Component data is at 25°C. Verify a design with thermal analysis and measurement."
   ];
   if (template.catalogKind !== "manufacturer") notices.unshift("The switch values are illustrative, not a manufacturer part.");
   return `<header class="blx-entry-step-head"><p class="blx-entry-step-count">7 of 7</p><h1 id="blx-entry-step-title" tabindex="-1">Review assumptions</h1><p>Check what the model will use before opening the loss explorer.</p></header>
@@ -488,7 +488,7 @@ function fieldError(key, rawInputs) {
   if (value === null || value === undefined || value === "") return config.optional ? "" : "Enter a value.";
   const number = Number(value);
   if (!Number.isFinite(number)) return "Enter a valid number.";
-  if (number < config.min || number > config.max) return `Use ${config.min}–${config.max} ${config.unit}.`;
+  if (number < config.min || number > config.max) return `Use ${config.min}–${config.max}${config.unit}.`;
   return "";
 }
 
@@ -501,7 +501,7 @@ function validateStep(state) {
   }
   if (step === "conditions") {
     if (Number(state.rawInputs.vout) >= Number(state.rawInputs.vin)) errors.conditions = "Output voltage must be below input voltage.";
-    if (!Number.isFinite(Number(state.cursor)) || Number(state.cursor) < 0 || Number(state.cursor) > Number(state.rawInputs.ioutMax)) errors.cursor = "Keep analysis current between 0 A and maximum load.";
+    if (!Number.isFinite(Number(state.cursor)) || Number(state.cursor) < 0 || Number(state.cursor) > Number(state.rawInputs.ioutMax)) errors.cursor = "Keep analysis current between 0A and maximum load.";
   }
   if (step === "switch") {
     const template = getBuckLossDeviceTemplateV2(state.deviceId);

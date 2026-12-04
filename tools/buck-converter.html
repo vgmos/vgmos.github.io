@@ -19,9 +19,9 @@ stylesheets:
     <div class="bc-workbench-main">
       <div class="bc-presets" role="group" aria-label="Example operating points">
         <span>Presets:</span>
-        <button type="button" data-preset="pol" aria-label="12 V to 3.3 V point-of-load preset" title="12 V to 3.3 V point-of-load preset"><span class="bc-preset-full">12 to 3.3 V POL</span><span class="bc-preset-short">12/3.3 POL</span></button>
-        <button type="button" data-preset="bus" aria-label="48 V to 12 V bus converter preset" title="48 V to 12 V bus converter preset"><span class="bc-preset-full">48 to 12 V bus</span><span class="bc-preset-short">48/12 bus</span></button>
-        <button type="button" data-preset="core" aria-label="5 V to 1.8 V core rail preset" title="5 V to 1.8 V core rail preset"><span class="bc-preset-full">5 to 1.8 V core</span><span class="bc-preset-short">5/1.8 core</span></button>
+        <button type="button" data-preset="pol" aria-label="12V to 3.3V point-of-load preset" title="12V to 3.3V point-of-load preset"><span class="bc-preset-full">12V to 3.3V POL</span><span class="bc-preset-short">12/3.3V POL</span></button>
+        <button type="button" data-preset="bus" aria-label="48V to 12V bus converter preset" title="48V to 12V bus converter preset"><span class="bc-preset-full">48V to 12V bus</span><span class="bc-preset-short">48/12V bus</span></button>
+        <button type="button" data-preset="core" aria-label="5V to 1.8V core rail preset" title="5V to 1.8V core rail preset"><span class="bc-preset-full">5V to 1.8V core</span><span class="bc-preset-short">5/1.8V core</span></button>
       </div>
 
       <div class="bc-switchers">
@@ -39,19 +39,19 @@ stylesheets:
       <div class="bc-dcm-options" id="bc-dcm-options" aria-hidden="true">
         <div class="bc-field">
           <div class="bc-field-head">
-            <label for="num-izc">Zero-cross current i<sub>ZC</sub></label>
+            <label for="num-izc">Zero-cross current I<sub>ZC</sub></label>
             <span class="bc-entry"><input id="num-izc" type="number" inputmode="decimal" step="1"><span class="bc-unit">mA</span></span>
           </div>
           <input id="sl-izc" type="range" min="0" max="1000" step="1" aria-label="Zero-cross current slider">
           <div class="bc-ticks" data-for="izc"></div>
         </div>
-        <p class="bc-scope-foot">Leave i<sub>ZC</sub> at 0 for ideal diode-emulation DCM. A nonzero threshold uses an approximate residual-current model; its idle-current path is not shown in the schematic.</p>
+        <p class="bc-scope-foot">Leave I<sub>ZC</sub> at 0 for ideal diode-emulation DCM. A nonzero threshold uses an approximate residual-current model; its idle-current path is not shown in the schematic.</p>
       </div>
 
       <div class="bc-controls">
         <div class="bc-field">
           <div class="bc-field-head">
-            <label for="num-vin">Input voltage v<sub>IN</sub></label>
+            <label for="num-vin">Input voltage V<sub>IN</sub></label>
             <span class="bc-entry"><input id="num-vin" type="number" inputmode="decimal" step="0.1"><span class="bc-unit">V</span></span>
           </div>
           <input id="sl-vin" type="range" min="0" max="1000" step="1" aria-label="Input voltage slider">
@@ -59,7 +59,7 @@ stylesheets:
         </div>
         <div class="bc-field">
           <div class="bc-field-head">
-            <label for="num-vout">Output voltage v<sub>OUT</sub></label>
+            <label for="num-vout">Output voltage V<sub>OUT</sub></label>
             <span class="bc-entry"><input id="num-vout" type="number" inputmode="decimal" step="0.1"><span class="bc-unit">V</span></span>
           </div>
           <input id="sl-vout" type="range" min="0" max="1000" step="1" aria-label="Output voltage slider">
@@ -67,7 +67,7 @@ stylesheets:
         </div>
         <div class="bc-field">
           <div class="bc-field-head">
-            <label for="num-iload">Load current i<sub>O</sub></label>
+            <label for="num-iload">Load current I<sub>O</sub></label>
             <span class="bc-entry"><input id="num-iload" type="number" inputmode="decimal" step="0.01"><span class="bc-unit">A</span></span>
           </div>
           <input id="sl-iload" type="range" min="0" max="1000" step="1" aria-label="Load current slider">
@@ -107,7 +107,7 @@ stylesheets:
         </div>
         <div class="bc-field" data-mode-field="design" hidden>
           <div class="bc-field-head">
-            <label for="num-iripple">Current ripple target Δi<sub>L</sub>/i<sub>O</sub></label>
+            <label for="num-iripple">Current ripple target Δi<sub>L</sub>/I<sub>O</sub></label>
             <span class="bc-entry"><input id="num-iripple" type="number" inputmode="decimal" step="5"><span class="bc-unit">%</span></span>
           </div>
           <input id="sl-iripple" type="range" min="0" max="1000" step="1" aria-label="Current ripple target slider">
@@ -158,12 +158,12 @@ stylesheets:
         <div class="bc-card">
           <p class="bc-k">Duty cycle D</p>
           <p class="bc-v" id="out-d">—</p>
-          <p class="bc-s">t<sub>SW</sub> = <span id="out-tsw">—</span></p>
+          <p class="bc-s">T<sub>SW</sub> = <span id="out-tsw">—</span></p>
         </div>
         <div class="bc-card">
           <p class="bc-k" id="out-dil-label">Current ripple Δi<sub>L</sub></p>
           <p class="bc-v" id="out-dil">—</p>
-          <p class="bc-s"><span id="out-dil-pct">—</span>% of i<sub>O</sub>, <span class="bc-nowrap">pk-pk</span></p>
+          <p class="bc-s"><span id="out-dil-pct">—</span>% of I<sub>O</sub>, <span class="bc-nowrap">pk-pk</span></p>
         </div>
         <div class="bc-card">
           <p class="bc-k">Voltage ripple Δv<sub>OUT</sub></p>
@@ -173,21 +173,21 @@ stylesheets:
         <div class="bc-card">
           <p class="bc-k">ON-time t<sub>ON</sub></p>
           <p class="bc-v" id="out-ton">—</p>
-          <p class="bc-s">= D · t<sub>SW</sub></p>
+          <p class="bc-s">= D · T<sub>SW</sub></p>
         </div>
         <div class="bc-card">
           <p class="bc-k" id="out-toff-label">OFF-time t<sub>OFF</sub></p>
           <p class="bc-v" id="out-toff">—</p>
-          <p class="bc-s" id="out-toff-note">= (1 − D) · t<sub>SW</sub></p>
+          <p class="bc-s" id="out-toff-note">= (1 − D) · T<sub>SW</sub></p>
         </div>
         <div class="bc-card">
           <p class="bc-k" id="out-ipk-label">i<sub>L</sub> peak / valley</p>
           <p class="bc-v" id="out-ipk">—</p>
-          <p class="bc-s" id="out-ipk-note">average = i<sub>O</sub></p>
+          <p class="bc-s" id="out-ipk-note">average = I<sub>O</sub></p>
         </div>
       </div>
 
-      <p class="bc-note" id="dcm-note"><strong>Light-load note:</strong> Δi<sub>L</sub>/2 exceeds i<sub>O</sub>, so inductor current reverses late in each cycle. Forced CCM allows that reverse current; a diode-rectified buck, or a synchronous buck with diode emulation, opens the low-side path near zero current and enters DCM. Enable DCM to inspect that regime.</p>
+      <p class="bc-note" id="dcm-note"><strong>Light-load note:</strong> Δi<sub>L</sub>/2 exceeds I<sub>O</sub>, so inductor current reverses late in each cycle. Forced CCM allows that reverse current; a diode-rectified buck, or a synchronous buck with diode emulation, opens the low-side path near zero current and enters DCM. Enable DCM to inspect that regime.</p>
     </div>
 
     <div class="bc-workbench-scope">
@@ -223,14 +223,14 @@ stylesheets:
                 <path class="w" d="M512 140V160 M507 154L512 160L517 154"/>
                 <g class="dot"><circle cx="226" cy="72" r="3"/><circle cx="416" cy="72" r="3"/><circle cx="226" cy="226" r="3"/><circle cx="416" cy="226" r="3"/></g>
                 <g class="lbl">
-                  <text x="27" y="119" text-anchor="middle">v<tspan class="sub">IN</tspan></text>
+                  <text x="27" y="119" text-anchor="middle">V<tspan class="sub">IN</tspan></text>
                   <text x="144" y="106" text-anchor="middle">S<tspan class="sub">H</tspan></text>
                   <text x="176" y="163" text-anchor="middle">S<tspan class="sub">L</tspan></text>
                   <text x="226" y="44" text-anchor="middle">v<tspan class="sub">SW</tspan></text>
                   <text x="308" y="108" text-anchor="middle">L<tspan class="sub">X</tspan></text>
                   <text x="436" y="44" text-anchor="middle">v<tspan class="sub">OUT</tspan></text>
                   <text x="384" y="163" text-anchor="middle">C<tspan class="sub">O</tspan></text>
-                  <text x="537" y="119" text-anchor="middle">i<tspan class="sub">O</tspan></text>
+                  <text x="537" y="119" text-anchor="middle">I<tspan class="sub">O</tspan></text>
                 </g>
                 <g class="bc-current-arrow" id="bc-il-arrow" aria-hidden="true"><path d="M360 50H388 M382 45L388 50L382 55"/></g>
                 <text class="node" id="bc-il-label" x="374" y="34" text-anchor="middle">i<tspan class="sub">L</tspan></text>
@@ -266,7 +266,7 @@ stylesheets:
           <div class="bc-playback-scrub">
             <div class="bc-playback-head">
               <label for="bc-anim-position">Cycle position</label>
-              <span id="bc-anim-tempo">Slowed: 3 s per cycle</span>
+              <span id="bc-anim-tempo">Slowed: 3s per cycle</span>
             </div>
             <input id="bc-anim-position" type="range" min="0" max="99.9" step="0.1" value="0" aria-label="Switching cycle position">
           </div>
@@ -275,7 +275,7 @@ stylesheets:
           <strong id="bc-anim-phase">ON time</strong>
           <span id="bc-anim-duty">D = 27.5%</span>
           <span id="bc-anim-desc">High-side switch closed; inductor current rising.</span>
-          <span id="bc-anim-cap">Capacitor current is i<sub>L</sub> − i<sub>O</sub>.</span>
+          <span id="bc-anim-cap">Capacitor current is i<sub>L</sub> − I<sub>O</sub>.</span>
         </figcaption>
         <p class="bc-schematic-reference">Rincón-Mora, <a href="https://doi.org/10.1007/978-3-030-95899-2">Switched Inductor Power IC Design</a>, §3.4.1, Fig. 3.20; DCM: §3.2.5.</p>
       </figure>
@@ -295,20 +295,63 @@ stylesheets:
         <figure class="bc-panel">
           <svg id="p-vout" viewBox="0 0 680 178" xmlns="http://www.w3.org/2000/svg" aria-label="Output voltage ripple waveform"></svg>
         </figure>
-        <p class="bc-scope-foot" id="bc-scope-foot">Three switching cycles; shaded bands are the ON-time t<sub>ON</sub>. The dashed blue cursor in the first cycle follows the schematic. Move the pointer across the plots, or use the separate time probe and arrow keys, to inspect any instant across all three cycles. The output trace is terminal v<sub>OUT</sub>, centered on the selected DC value and including optional ESR ripple.</p>
+        <p class="bc-scope-foot" id="bc-scope-foot">Three switching cycles; shaded bands are the ON-time t<sub>ON</sub>. The dashed blue cursor in the first cycle follows the schematic. Move the pointer across the plots, or use the separate time probe and arrow keys, to inspect any instant across all three cycles. The output trace is terminal v<sub>OUT</sub>, centered on the selected DC value V<sub>OUT</sub> and including optional ESR ripple.</p>
       </div>
     </div>
   </div>
 
   <section class="post-content project-body">
     <h2>Follow the current</h2>
-    <p>A linear regulator drops excess input voltage across a pass transistor, dissipating the difference as heat. A buck converter avoids that loss by transferring energy in discrete magnetic packets: two switches chop <var>v</var><sub>IN</sub> into a rectangular pulse train at <var>v</var><sub>SW</sub>, and the <span class="math-inline"><var>L</var><sub>X</sub>–<var>C</var><sub>O</sub></span> filter averages those pulses into a smooth output rail <var>v</var><sub>OUT</sub>.</p>
-    <p>To see how, let us follow the inductor current <var>i</var><sub>L</sub>. When the high-side switch S<sub>H</sub> closes, <var>L</var><sub>X</sub> sees <span class="math-inline"><var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub></span>, so <var>i</var><sub>L</sub> ramps up and energy builds in the inductor's magnetic field. What happens when S<sub>H</sub> opens? Since <span class="math-inline"><var>v</var><sub>L</sub> = <var>L</var><sub>X</sub> · d<var>i</var><sub>L</sub>/d<var>t</var></span>, <var>i</var><sub>L</sub> cannot change instantly; an abrupt step would require an unbounded voltage across the inductor. The switch node <var>v</var><sub>SW</sub> therefore falls toward ground, and the low-side switch S<sub>L</sub> closes to give <var>i</var><sub>L</sub> a freewheeling path. <var>L</var><sub>X</sub> now sees <span class="math-inline">−<var>v</var><sub>OUT</sub></span>, so <var>i</var><sub>L</sub> ramps down as the stored energy flows into the output.</p>
-    <p>Because the load draws a steady current <var>i</var><sub>O</sub>, the output capacitor C<sub>O</sub> absorbs the difference: <span class="math-inline"><var>i</var><sub>C</sub> = <var>i</var><sub>L</sub> − <var>i</var><sub>O</sub></span>. When <var>i</var><sub>L</sub> exceeds <var>i</var><sub>O</sub>, the surplus current charges C<sub>O</sub> and <var>v</var><sub>OUT</sub> rises. When <var>i</var><sub>L</sub> falls below <var>i</var><sub>O</sub>, C<sub>O</sub> supplies the difference and <var>v</var><sub>OUT</sub> falls. Since capacitor voltage is the integral of <span class="math-inline"><var>i</var><sub>C</sub>/<var>C</var><sub>O</sub></span>, the valleys and peaks of an ideal capacitor's voltage occur where <var>i</var><sub>L</sub> crosses <var>i</var><sub>O</sub>: midway through <var>t</var><sub>ON</sub> and midway through <var>t</var><sub>OFF</sub> (a quarter-cycle lag at 50% duty), not at the switch edges. If we raise C<sub>O</sub> at a fixed operating point, <var>i</var><sub>L</sub> does not change, but the same charge packet moves <var>v</var><sub>OUT</sub> much less. The two passives thus have separate roles: <var>L</var><sub>X</sub> sets the current ripple, and C<sub>O</sub> sets the voltage ripple that this current produces.</p>
+    <p>A linear regulator drops excess input voltage across a pass transistor, dissipating the difference as heat. A buck converter avoids that loss by transferring energy in discrete magnetic packets: two switches chop <var>V</var><sub>IN</sub> into a rectangular pulse train at <var>v</var><sub>SW</sub>, and the <span class="math-inline"><var>L</var><sub>X</sub>–<var>C</var><sub>O</sub></span> filter averages those pulses into a smooth output rail <var>v</var><sub>OUT</sub>.</p>
+    <p>To see how, let us follow the inductor current <var>i</var><sub>L</sub>. When the high-side switch S<sub>H</sub> closes, <var>L</var><sub>X</sub> sees <span class="math-inline"><var>V</var><sub>IN</sub> − <var>v</var><sub>OUT</sub></span>, so <var>i</var><sub>L</sub> ramps up and energy builds in the inductor's magnetic field. What happens when S<sub>H</sub> opens? Since <span class="math-inline"><var>v</var><sub>L</sub> = <var>L</var><sub>X</sub> · d<var>i</var><sub>L</sub>/d<var>t</var></span>, <var>i</var><sub>L</sub> cannot change instantly; an abrupt step would require an unbounded voltage across the inductor. The switch node <var>v</var><sub>SW</sub> therefore falls toward ground, and the low-side switch S<sub>L</sub> closes to give <var>i</var><sub>L</sub> a freewheeling path. <var>L</var><sub>X</sub> now sees <span class="math-inline">−<var>v</var><sub>OUT</sub></span>, so <var>i</var><sub>L</sub> ramps down as the stored energy flows into the output.</p>
+    <p>Because the load draws a steady current <var>I</var><sub>O</sub>, the output capacitor <var>C</var><sub>O</sub> absorbs the difference: <span class="math-inline"><var>i</var><sub>C</sub> = <var>i</var><sub>L</sub> − <var>I</var><sub>O</sub></span>. When <var>i</var><sub>L</sub> exceeds <var>I</var><sub>O</sub>, the surplus current charges <var>C</var><sub>O</sub> and <var>v</var><sub>OUT</sub> rises. When <var>i</var><sub>L</sub> falls below <var>I</var><sub>O</sub>, <var>C</var><sub>O</sub> supplies the difference and <var>v</var><sub>OUT</sub> falls. The capacitor-voltage slope is <span class="math-inline"><var>i</var><sub>C</sub>/<var>C</var><sub>O</sub></span>. In ideal CCM, the voltage therefore reaches a valley or peak each time <var>i</var><sub>L</sub> crosses <var>I</var><sub>O</sub>. Those crossings occur halfway through <var>t</var><sub>ON</sub> and <var>t</var><sub>OFF</sub>, a quarter-cycle after each switch edge at 50% duty. Raising <var>C</var><sub>O</sub> at a fixed operating point leaves <var>i</var><sub>L</sub> unchanged, but each charge packet moves <var>v</var><sub>OUT</sub> less. <var>L</var><sub>X</sub> sets the current ripple, and <var>C</var><sub>O</sub> sets the voltage ripple that this current produces.</p>
     <h2>Steady-state balance and DCM</h2>
-    <p>In periodic steady state, inductor current must end each cycle where it began; otherwise net magnetic flux would build without bound. The volt-seconds applied during <var>t</var><sub>ON</sub> must therefore balance those applied during <var>t</var><sub>OFF</sub>: <span class="math-inline">(<var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub>) · <var>t</var><sub>ON</sub></span> = <span class="math-inline"><var>v</var><sub>OUT</sub> · <var>t</var><sub>OFF</sub></span>. In continuous conduction mode (CCM), where <span class="math-inline"><var>t</var><sub>ON</sub> + <var>t</var><sub>OFF</sub> = <var>t</var><sub>SW</sub></span>, volt-second balance sets the duty cycle: <span class="math-inline"><var>D</var> = <var>t</var><sub>ON</sub>/<var>t</var><sub>SW</sub></span> = <span class="math-inline"><var>v</var><sub>OUT</sub>/<var>v</var><sub>IN</sub></span>.</p>
-    <p>That same ramp fixes the peak-to-peak inductor-current ripple: <span class="math-inline">Δ<var>i</var><sub>L</sub> = (<var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub>) · <var>t</var><sub>ON</sub>/<var>L</var><sub>X</sub></span> = <span class="math-inline">(<var>v</var><sub>IN</sub> − <var>v</var><sub>OUT</sub>) · <var>D</var>/(<var>f</var><sub>SW</sub> · <var>L</var><sub>X</sub>)</span>. Note that <var>i</var><sub>O</sub> does not appear. In CCM, changing the load shifts the triangle wave vertically without changing its peak-to-peak height. A common rule of thumb is to design for roughly 25–50% current ripple at full load. This choice trades inductor volume and transient slew rate against peak switch current and conduction loss. The percentage applies at full load only, since Δ<var>i</var><sub>L</sub> stays fixed as the load changes.</p>
-    <p>When <var>i</var><sub>O</sub> falls below <span class="math-inline">Δ<var>i</var><sub>L</sub>/2</span>, the valley of <var>i</var><sub>L</sub> crosses zero. A forced-CCM synchronous stage keeps S<sub>L</sub> closed and allows reverse current. This current pulls charge back out of C<sub>O</sub> toward ground and circulates energy at light load. Enable <strong>DCM</strong> to explore diode emulation instead: S<sub>L</sub> opens as <var>i</var><sub>L</sub> reaches the zero-cross threshold <var>i</var><sub>ZC</sub>, leaving both switches open while C<sub>O</sub> carries the load alone. Unclamped, <var>v</var><sub>SW</sub> settles to <var>v</var><sub>OUT</sub> (or rings around <var>v</var><sub>OUT</sub> against any parasitic switch-node capacitance C<sub>SW</sub>), and the controller shortens <var>D</var> so each smaller energy packet matches the lighter load.</p>
+    <p>In periodic steady state, inductor current ends each cycle where it began, so the average inductor voltage is zero. In ideal continuous conduction mode (CCM), treating the output as its DC value <var>V</var><sub>OUT</sub> gives the on- and off-time volt-second balance.</p>
+    <div class="bc-equation">
+      <math display="block">
+        <mo>(</mo><msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">IN</mi></msub><mo>−</mo><msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">OUT</mi></msub><mo>)</mo>
+        <mo>·</mo><msub><mi mathvariant="normal">t</mi><mi mathvariant="normal">ON</mi></msub>
+        <mo>=</mo><msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">OUT</mi></msub><mo>·</mo><msub><mi mathvariant="normal">t</mi><mi mathvariant="normal">OFF</mi></msub>
+      </math>
+    </div>
+    <p>The on and off intervals add up to the switching period <var>T</var><sub>SW</sub>. Substituting that period into the balance gives the duty cycle.</p>
+    <div class="bc-equation">
+      <math display="block">
+        <mi mathvariant="normal">D</mi><mo>=</mo>
+        <mfrac><msub><mi mathvariant="normal">t</mi><mi mathvariant="normal">ON</mi></msub><msub><mi mathvariant="normal">T</mi><mi mathvariant="normal">SW</mi></msub></mfrac>
+        <mo>=</mo>
+        <mfrac><msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">OUT</mi></msub><msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">IN</mi></msub></mfrac>
+      </math>
+    </div>
+    <p>The same on-time ramp sets the peak-to-peak inductor-current ripple.</p>
+    <div class="bc-equation">
+      <math display="block">
+        <mtable columnalign="right center left" columnspacing="0.4em">
+          <mtr>
+            <mtd><mi mathvariant="normal">Δ</mi><msub><mi mathvariant="normal">i</mi><mi mathvariant="normal">L</mi></msub></mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mfrac>
+                <mrow><mo>(</mo><msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">IN</mi></msub><mo>−</mo><msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">OUT</mi></msub><mo>)</mo><mo>·</mo><msub><mi mathvariant="normal">t</mi><mi mathvariant="normal">ON</mi></msub></mrow>
+                <msub><mi mathvariant="normal">L</mi><mi mathvariant="normal">X</mi></msub>
+              </mfrac>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd></mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mfrac>
+                <mrow><mo>(</mo><msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">IN</mi></msub><mo>−</mo><msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">OUT</mi></msub><mo>)</mo><mo>·</mo><mi mathvariant="normal">D</mi></mrow>
+                <mrow><msub><mi mathvariant="normal">f</mi><mi mathvariant="normal">SW</mi></msub><mo>·</mo><msub><mi mathvariant="normal">L</mi><mi mathvariant="normal">X</mi></msub></mrow>
+              </mfrac>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </div>
+    <p>In CCM, changing the load current <var>I</var><sub>O</sub> shifts the triangle wave vertically without changing its peak-to-peak height. A common design target is 25–50% ripple at full load. That choice trades inductor volume and transient slew rate against peak switch current and conduction loss. As the load changes, the absolute ripple stays fixed and the percentage changes.</p>
+    <p>When <var>I</var><sub>O</sub> falls below <span class="math-inline">Δ<var>i</var><sub>L</sub>/2</span>, the valley of <var>i</var><sub>L</sub> crosses zero. A forced-CCM synchronous stage keeps S<sub>L</sub> closed and allows reverse current. This current pulls charge back out of C<sub>O</sub> toward ground and circulates energy at light load. Enable <strong>DCM</strong> to explore diode emulation instead: S<sub>L</sub> opens as <var>i</var><sub>L</sub> reaches the zero-cross threshold <var>I</var><sub>ZC</sub>, leaving both switches open while C<sub>O</sub> carries the load alone. Unclamped, <var>v</var><sub>SW</sub> settles to <var>v</var><sub>OUT</sub> (or rings around <var>v</var><sub>OUT</sub> against any parasitic switch-node capacitance C<sub>SW</sub>), and the controller shortens <var>D</var> so each smaller energy packet matches the lighter load.</p>
     <p>This stage assumes ideal switches, zero dead time, and lossless reactances, so that the core energy transfer is easy to see. Adding output ESR adds an in-phase drop <span class="math-inline"><var>i</var><sub>C</sub> · <var>R</var><sub>ESR</sub></span> to the terminal voltage <var>v</var><sub>OUT</sub>. This drop reshapes the smooth piecewise-parabolic capacitor ripple toward a triangle without changing duty cycle or inductor current.</p>
   </section>
 </article>
@@ -323,17 +366,17 @@ stylesheets:
   /* ---------- parameter definitions ---------- */
   // Internal state is SI; number inputs may use a display scale (µH, µF, kHz).
   var PARAMS = {
-    vin:   { min: 1,       max: 100,     log: true,  scale: 1,    digits: 1 },
-    vout:  { min: 0.5,     max: 100,     log: true,  scale: 1,    digits: 1 },
-    iload: { min: 0.05,    max: 20,      log: true,  scale: 1,    digits: 2 },
-    fsw:   { min: 50e3,    max: 6e6,     log: true,  scale: 1e-3, digits: 0 },
-    l:     { min: 0.22e-6, max: 25e-6,   log: true,  scale: 1e6,  digits: 2 },
-    c:     { min: 1e-6,    max: 1000e-6, log: true,  scale: 1e6,  digits: 0 },
-    iripple: { min: 0.05,  max: 0.8,     log: false, scale: 100,  digits: 0 },
-    vripple: { min: 1e-3,  max: 20e-3,   log: true,  scale: 1e3, digits: 1 },
-    izc:      { min: 0,     max: 1,       log: false, scale: 1e3, digits: 0 },
-    csw:      { min: 0,     max: Infinity, log: false, scale: 1e12, digits: 0 },
-    esr:      { min: 0,     max: Infinity, log: false, scale: 1e3, digits: 0 }
+    vin:   { min: 1,       max: 100,     log: true,  scale: 1,    digits: 1, unit: "V" },
+    vout:  { min: 0.5,     max: 100,     log: true,  scale: 1,    digits: 1, unit: "V" },
+    iload: { min: 0.05,    max: 20,      log: true,  scale: 1,    digits: 2, unit: "A" },
+    fsw:   { min: 50e3,    max: 6e6,     log: true,  scale: 1e-3, digits: 0, unit: "kHz" },
+    l:     { min: 0.22e-6, max: 25e-6,   log: true,  scale: 1e6,  digits: 2, unit: "µH" },
+    c:     { min: 1e-6,    max: 1000e-6, log: true,  scale: 1e6,  digits: 0, unit: "µF" },
+    iripple: { min: 0.05,  max: 0.8,     log: false, scale: 100,  digits: 0, unit: "%" },
+    vripple: { min: 1e-3,  max: 20e-3,   log: true,  scale: 1e3, digits: 1, unit: "mV" },
+    izc:      { min: 0,     max: 1,       log: false, scale: 1e3, digits: 0, unit: "mA" },
+    csw:      { min: 0,     max: Infinity, log: false, scale: 1e12, digits: 0, unit: "pF" },
+    esr:      { min: 0,     max: Infinity, log: false, scale: 1e3, digits: 0, unit: "mΩ" }
   };
 
   // clickable jump ticks under selected sliders: [value, label]
@@ -341,7 +384,7 @@ stylesheets:
     vin:   [[5, "5"], [12, "12"], [24, "24"], [48, "48"], [100, "100"]],
     vout:  [[1, "1"], [3.3, "3.3"], [5, "5"], [12, "12"]],
     iload: [[0.2, "0.2"], [1, "1"], [2, "2"], [5, "5"], [10, "10"]],
-    fsw:   [[500e3, "500k"], [1e6, "1M"], [2e6, "2M"]],
+    fsw:   [[500e3, "500kHz"], [1e6, "1MHz"], [2e6, "2MHz"]],
     l:     [[0.33e-6, "0.33"], [0.68e-6, "0.68"], [1e-6, "1"], [2.2e-6, "2.2"], [4.7e-6, "4.7"]],
     c:     [[22e-6, "22"], [110e-6, "110"], [220e-6, "220"]],
     iripple: [[0.25, "25"], [0.5, "50"]],
@@ -438,7 +481,7 @@ stylesheets:
 
   /* ---------- formatting ---------- */
   function eng(v, unit, digits) {
-    if (v === 0) { return "0\u00a0" + unit; }
+    if (v === 0) { return "0" + unit; }
     var a = Math.abs(v);
     var table = [[1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "µ"], [1e-9, "n"]];
     for (var i = 0; i < table.length; i++) {
@@ -447,9 +490,21 @@ stylesheets:
         var d = (digits !== undefined) ? digits : (Math.abs(s) >= 100 ? 0 : (Math.abs(s) >= 10 ? 1 : 2));
         var mag = Math.abs(s).toFixed(d);
         var sign = s < 0 && parseFloat(mag) !== 0 ? "\u2212" : "";
-        return sign + mag + "\u00a0" + table[i][1] + unit;
+        return sign + mag + table[i][1] + unit;
       }
     }
+  }
+
+  function displayParameter(key, value) {
+    var param = PARAMS[key];
+    return (value * param.scale).toFixed(param.digits).replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
+  }
+
+  function parameterValueText(key, value) {
+    var display = displayParameter(key, value);
+    return key === "fsw" && Number(display) >= 1000
+      ? Number(display) / 1000 + "MHz"
+      : display + PARAMS[key].unit;
   }
 
   /* ---------- physics ---------- */
@@ -1059,14 +1114,14 @@ stylesheets:
     chan.appendChild(val);
     svg.appendChild(chan);
 
-    // time axis in t_SW units
+    // time axis in switching periods
     if (opts.xAxis) {
       var marks = [
         [0, [["0"]]],
         [opts.D * opts.T, [["t"], ["ON", true]]],
-        [opts.T, [["t"], ["SW", true]]],
-        [2 * opts.T, [["2t"], ["SW", true]]],
-        [3 * opts.T, [["3t"], ["SW", true]]]
+        [opts.T, [["T"], ["SW", true]]],
+        [2 * opts.T, [["2T"], ["SW", true]]],
+        [3 * opts.T, [["3T"], ["SW", true]]]
       ];
       marks.forEach(function (mrk, idx) {
         var isOn = idx === 1;
@@ -1075,7 +1130,7 @@ stylesheets:
           "class": "tick" + (isOn ? " tick--on" : ""),
           x1: x, x2: x, y1: bh - m.b, y2: bh - m.b + 5
         }));
-        // skip the t_ON label when it would collide with 0 or t_SW
+        // skip the t_ON label when it would collide with 0 or T_SW
         var minD = mob ? 0.14 : 0.09;
         var maxD = mob ? 0.82 : 0.85;
         if (isOn && (opts.D < minD || opts.D > maxD)) { return; }
@@ -1183,13 +1238,11 @@ stylesheets:
   var frozenX = null;
 
   function syncInputs() {
+    syncRangesOnly();
     Object.keys(PARAMS).forEach(function (k) {
       var p = PARAMS[k];
       var controls = paramControls[k];
-      var displayValue = (state[k] * p.scale).toFixed(p.digits).replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
-      controls.ranges.forEach(function (range) {
-        range.value = toSlider(k, state[k]);
-      });
+      var displayValue = displayParameter(k, state[k]);
       controls.nums.forEach(function (num) {
         num.min = (p.min * p.scale).toString();
         if (isFinite(p.max)) { num.max = (p.max * p.scale).toString(); }
@@ -1203,6 +1256,7 @@ stylesheets:
       var controls = paramControls[key];
       controls.ranges.forEach(function (range) {
         range.value = toSlider(key, state[key]);
+        range.setAttribute("aria-valuetext", parameterValueText(key, state[key]));
       });
     });
   }
@@ -1350,7 +1404,7 @@ stylesheets:
     el["bc-anim-play"].textContent = isReduced ? "Next interval" : animSchematic.playing ? "Pause" : "Play cycle";
     el["bc-anim-play"].setAttribute("aria-pressed", String(animSchematic.playing));
     if (el["bc-anim-tempo"]) {
-      el["bc-anim-tempo"].textContent = isReduced ? "Reduced motion: steps one interval at a time" : "Slowed: 3 s per cycle";
+      el["bc-anim-tempo"].textContent = isReduced ? "Reduced motion: steps one interval at a time" : "Slowed: 3s per cycle";
     }
   }
 
@@ -1518,10 +1572,10 @@ stylesheets:
     el["out-ton"].textContent = eng(r.D * r.T, "s");
     el["out-toff-label"].innerHTML = "OFF-time t<sub>OFF</sub>";
     el["out-toff"].textContent = eng((1 - r.D) * r.T, "s");
-    el["out-toff-note"].innerHTML = "= (1 − D) · t<sub>SW</sub>";
+    el["out-toff-note"].innerHTML = "= (1 − D) · T<sub>SW</sub>";
     el["out-ipk-label"].innerHTML = "i<sub>L</sub> peak / valley";
     el["out-ipk"].textContent = eng(r.iPk, "A") + " / " + eng(r.iVal, "A");
-    el["out-ipk-note"].innerHTML = "average = i<sub>O</sub>";
+    el["out-ipk-note"].innerHTML = "average = I<sub>O</sub>";
 
     if (r.dcmValid) {
       el["out-toff-label"].innerHTML = "HS OFF-time";
@@ -1530,11 +1584,11 @@ stylesheets:
       if (r.idle) {
         el["out-ipk-label"].innerHTML = "i<sub>L</sub> peak / minimum";
         el["out-ipk"].textContent = eng(r.iMax, "A") + " / " + eng(r.iMin, "A");
-        el["out-ipk-note"].innerHTML = "i<sub>ZC</sub> = " + eng(r.iZc, "A");
+        el["out-ipk-note"].innerHTML = "I<sub>ZC</sub> = " + eng(r.iZc, "A");
       } else {
         el["out-ipk-label"].innerHTML = "i<sub>L</sub> peak / zero-cross";
         el["out-ipk"].textContent = eng(r.iPk, "A") + " / " + eng(r.iZc, "A");
-        el["out-ipk-note"].innerHTML = "i<sub>ZC</sub> threshold";
+        el["out-ipk-note"].innerHTML = "I<sub>ZC</sub> threshold";
       }
     }
 
@@ -1548,7 +1602,7 @@ stylesheets:
     if (r.requestedDcm && !r.dcmValid) {
       notes.push("<strong>DCM boundary:</strong> " + r.dcmReason + " The plots below show the forced-CCM solution rather than an artificial idle interval.");
     } else if (!dcmEnabled && r.iVal < 0) {
-      notes.push("<strong>Light-load note:</strong> Δi<sub>L</sub>/2 exceeds i<sub>O</sub>, so inductor current reverses late in each cycle. Forced CCM allows that reverse current; a diode-rectified buck, or a synchronous buck with diode emulation, opens the low-side path near zero current and enters DCM. Enable DCM to inspect that regime.");
+      notes.push("<strong>Light-load note:</strong> Δi<sub>L</sub>/2 exceeds I<sub>O</sub>, so inductor current reverses late in each cycle. Forced CCM allows that reverse current; a diode-rectified buck, or a synchronous buck with diode emulation, opens the low-side path near zero current and enters DCM. Enable DCM to inspect that regime.");
     }
     if (notes.length) {
       el["dcm-note"].innerHTML = notes.join("<br> ");
@@ -1558,11 +1612,11 @@ stylesheets:
     }
 
     var vswRails = [
-      { y: s.vin, segs: [["v"], ["IN", true]], priority: 2 },
+      { y: s.vin, segs: [["V"], ["IN", true]], priority: 2 },
       { y: 0, segs: [["0"]], priority: 2 }
     ];
     if (r.dcmValid) {
-      vswRails.push({ y: s.vout, segs: [["v"], ["OUT", true]], priority: 1 });
+      vswRails.push({ y: s.vout, segs: [["V"], ["OUT", true]], priority: 1 });
     }
     panel(el["p-vsw"], 96, w.t, w.vsw, {
       D: r.D, T: r.T, tEnd: tEnd, drive: true,
@@ -1577,9 +1631,9 @@ stylesheets:
     var iBottom = r.iMin !== undefined ? r.iMin : r.iVal;
     var ipad = Math.max(0.2 * iRipple, 0.07 * Math.max(Math.abs(iTop), Math.abs(iBottom), 1e-12));
     var iMin = Math.min(iBottom, s.iload, r.dcmValid ? r.iZc : 0) - ipad;
-    var iRefs = [{ y: s.iload, segs: [["i"], ["O", true]] }];
+    var iRefs = [{ y: s.iload, segs: [["I"], ["O", true]] }];
     if (r.dcmValid) {
-      iRefs.push({ y: r.iZc, segs: [["i"], ["ZC", true]] });
+      iRefs.push({ y: r.iZc, segs: [["I"], ["ZC", true]] });
       if (iBottom < 0 && Math.abs(r.iZc) > 1e-12) {
         iRefs.push({ y: 0, segs: [["0"]] });
       }
@@ -1600,7 +1654,7 @@ stylesheets:
       D: r.D, T: r.T, tEnd: tEnd, xAxis: true,
       ymin: vmin - vpad, ymax: vmax + vpad,
       chan: [["output voltage v"], ["OUT", true], ["  "]],
-      refs: [{ y: s.vout, segs: [["v"], ["OUT", true]] }],
+      refs: [{ y: s.vout, segs: [["V"], ["OUT", true]] }],
       bracket: { y1: vmax, y2: vmin, name: "Δv", sub: "OUT", value: eng(displayedDV, "V") },
       probeKey: "vc", probeUnit: "V", probeDigits: 4
     });
@@ -2001,7 +2055,7 @@ stylesheets:
       b.type = "button";
       b.className = "bc-tick";
       b.tabIndex = -1;  // pointer affordance; keyboard users have the number field
-      b.setAttribute("aria-label", "Set to " + tk[1]);
+      b.setAttribute("aria-label", "Set to " + parameterValueText(key, tk[0]));
       // align with the thumb centre, which travels (track width − thumb) px
       b.style.left = "calc(" + (100 * f).toFixed(2) + "% + " + (thumb / 2 - thumb * f).toFixed(1) + "px)";
       b.textContent = tk[1];

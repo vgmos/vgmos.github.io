@@ -1,8 +1,5 @@
 ---
-layout: writing
-title: Notebook
+layout: projects-redirect
 permalink: /writing/
-description: Notebook entries from Vasu Gupta. Shorter notes, not always about circuits.
+sitemap: false
 ---
-
-Shorter notes. Not always about circuits.

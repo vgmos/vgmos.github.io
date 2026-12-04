@@ -1,11 +1,11 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { PNG } from "playwright-core/lib/utilsBundle";
 import { test, expect } from "./fixtures.mjs";
 import {
   BUCK_LOSS_V2_ROUTE,
   LT83402_PROJECT_ROUTE,
   pageOverflow,
-  setStoredTheme,
   settleVisualPage,
   LOSS_TOOL_SERVED,
 } from "./site.mjs";
@@ -13,8 +13,6 @@ import {
 const pages = [
   ["home", "/"],
   ["about", "/about/"],
-  ["notebook", "/writing/"],
-  ["note", "/2026/06/12/a-working-notebook.html"],
   ["project", "/projects/georgia-tech-noise-shaping-sar-adc/"],
   ["led", "/projects/georgia-tech-led-driver-dimming/"],
   ["y-flash", "/projects/technion-y-flash/"],
@@ -26,14 +24,14 @@ const pages = [
   ["loss-workspace", BUCK_LOSS_V2_ROUTE],
 ].filter(([, route]) => LOSS_TOOL_SERVED || !route.startsWith("/tools/buck-losses/"));
 
-for (const theme of ["light", "dark"]) {
-  for (const width of [1440, 1000, 768, 390, 320, 640]) {
-    test(`${theme} engineering theme at ${width}px`, async ({
+for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", [1000, 390, 640]]]) {
+  for (const width of widths) {
+    test(`engineering typography at ${width}px with a ${systemPreference} system preference`, async ({
       page,
     }, testInfo) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width, height: width === 640 ? 450 : 900 });
-      await setStoredTheme(page, theme);
+      await page.emulateMedia({ colorScheme: systemPreference });
       const fonts = [];
       page.on("request", (request) => {
         if (request.resourceType() === "font") fonts.push(request.url());
@@ -41,13 +39,17 @@ for (const theme of ["light", "dark"]) {
       for (const [name, route] of pages) {
         await page.goto(route);
         await settleVisualPage(page);
-        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await expect(page.locator("html")).toHaveCSS("color-scheme", /^(only light|light( only)?)$/);
         if (name === "converter") {
           await expect(page.locator(".bc-schematic-reference a")).toHaveCSS("text-decoration-line", "underline");
         }
         if (name === "op-amp") {
           await expect(page.locator("h1")).toHaveText("gm/ID Op-Amp Sizing");
+          await expect(page.locator("h1 var")).toHaveCount(2);
           await expect(page.locator(".project-body")).toContainText("sized a single-stage OTA");
+        }
+        if (name === "project") {
+          await expect(page.locator(".project-body em").filter({ hasText: /^up$/ })).toHaveCSS("font-style", "italic");
         }
         const styles = await page.evaluate(() => {
           const style = (element) => {
@@ -66,48 +68,74 @@ for (const theme of ["light", "dark"]) {
             );
           return {
             heading: style(document.querySelector("h1")),
-            entries: visible(".list-item h3").map(style),
-            metadata: visible(".item-meta, .item-date, .post-meta").map(style),
+            navigation: visible(".site-nav .page-link").map(style),
+            entries: visible("#projects .list-item h3").map(style),
+            reading: visible(".post-content").map(style),
+            metadata: visible(".item-meta, .post-meta").map(style),
+            captions: visible(".source-figure figcaption").map(style),
             inputs: visible(
               'input[type="number"], input[type="text"], select',
             ).map(style),
             metrics: visible(
               ".bc-v, .blx-efficiency-value, .blx-summary-metric strong",
             ).map(style),
-            textFamilies: [...new Set(visible("body *")
-              .filter((el) => !el.closest(".post-content code, .post-content pre, .project-body code, .project-body pre") && [...el.childNodes].some((node) =>
-                node.nodeType === Node.TEXT_NODE && node.textContent.trim()))
-              .map((el) => getComputedStyle(el).fontFamily))],
+            equations: visible(".bc-equation, .project-equation").map((el) => ({
+              family: style(el.querySelector("math")).family,
+              overflow: el.scrollWidth - el.clientWidth,
+            })),
+            slantedSymbols: visible("var, var + :is(sub, sup), .math-inline, svg text")
+              .filter((el) => getComputedStyle(el).fontStyle !== "normal")
+              .map((el) => el.textContent),
             codeFamilies: [...new Set(visible(".post-content code, .post-content pre, .project-body code, .project-body pre")
               .filter((el) => [...el.childNodes].some((node) =>
                 node.nodeType === Node.TEXT_NODE && node.textContent.trim()))
               .map((el) => getComputedStyle(el).fontFamily))],
           };
         });
+        const pageTitleSize = width <= 700 ? 31 : 38;
         expect(styles.heading, `${name} heading`).toMatchObject({
-          size: width <= 700 ? "32px" : "40px",
-          line: width <= 700 ? "40px" : "48px",
-          weight: "600",
+          size: `${pageTitleSize}px`,
+          weight: "400",
         });
-        expect(styles.heading.family).toContain("Iowan Old Style");
-        for (const s of styles.entries)
+        expect(styles.heading.family).toContain("STIX Two Text");
+        expect(parseFloat(styles.heading.line)).toBeCloseTo(pageTitleSize * (name === "home" ? 1.12 : 1.14), 1);
+        for (const s of styles.navigation) {
+          expect(s.family).toContain("Inter");
+          expect(s.size).toBe("13.5px");
+        }
+        if (name === "home") expect(styles.entries).toHaveLength(7);
+        for (const s of styles.entries) {
+          const size = width <= 700 ? 18 : 19;
           expect(s).toMatchObject({
-            size: "20px",
-            line: "28px",
-            weight: "500",
-          });
-        for (const s of styles.metadata) {
-          expect(s).toMatchObject({
-            size: "14px",
-            line: "20px",
+            size: `${size}px`,
             weight: "400",
           });
-          expect(s.family).toContain("Iowan Old Style");
+          expect(s.family).toContain("STIX Two Text");
+          expect(parseFloat(s.line)).toBeCloseTo(size * 1.35, 1);
         }
+        for (const s of styles.reading) {
+          expect(s.family).toContain("STIX Two Text");
+          expect(s.size).toBe(width <= 700 ? "18.5px" : "19px");
+          expect(parseFloat(s.line)).toBeCloseTo(width <= 700 ? 30.34 : 31.54, 1);
+        }
+        for (const s of styles.metadata) {
+          expect(s).toMatchObject({
+            size: "13px",
+            line: "19px",
+            weight: "400",
+          });
+          expect(s.family).toContain("Inter");
+        }
+        for (const s of styles.captions) expect(s.family).toContain("Inter");
         for (const s of styles.inputs) {
           expect(s.size, `${name} input`).toBe("16px");
-          expect(s.family).toContain("Iowan Old Style");
+          expect(s.family).toContain("Inter");
         }
+        for (const s of styles.equations) {
+          expect(s.family).toContain("STIX Two Math");
+          expect(s.overflow, `${name} equation`).toBeLessThanOrEqual(1);
+        }
+        expect(styles.slantedSymbols, `${name} technical symbols and chart labels`).toEqual([]);
         for (const s of styles.metrics)
           expect(s.numbers, `${name} numeric alignment`).toContain(
             "tabular-nums",
@@ -115,7 +143,7 @@ for (const theme of ["light", "dark"]) {
         if (name === "loss-workspace") {
           const result = page.locator(".blx-primary-result");
           const value = result.locator(".blx-efficiency-value");
-          await expect(value.locator(".blx-term-trigger")).toHaveCSS("font-size", "14px");
+          await expect(value.locator(".blx-term-trigger")).toHaveCSS("font-size", "13px");
           const valueBox = await value.boundingBox();
           const metricsBox = await result.locator(".blx-summary-metrics").boundingBox();
           expect(valueBox.y + valueBox.height).toBeLessThanOrEqual(metricsBox.y);
@@ -128,11 +156,9 @@ for (const theme of ["light", "dark"]) {
           if (process.env.THEME_REVIEW_DIR && width <= 390) {
             await mkdir(process.env.THEME_REVIEW_DIR, { recursive: true });
             await result.screenshot({path: path.join(process.env.THEME_REVIEW_DIR,
-              `${testInfo.project.name}-loss-summary-${theme}-${width}.png`)});
+              `${testInfo.project.name}-loss-summary-${width}.png`)});
           }
         }
-        for (const family of styles.textFamilies)
-          expect(family, `${name} uses one text family`).toContain("Iowan Old Style");
         for (const family of styles.codeFamilies)
           expect(family, `${name} uses system monospace for code tokens`).toContain("monospace");
         const overflow = await pageOverflow(page);
@@ -155,17 +181,84 @@ for (const theme of ["light", "dark"]) {
           await page.screenshot({
             path: path.join(
               dir,
-              `${testInfo.project.name}-${name}-${theme}-${width}.png`,
+              `${testInfo.project.name}-${name}-${width}.png`,
             ),
             fullPage: true,
             animations: "disabled",
           });
         }
       }
-      expect(fonts, "The system font should not require webfont downloads").toEqual([]);
+      const fontPaths = fonts.map((request) => {
+        const url = new URL(request);
+        expect(url.origin, "fonts are self-hosted").toBe(new URL(page.url()).origin);
+        return url.pathname;
+      });
+      for (const font of ["STIXTwoText-Variable", "InterVariable", "STIXTwoMath-Regular"]) {
+        expect(fontPaths.some((pathname) => pathname.endsWith(`/assets/fonts/${font}.woff2`)), `${font} loaded`).toBe(true);
+      }
     });
   }
 }
+
+test.describe("native engineering notation", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("single-letter MathML identifiers remain upright and equations fit on narrow screens", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    for (const [route, equationCount] of [["/projects/bits-gmid-op-amp/", 1], ["/tools/buck-converter/", 3]]) {
+      await page.goto(route);
+      await page.evaluate(() => document.fonts.ready);
+      const equations = page.locator('math[display="block"]');
+      await expect(equations).toHaveCount(equationCount);
+      const identifiers = equations.locator("mi");
+      expect(await identifiers.count()).toBeGreaterThan(5);
+      const styledIdentifiers = await identifiers.evaluateAll((tokens) => tokens.map((token) => {
+        const style = getComputedStyle(token);
+        return { mode: token.getAttribute("mathvariant"), fontStyle: style.fontStyle, transform: style.textTransform };
+      }));
+      for (const identifier of styledIdentifiers) {
+        expect(identifier, route).toEqual({ mode: "normal", fontStyle: "normal", transform: "none" });
+      }
+      expect(await equations.locator("mfrac").count()).toBeGreaterThan(0);
+      for (const equation of await equations.all()) {
+        const overflow = await equation.evaluate((math) => math.parentElement.scrollWidth - math.parentElement.clientWidth);
+        expect(overflow, route).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+});
+
+test("the homepage and calculator keep their light appearance with a saved dark preference", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ["/", "/tools/buck-converter/"]) {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.goto(route);
+    await page.evaluate(() => localStorage.removeItem("vgmos-theme"));
+    await page.reload();
+    await settleVisualPage(page);
+    const reference = PNG.sync.read(await page.screenshot({ animations: "disabled" }));
+
+    await page.evaluate(() => localStorage.setItem("vgmos-theme", "dark"));
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.reload();
+    await settleVisualPage(page);
+    const withLegacyPreference = PNG.sync.read(await page.screenshot({ animations: "disabled" }));
+    expect([withLegacyPreference.width, withLegacyPreference.height]).toEqual([reference.width, reference.height]);
+
+    // Chromium may round a few antialiased border pixels by one level after a reload.
+    let largestChannelDelta = 0;
+    let totalChannelDelta = 0;
+    for (let i = 0; i < reference.data.length; i += 1) {
+      const delta = Math.abs(reference.data[i] - withLegacyPreference.data[i]);
+      largestChannelDelta = Math.max(largestChannelDelta, delta);
+      totalChannelDelta += delta;
+    }
+    expect(largestChannelDelta, route).toBeLessThanOrEqual(1);
+    expect(totalChannelDelta, route).toBeLessThanOrEqual(24);
+    await expect(page.locator("html")).toHaveCSS("color-scheme", /^(only light|light( only)?)$/);
+    await expect(page.getByRole("button", { name: /switch to .* mode/i })).toHaveCount(0);
+  }
+});
 
 test("classic scrollbars do not reserve inline space in article tables", async ({ page }) => {
   for (const width of [1440, 390]) {
@@ -201,10 +294,10 @@ test("forced colors retain visible controls, content and keyboard focus", async 
   for (const route of ["/", "/tools/buck-converter/", ...(LOSS_TOOL_SERVED ? [BUCK_LOSS_V2_ROUTE] : [])]) {
     await page.goto(route);
     await settleVisualPage(page);
-    const toggle = page.getByRole("button", { name: /Switch to .* mode/ });
-    await toggle.focus();
+    const projects = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Projects" });
+    await projects.focus();
     expect(
-      await toggle.evaluate((el) => getComputedStyle(el).outlineStyle),
+      await projects.evaluate((el) => getComputedStyle(el).outlineStyle),
     ).not.toBe("none");
     await expect(page.locator("h1")).toBeVisible();
     expect((await pageOverflow(page)).scrollWidth).toBeLessThanOrEqual(391);

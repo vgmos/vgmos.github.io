@@ -3,7 +3,7 @@ export const DEFAULT_PRESET_ID = "12v-to-3v3-pol";
 export const BUCK_LOSS_PRESETS = [
   {
     id: "12v-to-3v3-pol",
-    name: "12 → 3.3 V POL",
+    name: "12V → 3.3V POL",
     rawInputs: {
       vin: 12,
       vout: 3.3,
@@ -28,12 +28,12 @@ export const BUCK_LOSS_PRESETS = [
       inductorIsat: null
     },
     cursor: 2,
-    prompt: "EPC2090 pair at 12 V. Adjust fSW or DCR and watch the ranking move.",
+    prompt: "EPC2090 pair at 12V. Adjust fSW or DCR and watch the ranking move.",
     expectedDominantLosses: ["switchingOverlap", "fetConduction", "inductorDcr"]
   },
   {
     id: "5v-to-1v8-core",
-    name: "5 → 1.8 V core",
+    name: "5V → 1.8V core",
     rawInputs: {
       vin: 5,
       vout: 1.8,
@@ -63,7 +63,7 @@ export const BUCK_LOSS_PRESETS = [
   },
   {
     id: "48v-to-12v-bus",
-    name: "48 → 12 V bus",
+    name: "48V → 12V bus",
     rawInputs: {
       vin: 48,
       vout: 12,

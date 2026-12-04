@@ -9,22 +9,6 @@
     {%- seo -%}
   {%- endif -%}
   <script>
-    (function () {
-      try {
-        var savedTheme = localStorage.getItem("vgmos-theme");
-        var prefersDark = window.matchMedia &&
-          window.matchMedia("(prefers-color-scheme: dark)").matches;
-        var theme = savedTheme === "dark" || savedTheme === "light"
-          ? savedTheme
-          : prefersDark ? "dark" : "light";
-
-        document.documentElement.setAttribute("data-theme", theme);
-      } catch (error) {
-        document.documentElement.setAttribute("data-theme", "light");
-      }
-    }());
-  </script>
-  <script>
     // Page scripts can register teardown before the deferred soft-navigation
     // runtime has mounted the initial document. ui.js adopts this queue and
     // replaces the bootstrap with an abortable scope for every swapped <main>.

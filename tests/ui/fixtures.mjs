@@ -16,7 +16,7 @@ export const test = base.extend({
       try {
         rendered = await page.evaluate(() => ({
           url: window.location.href,
-          theme: document.documentElement.getAttribute("data-theme"),
+          colorScheme: getComputedStyle(document.documentElement).colorScheme,
           reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
           viewport: { width: window.innerWidth, height: window.innerHeight }
         }));

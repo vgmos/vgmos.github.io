@@ -54,7 +54,7 @@ test("selected device is compact with optional source conditions", async ({ page
   const card = page.locator(".blx-v2-device-note");
   const details = card.locator("details");
   await expect(card.locator("strong")).toHaveText("BSC010N04LS6");
-  await expect(card.locator("[data-blx-device-summary]")).toHaveText("40 V MOSFET · high-side and low-side");
+  await expect(card.locator("[data-blx-device-summary]")).toHaveText("40V MOSFET · high-side and low-side");
   await expect(details).not.toHaveAttribute("open", "");
   await expect(card.getByRole("link", { name: "Datasheet", exact: true })).toBeVisible();
   await expect(card.getByRole("button", { name: "Change device" })).toBeVisible();

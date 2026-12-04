@@ -29,16 +29,16 @@ const PARAMS = {
   vout: { min: 0.3, max: 95, log: true, digits: 2, label: "Output voltage", unit: "V" },
   ioutMax: { min: 0.05, max: 60, log: true, digits: 2, label: "Maximum load current", unit: "A" },
   fsw: { min: 50, max: 6000, log: true, digits: 0, label: "Switching frequency", unit: "kHz" },
-  inductance: { min: 0.1, max: 470, log: true, digits: 2, label: "Inductance", unit: "uH" },
-  rdsHigh: { min: 0.1, max: 500, log: true, digits: 2, label: "High-side RDS(on)", unit: "mohm" },
-  rdsLow: { min: 0.1, max: 500, log: true, digits: 2, label: "Low-side RDS(on)", unit: "mohm" },
+  inductance: { min: 0.1, max: 470, log: true, digits: 2, label: "Inductance", unit: "µH" },
+  rdsHigh: { min: 0.1, max: 500, log: true, digits: 2, label: "High-side RDS(on)", unit: "mΩ" },
+  rdsLow: { min: 0.1, max: 500, log: true, digits: 2, label: "Low-side RDS(on)", unit: "mΩ" },
   qgHigh: { min: 0, max: 100, log: false, digits: 1, label: "High-side gate charge", unit: "nC" },
   qgLow: { min: 0, max: 100, log: false, digits: 1, label: "Low-side gate charge", unit: "nC" },
   tOverlap: { min: 0, max: 200, log: false, digits: 1, label: "Switching overlap time", unit: "ns" },
   deadTime: { min: 0, max: 200, log: false, digits: 1, label: "Dead time per edge", unit: "ns" },
   diodeVf: { min: 0.2, max: 2.5, log: false, digits: 2, label: "Reverse path voltage", unit: "V" },
-  dcr: { min: 0, max: 500, log: false, digits: 2, label: "Inductor DCR", unit: "mohm" },
-  esr: { min: 0, max: 500, log: false, digits: 2, label: "Output capacitor ESR", unit: "mohm" },
+  dcr: { min: 0, max: 500, log: false, digits: 2, label: "Inductor DCR", unit: "mΩ" },
+  esr: { min: 0, max: 500, log: false, digits: 2, label: "Output capacitor ESR", unit: "mΩ" },
   inductorIsat: { min: 0.1, max: 200, log: true, digits: 2, optional: true, label: "Inductor saturation current", unit: "A" },
   vDrive: { min: 2.5, max: 6, log: false, digits: 2, label: "Gate drive voltage", unit: "V" },
   iq: { min: 0, max: 20, log: false, digits: 2, label: "Quiescent current", unit: "mA" },
@@ -160,15 +160,15 @@ function displayNumber(value, digits) {
 function eng(value, unit = "") {
   if (!Number.isFinite(value)) return "—";
   const abs = Math.abs(value);
-  if (abs > 0 && abs < 0.001) return `${Number((value * 1e6).toPrecision(3))} µ${unit}`;
-  if (abs > 0 && abs < 1) return `${Number((value * 1e3).toPrecision(3))} m${unit}`;
-  return `${Number(value.toPrecision(3))} ${unit}`.trim();
+  if (abs > 0 && abs < 0.001) return `${Number((value * 1e6).toPrecision(3))}µ${unit}`;
+  if (abs > 0 && abs < 1) return `${Number((value * 1e3).toPrecision(3))}m${unit}`;
+  return `${Number(value.toPrecision(3))}${unit}`.trim();
 }
 
 function formatCurrent(value) {
   if (!Number.isFinite(value)) return "—";
-  if (value < 1) return `${Number((value * 1000).toPrecision(3))} mA`;
-  return `${Number(value.toPrecision(3))} A`;
+  if (Math.abs(value) < 1) return `${Number((value * 1000).toPrecision(3))}mA`;
+  return `${Number(value.toPrecision(3))}A`;
 }
 
 function percent(value) {
@@ -250,12 +250,11 @@ function niceCeil(value) {
 
 function lossTickLabel(value) {
   if (value === 0) return "0";
-  if (value < 1) return `${Number((value * 1000).toPrecision(2))} mW`;
-  return `${Number(value.toPrecision(2))} W`;
+  if (value < 1) return `${Number((value * 1000).toPrecision(2))}mW`;
+  return `${Number(value.toPrecision(2))}W`;
 }
 
 function currentTickLabel(value) {
-  if (value < 1) return `${Number((value * 1000).toPrecision(2))}m`;
   return `${Number(value.toPrecision(3))}`;
 }
 
@@ -1003,14 +1002,14 @@ function announce(root, result, state) {
 }
 
 function formatSwitchingFrequency(valueKHz) {
-  if (valueKHz >= 1000) return `${displayNumber(valueKHz / 1000, 2)} MHz`;
-  return `${displayNumber(valueKHz, 0)} kHz`;
+  if (valueKHz >= 1000) return `${displayNumber(valueKHz / 1000, 2)}MHz`;
+  return `${displayNumber(valueKHz, 0)}kHz`;
 }
 
 function updateMobileSummary(root, state) {
   const summary = root.querySelector("[data-blx-mobile-summary]");
   if (!summary) return;
-  summary.textContent = `${displayNumber(state.rawInputs.vin, 2)} V → ${displayNumber(state.rawInputs.vout, 2)} V · ${formatCurrent(state.cursor)} · ${formatSwitchingFrequency(state.rawInputs.fsw)}`;
+  summary.textContent = `${displayNumber(state.rawInputs.vin, 2)}V → ${displayNumber(state.rawInputs.vout, 2)}V · ${formatCurrent(state.cursor)} · ${formatSwitchingFrequency(state.rawInputs.fsw)}`;
 }
 
 function updateCursorReadouts(root, state, options = {}) {
@@ -1065,7 +1064,8 @@ function updatePresetButtons(root, activePresetId) {
 function controlValueText(key, value) {
   const param = PARAMS[key];
   if (param.optional && value === null) return `${param.label}: none`;
-  return `${param.label}: ${displayNumber(value, param.digits)} ${param.unit}`;
+  const quantity = key === "fsw" ? formatSwitchingFrequency(value) : displayNumber(value, param.digits) + param.unit;
+  return `${param.label}: ${quantity}`;
 }
 
 function toSlider(key, value, rawInputs) {
@@ -1132,8 +1132,8 @@ function compactNumber(value, maximumFractionDigits = 3) {
 }
 
 function compactFrequency(frequencyHz) {
-  if (frequencyHz >= 1e6) return `${compactNumber(frequencyHz / 1e6)} MHz`;
-  return `${compactNumber(frequencyHz / 1e3, 0)} kHz`;
+  if (frequencyHz >= 1e6) return `${compactNumber(frequencyHz / 1e6)}MHz`;
+  return `${compactNumber(frequencyHz / 1e3, 0)}kHz`;
 }
 
 function modeledDomainCopy(model) {
@@ -1141,7 +1141,7 @@ function modeledDomainCopy(model) {
   const frequency = model.verified_domain?.frequency_Hz;
   const ripple = model.verified_domain?.ripple_pp_A;
   if (!Array.isArray(frequency) || frequency.length !== 2 || !Array.isArray(ripple) || ripple.length !== 2) return null;
-  return `verified ${compactFrequency(frequency[0])}–${compactFrequency(frequency[1])}, ${compactNumber(ripple[0])}–${compactNumber(ripple[1])} A ripple p-p`;
+  return `verified ${compactFrequency(frequency[0])}–${compactFrequency(frequency[1])}, ${compactNumber(ripple[0])}–${compactNumber(ripple[1])}A ripple p-p`;
 }
 
 function renderCatalogMeta(root, state) {
@@ -1157,11 +1157,11 @@ function renderCatalogMeta(root, state) {
   const isat = selectIsat(part);
   meta.append(
     document.createTextNode(
-      `${part.base_part_number} · ${displayNumber(part.inductance_uh, 2)} µH · ${state.dcrMode === "max" ? "max" : "typ"} DCR ${displayNumber(dcr, 2)} mΩ`
+      `${part.base_part_number} · ${displayNumber(part.inductance_uh, 2)}µH · ${state.dcrMode === "max" ? "max" : "typ"} DCR ${displayNumber(dcr, 2)}mΩ`
     )
   );
   if (isat) {
-    meta.append(document.createTextNode(` · Isat ${displayNumber(isat.value, 2)} A `));
+    meta.append(document.createTextNode(` · Isat ${displayNumber(isat.value, 2)}A `));
     const drop = document.createElement("span");
     drop.className = "blx-catalog-drop";
     drop.textContent = `(${isat.dropPct}% drop)`;
@@ -1178,7 +1178,7 @@ function renderCatalogMeta(root, state) {
     ? state.inductorAcDataset.parts?.[part.base_part_number]
     : null;
   if (model) {
-    meta.append(document.createTextNode(" · additional AC/core modeled at 25 °C"));
+    meta.append(document.createTextNode(" · additional AC/core modeled at 25°C"));
     const domain = modeledDomainCopy(model);
     if (domain) meta.append(document.createTextNode(` · ${domain}`));
   } else {
@@ -1245,7 +1245,7 @@ function populateCatalogOptions(root, catalog, state) {
       const option = document.createElement("option");
       option.value = part.base_part_number;
       const modeled = state.inductorAcDataset?.permission_status === "approved" && state.inductorAcDataset.parts?.[part.base_part_number];
-      option.textContent = `${part.base_part_number} · ${displayNumber(part.inductance_uh, 2)} µH${modeled ? " · AC modeled" : ""}`;
+      option.textContent = `${part.base_part_number} · ${displayNumber(part.inductance_uh, 2)}µH${modeled ? " · AC modeled" : ""}`;
       group.appendChild(option);
     });
     select.appendChild(group);
@@ -1424,7 +1424,7 @@ function commitNumberInput(root, state, key, input) {
     }
     const clamped = clampStaticParam(key, parsed);
     state.rawInputs[key] = clamped;
-    if (clamped !== parsed) inputNote = `${PARAMS[key].label} was limited to ${displayNumber(clamped, PARAMS[key].digits)} ${PARAMS[key].unit}.`;
+    if (clamped !== parsed) inputNote = `${PARAMS[key].label} was limited to ${displayNumber(clamped, PARAMS[key].digits)}${PARAMS[key].unit}.`;
     if (PARAMS[key].optional) state.explicitOptional[key] = true;
   }
   markCustom(state);
@@ -1433,7 +1433,7 @@ function commitNumberInput(root, state, key, input) {
   if (enforceBuck(state.rawInputs, key)) {
     const adjustedKey = key === "vout" ? "vin" : "vout";
     const adjusted = state.rawInputs[adjustedKey];
-    const adjustment = `${PARAMS[adjustedKey].label} was adjusted to ${displayNumber(adjusted, PARAMS[adjustedKey].digits)} ${PARAMS[adjustedKey].unit} to preserve buck headroom.`;
+    const adjustment = `${PARAMS[adjustedKey].label} was adjusted to ${displayNumber(adjusted, PARAMS[adjustedKey].digits)}${PARAMS[adjustedKey].unit} to preserve buck headroom.`;
     setFieldMessage(root, adjustedKey, adjustment, "note", { pulse: true });
     announceMessage(root, adjustment);
     if (!inputNote) inputNote = adjustment;
