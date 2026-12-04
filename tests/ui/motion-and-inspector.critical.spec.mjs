@@ -15,6 +15,56 @@ const PCB_ART = "[data-board-copper] img";
 const COPPER_ASSET = /lt83402-copper-(top|inner-2|inner-3|bottom)\.webp$/;
 const INSPECTOR_TEMPLATE = "template[data-figure-inspector-template]";
 
+const INDEX_TITLE_ROUTES = [
+  LT83402_PROJECT_ROUTE,
+  "/projects/georgia-tech-led-driver-dimming/",
+  SAR_PROJECT,
+  "/projects/technion-y-flash/",
+  "/projects/bits-gmid-op-amp/",
+  "/projects/bits-ceeri-image-processing/",
+  "/tools/buck-converter/",
+];
+
+const INDEX_PUBLICATIONS = [
+  {
+    project: "/projects/georgia-tech-led-driver-dimming/",
+    papers: [["IEEE IECON, Oct 2021", "2021-10", "10.1109/IECON48115.2021.9589840"]],
+  },
+  {
+    project: SAR_PROJECT,
+    papers: [
+      ["IEEE ISSCC, Feb 2021", "2021-02", "10.1109/ISSCC42613.2021.9365990"],
+      ["IEEE JSSC, Dec 2021", "2021-12", "10.1109/JSSC.2021.3108620"],
+    ],
+  },
+  {
+    project: "/projects/technion-y-flash/",
+    papers: [
+      ["Nature Electronics, Dec 2019", "2019-12", "10.1038/s41928-019-0331-1"],
+      ["DATE, Mar 2020", "2020-03", "10.23919/DATE48585.2020.9116354"],
+    ],
+  },
+];
+
+async function expectHomepageIndexLinks(index) {
+  const titleLinks = index.locator("h3 > a");
+  await expect(titleLinks).toHaveCount(7);
+  expect(await titleLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(INDEX_TITLE_ROUTES);
+  await expect(index.locator(".project-publications").getByRole("link")).toHaveCount(5);
+  await expect(index.getByRole("link")).toHaveCount(12);
+
+  for (const { project, papers } of INDEX_PUBLICATIONS) {
+    const row = index.locator(`.list-item:has(> h3 > a[href="${project}"])`);
+    const publications = row.locator(".project-publications").getByRole("link");
+    await expect(publications).toHaveText(papers.map(([label]) => label));
+    for (const [label, month, doi] of papers) {
+      const link = row.getByRole("link", { name: label, exact: true });
+      await expect(link).toHaveAttribute("href", `https://doi.org/${doi}`);
+      await expect(link.locator("time")).toHaveAttribute("datetime", month);
+    }
+  }
+}
+
 test.describe("immediately visible homepage", () => {
   for (const motion of ["no-preference", "reduce"]) {
     test(`all entries are visible with ${motion} motion`, async ({ page }) => {
@@ -29,8 +79,7 @@ test.describe("immediately visible homepage", () => {
       const index = page.getByRole("region", { name: "Projects" });
       await expect(index.getByRole("list")).toHaveCount(1);
       await expect(index.getByRole("listitem")).toHaveCount(7);
-      await expect(index.getByRole("link")).toHaveCount(7);
-      await expect(index.getByRole("link", { name: "Buck Converter Tool", exact: true })).toHaveAttribute("href", /\/tools\/buck-converter\/$/);
+      await expectHomepageIndexLinks(index);
       await expect(index.getByRole("link", { name: "A Working Notebook", exact: true })).toHaveCount(0);
       await expect(page.getByRole("main").getByRole("region")).toHaveCount(2);
       await expect(index.locator("#technical, #tools, #notebook, #writing")).toHaveCount(4);
@@ -65,7 +114,7 @@ test.describe("without JavaScript", () => {
       });
       await page.goto("/");
       const index = page.getByRole("region", { name: "Projects" });
-      await expect(index.getByRole("link")).toHaveCount(7);
+      await expectHomepageIndexLinks(index);
       for (const item of await index.getByRole("listitem").all()) await expect(item).toBeVisible();
       await expect(page.locator("[data-signal-path], [data-reveal]")).toHaveCount(0);
       await expect(page.locator(".home-hero__figure figcaption")).toHaveCount(0);
@@ -105,6 +154,42 @@ test.describe("without JavaScript", () => {
     await expect(publishedFigure.locator("figcaption a")).toHaveAttribute("href", /lt83401-lt83402\.pdf#page=38$/);
   });
 });
+
+for (const [input, width, activate] of [
+  ["pointer", 1440, (link) => link.click({ timeout: 5000 })],
+  ["touch", 390, (link) => link.tap({ timeout: 5000 })],
+  ["keyboard", 320, (link) => link.press("Enter")],
+]) {
+  test.describe(`homepage publication links with ${input} input`, () => {
+    test.use({
+      viewport: { width, height: 844 },
+      reducedMotion: "reduce",
+      hasTouch: input === "touch",
+      javaScriptEnabled: input !== "keyboard",
+    });
+
+    test("each link navigates to its publisher DOI independently of the project title", async ({ page, context }) => {
+      await context.route("https://doi.org/**", (route) => route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><title>Publisher DOI test response</title>",
+      }));
+
+      for (const { papers } of INDEX_PUBLICATIONS) {
+        for (const [label, , doi] of papers) {
+          await page.goto("/");
+          const index = page.getByRole("region", { name: "Projects", exact: true });
+          const link = index.getByRole("link", { name: label, exact: true });
+          const href = `https://doi.org/${doi}`;
+          await Promise.all([
+            page.waitForURL(href, { waitUntil: "load", timeout: 8000 }),
+            activate(link),
+          ]);
+          await expect(page).toHaveTitle("Publisher DOI test response");
+        }
+      }
+    });
+  });
+}
 
 test.describe("homepage board rotation", () => {
   test.use({ hasTouch: true });

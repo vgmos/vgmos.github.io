@@ -3,6 +3,14 @@ title: Y-Flash Device Modeling and Trainable DAC
 institution: Technion
 period: 2018–2020
 publication: Nature Electronics 2019, DATE 2020
+papers:
+  - venue: Nature Electronics
+    month: "2019-12"
+    doi: 10.1038/s41928-019-0331-1
+  - venue: DATE
+    full_venue: Design, Automation & Test in Europe Conference & Exhibition
+    month: "2020-03"
+    doi: 10.23919/DATE48585.2020.9116354
 role: Device modeling, Verilog-A, and the trainable-DAC study
 kind: project
 featured: true

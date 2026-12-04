@@ -24,7 +24,7 @@ const pages = [
   ["loss-workspace", BUCK_LOSS_V2_ROUTE],
 ].filter(([, route]) => LOSS_TOOL_SERVED || !route.startsWith("/tools/buck-losses/"));
 
-test("the homepage index keeps institution context and article dates stay on the project page", async ({ page }) => {
+test("the homepage index keeps institution context and places publication links responsively", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await settleVisualPage(page);
@@ -48,16 +48,41 @@ test("the homepage index keeps institution context and article dates stay on the
       const hero = document.querySelector(".home-hero").getBoundingClientRect();
       const list = section.querySelector(".item-list");
       const rows = [...list.querySelectorAll(".list-item")];
+      const publicationPositions = [...list.querySelectorAll(".project-publications")].map((citations) => {
+        const group = citations.getBoundingClientRect();
+        const title = citations.closest(".list-item").querySelector("h3").getBoundingClientRect();
+        return {
+          besideTitle: group.left >= title.right && group.top < title.bottom,
+          belowTitle: group.top >= title.bottom,
+        };
+      });
       return {
         firstRowGap: rows[0].getBoundingClientRect().top - hero.bottom,
         listBorder: getComputedStyle(list).borderTopWidth,
         mobileOrder: rows.every((row) => row.querySelector(".item-meta").getBoundingClientRect().bottom
           <= row.querySelector("h3").getBoundingClientRect().top),
+        publicationPositions,
       };
     });
     expect(Math.abs(layout.firstRowGap), `${width}px homepage index gap`).toBeLessThan(1);
     expect(layout.listBorder).toBe("0px");
     if (width <= 390) expect(layout.mobileOrder).toBe(true);
+    expect(layout.publicationPositions).toHaveLength(3);
+    for (const position of layout.publicationPositions) {
+      expect(width <= 390 ? position.belowTitle : position.besideTitle).toBe(true);
+    }
+  }
+
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  const zoomed = await pageOverflow(page);
+  expect(zoomed.scrollWidth, `320px with enlarged text: ${JSON.stringify(zoomed.offenders)}`).toBeLessThanOrEqual(321);
+  for (const date of await index.locator(".project-publications time").all()) {
+    const lines = await date.evaluate((time) => {
+      const text = document.createRange();
+      text.selectNodeContents(time);
+      return text.getClientRects().length;
+    });
+    expect(lines).toBe(1);
   }
 
   await page.goto("/projects/technion-y-flash/");
@@ -111,7 +136,7 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
             navigation: visible(".site-nav .page-link").map(style),
             entries: visible("#projects .list-item h3").map(style),
             reading: visible(".post-content").map(style),
-            metadata: visible(".item-meta, .post-meta").map(style),
+            metadata: visible(".item-meta, .project-publications, .post-meta").map(style),
             captions: visible(".source-figure figcaption").map(style),
             inputs: visible(
               'input[type="number"], input[type="text"], select',

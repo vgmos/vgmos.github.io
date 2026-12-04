@@ -62,6 +62,15 @@ layout: default
         <li class="list-item list-item--project">
           <p class="item-meta project-context">{{ project.institution }}</p>
           <h3><a href="{{ project.url | relative_url }}">{{ project.display_title | default: project.title }}</a></h3>
+          {% if project.papers %}
+            <div class="project-publications">
+              {% for paper in project.papers %}
+                <a href="https://doi.org/{{ paper.doi }}"{% if paper.full_venue %} title="{{ paper.full_venue | escape }}"{% endif %}>
+                  {{ paper.venue | escape }}, <time datetime="{{ paper.month }}">{{ paper.month | append: "-01" | date: "%b %Y" }}</time>
+                </a>
+              {% endfor %}
+            </div>
+          {% endif %}
         </li>
       {% endfor %}
 

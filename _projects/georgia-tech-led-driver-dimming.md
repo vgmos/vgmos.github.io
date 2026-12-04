@@ -3,6 +3,11 @@ title: Dimming DC-DC LED Driver
 institution: Georgia Tech
 period: 2020–2021
 publication: MS thesis, IECON 2021
+papers:
+  - venue: IEEE IECON
+    full_venue: Annual Conference of the IEEE Industrial Electronics Society
+    month: "2021-10"
+    doi: 10.1109/IECON48115.2021.9589840
 role: MS thesis researcher, first author
 kind: project
 featured: true

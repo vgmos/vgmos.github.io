@@ -3,6 +3,15 @@ title: High-Order Noise-Shaping SAR ADC
 institution: Georgia Tech
 period: Fall 2019
 publication: ISSCC/JSSC 2021
+papers:
+  - venue: IEEE ISSCC
+    full_venue: IEEE International Solid-State Circuits Conference
+    month: "2021-02"
+    doi: 10.1109/ISSCC42613.2021.9365990
+  - venue: IEEE JSSC
+    full_venue: IEEE Journal of Solid-State Circuits
+    month: "2021-12"
+    doi: 10.1109/JSSC.2021.3108620
 role: Behavioral modeling and architecture exploration, GAMMA group (Prof. Shaolan Li)
 kind: project
 featured: true
