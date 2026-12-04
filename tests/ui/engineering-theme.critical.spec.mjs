@@ -24,6 +24,46 @@ const pages = [
   ["loss-workspace", BUCK_LOSS_V2_ROUTE],
 ].filter(([, route]) => LOSS_TOOL_SERVED || !route.startsWith("/tools/buck-losses/"));
 
+test("the homepage index keeps institution context and article dates stay on the project page", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await settleVisualPage(page);
+  const index = page.getByRole("region", { name: "Projects", exact: true });
+  const heading = index.getByRole("heading", { name: "Projects", exact: true });
+  await expect(heading).toHaveCSS("position", "absolute");
+  await expect(heading).toHaveCSS("height", "1px");
+  await expect(index.locator(".list-item .item-meta")).toHaveText([
+    "Analog Devices",
+    "Georgia Tech",
+    "Georgia Tech",
+    "Technion",
+    "BITS Pilani",
+    "BITS Pilani / CSIR-CEERI",
+    "Ideal-component model",
+  ]);
+
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const layout = await index.evaluate((section) => {
+      const hero = document.querySelector(".home-hero").getBoundingClientRect();
+      const list = section.querySelector(".item-list");
+      const rows = [...list.querySelectorAll(".list-item")];
+      return {
+        firstRowGap: rows[0].getBoundingClientRect().top - hero.bottom,
+        listBorder: getComputedStyle(list).borderTopWidth,
+        mobileOrder: rows.every((row) => row.querySelector(".item-meta").getBoundingClientRect().bottom
+          <= row.querySelector("h3").getBoundingClientRect().top),
+      };
+    });
+    expect(Math.abs(layout.firstRowGap), `${width}px homepage index gap`).toBeLessThan(1);
+    expect(layout.listBorder).toBe("0px");
+    if (width <= 390) expect(layout.mobileOrder).toBe(true);
+  }
+
+  await page.goto("/projects/technion-y-flash/");
+  await expect(page.locator(".project-header .eyebrow")).toHaveText("Technion · 2018–2020 · Nature Electronics 2019, DATE 2020");
+});
+
 for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", [1000, 390, 640]]]) {
   for (const width of widths) {
     test(`engineering typography at ${width}px with a ${systemPreference} system preference`, async ({

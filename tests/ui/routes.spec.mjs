@@ -36,7 +36,7 @@ test.describe("route inventory and smoke coverage", () => {
       expect(fallback, `${alias} includes a usable static link`).toBe("/#projects");
       await page.goto(alias);
       await expect(page).toHaveURL(/\/#projects$/);
-      await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeInViewport();
+      await expect(page.getByRole("region", { name: "Projects", exact: true }).getByRole("link").first()).toBeInViewport();
       await expect(page.locator("#projects").getByRole("link", { name: "Buck Converter Tool" })).toHaveAttribute("href", "/tools/buck-converter/");
       await expect(page.getByRole("link", { name: "A Working Notebook" })).toHaveCount(0);
     }

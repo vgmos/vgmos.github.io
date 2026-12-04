@@ -56,23 +56,179 @@ test.describe("global navigation", () => {
     const entry = await page.evaluate(() => {
       const { animation, interactive } = window.pageEntryAnimations[0];
       const { duration, delay } = animation.effect.getTiming();
-      return { duration, delay, interactive };
+      const keyframes = animation.effect.getKeyframes();
+      return { duration, delay, interactive, startsInView: Number(keyframes[0].opacity) > 0, translation: keyframes[0].transform };
     });
     expect(entry.duration).toBeGreaterThan(0);
     expect(entry.duration).toBeLessThanOrEqual(200);
     expect(entry.delay).toBe(0);
     expect(entry.interactive).toBe(true);
+    expect(entry.startsInView).toBe(true);
+    expect(entry.translation).toMatch(/translateY/);
     await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
 
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
     await expect.poll(() => page.evaluate(() => window.pageEntryAnimations.map(({ animation }) => animation.playState))).toEqual(["idle", "paused"]);
+    expect(await page.evaluate(() => window.pageEntryAnimations.at(-1).animation.effect.getKeyframes()[0].transform)).toBeUndefined();
     await expect(page.locator("main.page-content")).toBeFocused();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect.poll(() => page.evaluate(() => window.pageEntryAnimations.at(-1).animation.playState)).toBe("idle");
     await expect.poll(() => page.evaluate(() => history.scrollRestoration)).toBe("auto");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await expect.poll(() => page.evaluate(() => history.scrollRestoration)).toBe("manual");
+  });
+
+  test("header selection stays on the text and keeps stable target widths", async ({ page }) => {
+    await page.goto("/");
+    await settlePage(page);
+    const links = page.getByRole("navigation", { name: "Primary" }).getByRole("link");
+    const originalWidths = await links.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width));
+    for (const [label, current] of [["Projects", "location"], ["About", "page"]]) {
+      const link = links.filter({ hasText: label });
+      await link.hover();
+      await page.mouse.down();
+      try {
+        await expect(link).not.toHaveCSS("transform", "none");
+      } finally {
+        await page.mouse.up();
+      }
+      await expect(link).toHaveAttribute("aria-current", current);
+      await expect(link).toHaveCSS("font-weight", "500");
+      await expect(link).toHaveCSS("text-decoration-line", "none");
+      await expect(link).toHaveCSS("box-shadow", "none");
+      expect(await links.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width))).toEqual(originalWidths);
+    }
+  });
+
+  for (const motion of ["no-preference", "reduce"]) {
+    test(`keyboard Projects lands on the first visible link across pages with ${motion} motion`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({ reducedMotion: motion });
+      await page.goto("/about/");
+      const projects = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Projects" });
+      const firstProject = page.locator("#projects .list-item--project h3 a").first();
+      await projects.press("Enter");
+      await expect(page).toHaveURL(/\/#projects$/);
+      await expect(firstProject).toBeFocused();
+      await expect(firstProject).toBeInViewport();
+      await expect(projects).toHaveAttribute("aria-current", "location");
+
+      await page.goBack();
+      await expect(page).toHaveURL(/\/about\/$/);
+      await expect(page.getByRole("heading", { name: "About", level: 1 })).toBeVisible();
+      await projects.click();
+      await expect(page).toHaveURL(/\/#projects$/);
+      await settlePage(page);
+      await expect(firstProject).not.toBeFocused();
+    });
+  }
+
+  test.describe("touch navigation", () => {
+    test.use({ hasTouch: true });
+
+    test("Projects supersedes an About request while it is still loading", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      let noteRequest;
+      let releaseAbout;
+      const requested = new Promise(resolve => { noteRequest = resolve; });
+      const held = new Promise(resolve => { releaseAbout = resolve; });
+      await page.route("**/about/", async route => {
+        noteRequest();
+        await held;
+        await route.continue();
+      });
+
+      await page.goto("/");
+      await settlePage(page);
+      const main = page.locator("main.page-content");
+      const originalMain = await main.elementHandle();
+      const nav = page.getByRole("navigation", { name: "Primary" });
+      const projects = nav.getByRole("link", { name: "Projects", exact: true });
+      try {
+        await nav.getByRole("link", { name: "About", exact: true }).tap();
+        await requested;
+        await expect(main).not.toHaveAttribute("inert");
+        await projects.tap();
+        await expect(page).toHaveURL(/\/#projects$/);
+        await expect(projects).toHaveAttribute("aria-current", "location");
+        expect(await originalMain.evaluate(element => element.isConnected && !element.inert)).toBe(true);
+
+        const response = page.waitForResponse(url => url.url().endsWith("/about/"));
+        releaseAbout();
+        await (await response).finished();
+        await settlePage(page);
+        await expect(page).toHaveURL(/\/#projects$/);
+        await expect(page.locator("#projects .list-item--project h3 a").first()).not.toBeFocused();
+
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+        await page.goForward();
+        await expect(page).toHaveURL(/\/#projects$/);
+        await expect(projects).toHaveAttribute("aria-current", "location");
+      } finally {
+        releaseAbout();
+      }
+    });
+
+    test("copper taps keep the checked mark and keyboard arrows retain a visible focus ring", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/");
+      await page.getByRole("button", { name: "PCB", exact: true }).tap();
+      const top = page.getByRole("radio", { name: "Top", exact: true });
+      const inner = page.getByRole("radio", { name: "Inner 2", exact: true });
+      await expect(top).toBeFocused();
+      const labelStyles = radio => radio.evaluate(element => {
+        const style = getComputedStyle(element.nextElementSibling);
+        return { outline: style.outlineStyle, mark: style.textDecorationLine };
+      });
+      expect(await labelStyles(top)).toEqual({ outline: "none", mark: "underline" });
+      await page.keyboard.press("ArrowRight");
+      await expect(inner).toBeFocused();
+      expect(await labelStyles(inner)).toEqual({ outline: "solid", mark: "underline" });
+      await top.tap();
+      await expect(top).toBeChecked();
+      expect(await labelStyles(top)).toEqual({ outline: "none", mark: "underline" });
+    });
+  });
+
+  test("selecting Projects during home hydration keeps the first project focused", async ({ page }) => {
+    let noteModule;
+    let releaseModule;
+    const requested = new Promise(resolve => { noteModule = resolve; });
+    const held = new Promise(resolve => { releaseModule = resolve; });
+    await page.route("**/nav-test-module.js", async route => {
+      noteModule();
+      await held;
+      await route.fulfill({ contentType: "text/javascript", body: "export {};" });
+    });
+    await page.route(url => url.pathname === "/", async route => {
+      const response = await route.fetch();
+      const html = await response.text();
+      await route.fulfill({ response, body: html.replace("</main>", '<script type="module" src="/nav-test-module.js"></script></main>') });
+    });
+
+    await page.goto("/about/");
+    try {
+      await page.getByRole("link", { name: "Vasu Gupta", exact: true }).click();
+      await requested;
+      await expect(page).toHaveURL(/\/$/);
+      const main = page.locator("main.page-content");
+      await expect(main).toHaveAttribute("inert", "");
+      const projects = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Projects" });
+      const firstProject = page.locator("#projects .list-item--project h3 a").first();
+      await projects.press("Enter");
+      await expect(firstProject).toBeFocused();
+      const response = page.waitForResponse("**/nav-test-module.js");
+      releaseModule();
+      await (await response).finished();
+      await settlePage(page);
+      await expect(page).toHaveURL(/\/#projects$/);
+      await expect(firstProject).toBeFocused();
+    } finally {
+      releaseModule();
+    }
   });
 
   test("tools share one soft-navigation lifecycle and restore Buck route state", async ({ page }) => {
@@ -449,7 +605,7 @@ test.describe("global navigation", () => {
     expect(issues).toEqual([]);
   });
 
-  for (const viewport of [{ width: 1365, height: 925 }, { width: 390, height: 844 }]) {
+  for (const viewport of [{ width: 1365, height: 850 }, { width: 390, height: 844 }]) {
     test(`the Projects link follows the home index at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -459,6 +615,7 @@ test.describe("global navigation", () => {
 
       await page.evaluate(() => window.scrollTo(0, 32));
       await settlePage(page);
+      expect(await page.evaluate(() => window.scrollY)).toBe(32);
       await expect(current).toHaveCount(0);
 
       await page.locator("#projects").evaluate((index) => index.scrollIntoView({ block: "start" }));
@@ -471,20 +628,17 @@ test.describe("global navigation", () => {
     });
   }
 
-  for (const [fragment, heading] of [
-    ["tools", "Buck Converter Tool"],
-    ["projects", "Projects"],
-    ["technical", "Projects"],
-    ["notebook", "Projects"],
-    ["writing", "Projects"]
-  ]) {
-    test(`direct #${fragment} links reach ${heading} within Projects`, async ({ page }) => {
+  for (const fragment of ["tools", "projects", "technical", "notebook", "writing"]) {
+    test(`direct #${fragment} links reach visible content within Projects`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`/#${fragment}`, { waitUntil: "domcontentloaded" });
       await settlePage(page);
-      const sectionTitle = page.locator("#projects").getByRole("heading", { name: heading, exact: true });
-      await expect(sectionTitle).toBeInViewport();
-      await expect.poll(() => sectionTitle.evaluate((title) => {
+      const projectIndex = page.locator("#projects");
+      const visibleLink = fragment === "tools"
+        ? projectIndex.getByRole("link", { name: "Buck Converter Tool", exact: true })
+        : projectIndex.locator(".list-item--project h3 a").first();
+      await expect(visibleLink).toBeInViewport();
+      await expect.poll(() => visibleLink.evaluate((title) => {
         return title.getBoundingClientRect().top - document.querySelector(".site-header").getBoundingClientRect().bottom;
       })).toBeGreaterThanOrEqual(0);
       const current = page.locator(".site-nav .page-link--active");
@@ -499,11 +653,11 @@ test.describe("global navigation", () => {
     await settlePage(page);
     const nav = page.getByRole("navigation", { name: "Primary" });
     const current = nav.locator(".page-link--active, [aria-current]");
-    const heading = page.getByRole("heading", { level: 2, name: "Projects", exact: true });
+    const firstProject = page.locator("#projects .list-item--project h3 a").first();
     await nav.getByRole("link", { name: "Projects" }).press("Enter");
     await expect(page).toHaveURL(/\/#projects$/);
-    await expect(heading).toBeFocused();
-    await expect(heading).toBeInViewport();
+    await expect(firstProject).toBeFocused();
+    await expect(firstProject).toBeInViewport();
     await expect(current).toHaveText("Projects");
 
     await page.goBack();
@@ -588,6 +742,8 @@ test.describe("global navigation", () => {
     for (const box of headerGeometry.boxes) {
       expect.soft(box.rect.left, `${box.label} starts outside the viewport`).toBeGreaterThanOrEqual(0);
       expect.soft(box.rect.right, `${box.label} ends outside the viewport`).toBeLessThanOrEqual(headerGeometry.viewportWidth);
+      expect(box.rect.width).toBeGreaterThanOrEqual(44);
+      expect(box.rect.height).toBeGreaterThanOrEqual(44);
       expect(box.rect.top + box.rect.height / 2).toBeCloseTo(top + height / 2, 0);
     }
 

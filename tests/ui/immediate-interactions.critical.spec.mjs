@@ -42,7 +42,9 @@ test("repeated figure inspection clears content and restores keyboard focus", as
     await expect(dialog.locator("img")).toHaveCount(0);
     await expect(trigger).toBeFocused();
     await expect(page.locator("html")).not.toHaveClass(/has-modal-dialog/);
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    expect(await dialog.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+    // Returning focus can briefly transition the trigger label's color.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
   }
   expect(issues).toEqual([]);
 });

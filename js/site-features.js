@@ -4,9 +4,7 @@
 
   var root = document.documentElement;
   var activeMount = null;
-  var boardAutoplay = true;
   var boardAtRest = false;
-  var boardCompleted = false;
   var pcbVisible = false;
   var copperLayerIndex = 0;
 
@@ -15,7 +13,6 @@
     if (!figure) return;
 
     var video = figure.querySelector("video[data-video-src]");
-    var control = figure.querySelector("[data-board-control]");
     var source = figure.querySelector("[data-board-link]");
     var picture = figure.querySelector("picture");
     var still = picture.querySelector("img");
@@ -33,11 +30,14 @@
     var observer = null;
     var inView = !window.IntersectionObserver;
     var playbackVersion = 0;
+    var bufferTimer;
     var layerRequest = 0;
-    var layerFade = null;
-    var queuedLayer = null;
+    var layerFades = new Set();
 
-    if (boardAtRest || !canPlay) angle.media = "not all";
+    if (motion.matches || !canPlay) boardAtRest = true;
+    if (boardAtRest) angle.media = "not all";
+    // The six-second source finishes in five seconds, including its overhead hold.
+    video.defaultPlaybackRate = 1.2;
     checkLayer(copperLayerIndex);
 
     function checkLayer(index) {
@@ -48,18 +48,8 @@
     }
 
     function syncControls() {
-      var loaded = video.hasAttribute("src");
-      var settled = video.ended || (boardAtRest && !loaded);
-      var replay = video.ended || (boardCompleted && !loaded);
-      var state = replay ? "ended" : video.paused ? "paused" : "playing";
-      if (control.dataset.state !== state) {
-        var action = { ended: "Replay", paused: "Play", playing: "Pause" }[state];
-        control.dataset.state = state;
-        control.setAttribute("aria-label", action + " LT83402 board rotation");
-      }
-      control.hidden = pcbVisible || !canPlay;
       source.hidden = pcbVisible || canPlay;
-      pcbButton.hidden = pcbVisible || (canPlay && !settled && !motion.matches);
+      pcbButton.hidden = pcbVisible || !boardAtRest;
       copperControls.hidden = !pcbVisible;
       if (pcbVisible) picture.setAttribute("aria-hidden", "true");
       else picture.removeAttribute("aria-hidden");
@@ -67,6 +57,7 @@
 
     function releaseVideo() {
       playbackVersion += 1;
+      clearBufferTimer();
       video.pause();
       video.hidden = true;
       video.removeAttribute("data-board-frame");
@@ -75,17 +66,40 @@
       video.load();
     }
 
+    function settleOnBoard() {
+      boardAtRest = true;
+      angle.media = "not all";
+      releaseVideo();
+      syncControls();
+    }
+
+    function clearBufferTimer() {
+      window.clearTimeout(bufferTimer);
+      bufferTimer = undefined;
+    }
+
+    function skipUnavailableVideo() {
+      canPlay = false;
+      settleOnBoard();
+    }
+
+    function watchBuffer() {
+      // Keep the copper available even if a media request stops making progress.
+      if (!boardAtRest && inView && !document.hidden && bufferTimer === undefined) {
+        bufferTimer = window.setTimeout(skipUnavailableVideo, 3000);
+      }
+    }
+
     function playVideo() {
-      playbackVersion += 1;
+      var version = ++playbackVersion;
       video.hidden = false;
       if (!video.hasAttribute("src")) video.src = video.dataset.videoSrc;
-      if (video.ended) video.currentTime = 0;
+      video.playbackRate = video.defaultPlaybackRate;
+      watchBuffer();
       video.play().catch(function (error) {
-        if (signal.aborted || error.name === "AbortError") return;
-        boardAutoplay = false;
-        syncControls();
+        if (signal.aborted || version !== playbackVersion || error.name === "AbortError") return;
+        skipUnavailableVideo();
       });
-      syncControls();
     }
 
     function revealOverheadStill() {
@@ -101,8 +115,9 @@
 
     function syncVisibility() {
       if (pcbVisible || !inView || document.hidden) {
+        clearBufferTimer();
         video.pause();
-      } else if (boardAutoplay && !motion.matches && video.paused && !video.ended && canPlay) {
+      } else if (!boardAtRest && video.paused) {
         playVideo();
       }
     }
@@ -113,32 +128,25 @@
       figure.setAttribute("data-copper-visible", "");
     }
 
-    function finishLayerFade(event) {
-      if (!layerFade || (event && event.target !== layerFade.animation)) return;
-      layerFade.previous.remove();
-      layerFade.animation.cancel();
-      layerFade = null;
-      var next = queuedLayer;
-      queuedLayer = null;
-      if (pcbVisible && next && next.request === layerRequest) presentLayer(next);
+    function settleLayers() {
+      layerFades.forEach(function (animation) { animation.cancel(); });
+      layerFades.clear();
+      if (copper.childElementCount > 1) copper.replaceChildren(copper.lastElementChild);
     }
 
-    function presentLayer(candidate) {
-      if (layerFade) {
-        queuedLayer = candidate;
-        return;
-      }
-
-      var image = candidate.image;
+    function presentLayer(image, index) {
       var previous = copper.lastElementChild;
-      copperLayerIndex = candidate.index;
+      copperLayerIndex = index;
       if (previous && figure.hasAttribute("data-copper-visible") && !motion.matches && typeof image.animate === "function") {
-        // Keep the previous board opaque under the registered incoming layer.
+        // A new selection can dissolve over an earlier one while it is still moving.
         previous.setAttribute("aria-hidden", "true");
         copper.appendChild(image);
-        var animation = image.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease" });
-        layerFade = { previous: previous, animation: animation };
-        animation.addEventListener("finish", finishLayerFade, { signal: signal, once: true });
+        var animation = image.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
+        layerFades.add(animation);
+        animation.addEventListener("finish", function () {
+          layerFades.delete(animation);
+          while (image.previousElementSibling) image.previousElementSibling.remove();
+        }, { signal: signal, once: true });
       } else {
         copper.replaceChildren(image);
       }
@@ -149,7 +157,6 @@
       var index = layerChoices.findIndex(function (choice) { return choice.checked; });
       checkLayer(index);
       var request = ++layerRequest;
-      queuedLayer = null;
       status.textContent = "";
       if (copper.firstElementChild && index === copperLayerIndex) {
         showCopper();
@@ -168,7 +175,7 @@
 
       image.decode().then(function () {
         if (!isCurrent()) return;
-        presentLayer({ image: image, index: index, request: request });
+        presentLayer(image, index);
       }, function () {
         if (!isCurrent()) return;
         var previous = layerChoices[copperLayerIndex];
@@ -181,19 +188,20 @@
 
     pcbButton.addEventListener("click", function () {
       pcbVisible = true;
-      boardAtRest = true;
-      boardAutoplay = false;
-      angle.media = "not all";
-      if (!video.ended) releaseVideo();
       syncControls();
       loadLayer();
       layerChoices[copperLayerIndex].focus({ preventScroll: true });
     }, { signal: signal });
     layerSet.addEventListener("change", loadLayer, { signal: signal });
+    figure.addEventListener("pointerdown", function () {
+      layerSet.dataset.focusInput = "pointer";
+    }, { passive: true, signal: signal });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Tab" || figure.contains(event.target)) layerSet.dataset.focusInput = "keyboard";
+    }, { signal: signal });
     boardButton.addEventListener("click", function () {
       pcbVisible = false;
       layerRequest += 1;
-      queuedLayer = null;
       checkLayer(copperLayerIndex);
       figure.removeAttribute("data-copper-visible");
       copper.removeAttribute("aria-busy");
@@ -203,42 +211,27 @@
       pcbButton.focus({ preventScroll: true });
     }, { signal: signal });
 
-    control.addEventListener("click", function () {
-      boardAutoplay = false;
-      if (video.paused || video.ended) playVideo();
-      else video.pause();
-      syncControls();
-    }, { signal: signal });
-    video.addEventListener("play", syncControls, { signal: signal });
+    video.addEventListener("waiting", watchBuffer, { signal: signal });
     video.addEventListener("playing", function () {
+      clearBufferTimer();
       if (!video.paused) video.setAttribute("data-board-frame", "");
     }, { signal: signal });
-    video.addEventListener("pause", syncControls, { signal: signal });
     still.addEventListener("load", revealOverheadStill, { signal: signal });
     video.addEventListener("ended", function () {
-      boardAutoplay = false;
+      clearBufferTimer();
       boardAtRest = true;
-      boardCompleted = true;
       angle.media = "not all";
       revealOverheadStill();
       syncControls();
     }, { signal: signal });
     video.addEventListener("error", function () {
       if (!video.hasAttribute("src")) return;
-      var hadFocus = document.activeElement === control;
-      canPlay = false;
-      boardAutoplay = false;
-      angle.media = "not all";
-      releaseVideo();
-      syncControls();
-      if (hadFocus) source.focus({ preventScroll: true });
+      skipUnavailableVideo();
     }, { signal: signal });
     motion.addEventListener("change", function () {
       if (motion.matches) {
-        video.pause();
-        if (video.ended) revealOverheadStill();
-        else video.removeAttribute("data-board-frame");
-        finishLayerFade();
+        if (!boardAtRest) settleOnBoard();
+        settleLayers();
       } else {
         syncVisibility();
       }
@@ -248,7 +241,8 @@
 
     signal.addEventListener("abort", function () {
       if (observer) observer.disconnect();
-      if (layerFade) layerFade.animation.cancel();
+      if (video.hasAttribute("src")) boardAtRest = true;
+      settleLayers();
       releaseVideo();
     }, { once: true });
     syncControls();

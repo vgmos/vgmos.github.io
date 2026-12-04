@@ -241,6 +241,7 @@
   var projectIndex = null;
   var sectionSelection = null;
   var sectionFrame = 0;
+  var nativeProjectFocusKey = "vgmos-projects-keyboard";
 
   function setCurrent(link) {
     if (link === current) return;
@@ -333,6 +334,65 @@
       !a.hasAttribute("download") && (!a.target || a.target === "_self");
   }
 
+  function focusFirstProjectLink() {
+    var link = projectIndex && projectIndex.querySelector(".list-item--project h3 a");
+    if (!link) return false;
+    link.focus({ preventScroll: true });
+    return true;
+  }
+
+  function rememberNativeProjectFocus(keyboard) {
+    try {
+      if (keyboard) {
+        var source = new URL(window.location.href);
+        source.hash = "";
+        window.sessionStorage.setItem(nativeProjectFocusKey, source.href);
+      } else {
+        window.sessionStorage.removeItem(nativeProjectFocusKey);
+      }
+    } catch (error) {}
+  }
+
+  function consumeNativeProjectFocus() {
+    try {
+      var source = window.sessionStorage.getItem(nativeProjectFocusKey);
+      if (!source) return false;
+      window.sessionStorage.removeItem(nativeProjectFocusKey);
+      var entry = window.performance.getEntriesByType("navigation")[0];
+      return source === document.referrer && (!entry || entry.type === "navigate");
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function focusNativeProjectIndex() {
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) return;
+      window.requestAnimationFrame(function () {
+        // Native fragment placement resets focus before pageshow.
+        if (window.location.hash === "#projects" &&
+            (document.activeElement === document.body || document.activeElement === projectIndex)) {
+          focusFirstProjectLink();
+        }
+      });
+    }, { once: true });
+  }
+
+  function yieldNavigationToProjects() {
+    cancelPageEntryMotion();
+    if (!activeNavigation) return;
+    pendingNavigation = null;
+    if (!activeNavigation.committed) {
+      activeNavigation.cancel();
+      return;
+    }
+    // Home can already be mounted while its hydration promise is resolving.
+    activeNavigation.projectsSelected = true;
+    var main = projectIndex.closest("main.page-content");
+    main.inert = false;
+    main.removeAttribute("inert");
+  }
+
   document.addEventListener("click", function (event) {
     var a = event.target && event.target.closest ? event.target.closest("a[data-scroll]") : null;
     if (!followsInSameTab(a, event) || a.origin !== window.location.origin ||
@@ -342,17 +402,12 @@
     if (!target) return;
 
     event.preventDefault();
+    yieldNavigationToProjects();
     var position = sectionScrollPosition(target);
     var smooth = !reduce && Math.abs(currentScrollPosition().y - position) > 1;
     preserveHashInAddress(a, position);
     selectProjectIndex(target, position, smooth);
-    if (event.detail === 0) {
-      var heading = target.querySelector("h2");
-      if (heading) {
-        heading.tabIndex = -1;
-        heading.focus({ preventScroll: true });
-      }
-    }
+    if (event.detail === 0) focusFirstProjectLink();
     window.scrollTo({ top: position, behavior: smooth ? "smooth" : "auto" });
   });
 
@@ -703,11 +758,14 @@
     pageEntryMotion = null;
   }
 
-  function playPageEntryMotion(main) {
+  function playPageEntryMotion(main, anchored) {
     if (reduce || document.hidden || typeof main.animate !== "function") return;
-    var motion = main.animate([{ opacity: 0.9 }, { opacity: 1 }], {
-      duration: 150,
-      easing: "cubic-bezier(0.2, 0.7, 0.2, 1)"
+    var frames = anchored
+      ? [{ opacity: 0.9 }, { opacity: 1 }]
+      : [{ opacity: 0.86, transform: "translateY(5px)" }, { opacity: 1, transform: "translateY(0)" }];
+    var motion = main.animate(frames, {
+      duration: 180,
+      easing: "cubic-bezier(0.22, 0.8, 0.3, 1)"
     });
     pageEntryMotion = motion;
     motion.addEventListener("finish", function () {
@@ -825,6 +883,8 @@
     });
 
     return {
+      committed: false,
+      projectsSelected: false,
       cancel: function () {
         if (cancelled) return;
         cancelled = true;
@@ -840,10 +900,9 @@
     url,
     replaceHistory,
     restoreScroll,
-    destinationState,
-    hasDestinationState,
-    freshReplace
+    options
   ) {
+    options = options || {};
     // Once a soft navigation has fallen back, finish with a native load. A
     // newer request may supersede its destination, but must not race the old
     // queued redirect or restart work before the native load.
@@ -870,9 +929,10 @@
         url: new URL(url.href),
         replaceHistory: replaceHistory,
         restoreScroll: restoreScroll,
-        destinationState: destinationState,
-        hasDestinationState: !!hasDestinationState,
-        freshReplace: !!freshReplace
+        destinationState: options.destinationState,
+        hasDestinationState: !!options.hasDestinationState,
+        freshReplace: !!options.freshReplace,
+        focusProjects: !!options.focusProjects
       };
       // The address bar changes before popstate fires. Do not leave a Back or
       // Forward destination queued behind an earlier page's fetch or hydration:
@@ -890,15 +950,22 @@
     var ownsTransientEntry = false;
     var committedHistoryUrl = null;
     var committedHistoryEntryId = null;
-    var didSwapMain = false;
     var fallbackStarted = false;
     var departingMain = document.querySelector("main.page-content");
-    dispatchMainLifecycle("vgmos:beforemainchange", departingMain);
-    if (activePageScope) activePageScope.destroy();
-    if (departingMain) {
-      departingMain.setAttribute("inert", "");
-      departingMain.inert = true;
+    var keepHomeInteractive = projectIndex && departingMain && departingMain.contains(projectIndex);
+
+    function unmountDepartingMain() {
+      dispatchMainLifecycle("vgmos:beforemainchange", departingMain);
+      if (activePageScope) activePageScope.destroy();
+      if (departingMain) {
+        departingMain.setAttribute("inert", "");
+        departingMain.inert = true;
+      }
     }
+
+    // The home index and board remain usable while a destination is fetched.
+    // Tools still release history-writing handlers before a traversal changes entries.
+    if (!keepHomeInteractive) unmountDepartingMain();
 
     navigation.race(fetchDocument(url)).then(function (doc) {
       if (pendingNavigation) return Promise.reject(navigationSuperseded);
@@ -911,23 +978,24 @@
       return navigation.race(preparePageStyles(doc)).then(function (styles) {
         if (pendingNavigation) return Promise.reject(navigationSuperseded);
         expectedPageStyles = styles;
+        if (keepHomeInteractive) unmountDepartingMain();
 
         var main = completeNavigation(
           url,
           doc,
           replaceHistory,
           restoreScroll,
-          destinationState,
-          !!hasDestinationState,
-          !!freshReplace
+          options.destinationState,
+          !!options.hasDestinationState,
+          !!options.freshReplace
         );
         if (!main) {
           fallbackStarted = true;
           fallbackNavigate(url, !replaceHistory);
           return Promise.reject(navigationFallback);
         }
-        didSwapMain = true;
-        ownsTransientEntry = !replaceHistory || !!freshReplace;
+        navigation.committed = true;
+        ownsTransientEntry = !replaceHistory || !!options.freshReplace;
         if (ownsTransientEntry) {
           committedHistoryUrl = window.location.href;
           committedHistoryEntryId = history.state && history.state.softEntryId;
@@ -942,7 +1010,7 @@
         }
         return navigation.race(hydrated).then(function () {
           finalizePageStyles(expectedPageStyles);
-          if (restoreScroll) {
+          if (restoreScroll && !navigation.projectsSelected) {
             scrollToPosition(restoreScroll);
             syncCurrentFromLocation(restoreScroll);
             saveCurrentScroll();
@@ -950,8 +1018,10 @@
           if (!pendingNavigation && main && main.isConnected) {
             main.inert = false;
             main.removeAttribute("inert");
-            focusMain(main);
-            playPageEntryMotion(main);
+            if (!navigation.projectsSelected) {
+              if (!options.focusProjects || !focusFirstProjectLink()) focusMain(main);
+              playPageEntryMotion(main, !!(restoreScroll || url.hash));
+            }
           }
         });
       });
@@ -988,11 +1058,9 @@
           nextNavigation.url,
           nextNavigation.replaceHistory,
           nextNavigation.restoreScroll,
-          nextNavigation.destinationState,
-          nextNavigation.hasDestinationState,
-          nextNavigation.freshReplace
+          nextNavigation
         );
-      } else if (!didSwapMain && departingMain && departingMain.isConnected) {
+      } else if (!navigation.committed && departingMain && departingMain.isConnected) {
         departingMain.inert = false;
         departingMain.removeAttribute("inert");
       }
@@ -1038,6 +1106,10 @@
 
   document.addEventListener("click", function (event) {
     var a = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+    if (reduce && a === projectsLink && followsInSameTab(a, event)) {
+      rememberNativeProjectFocus(event.detail === 0);
+      return;
+    }
     var url = transitionableLink(a, event);
     if (!url) return;
 
@@ -1047,7 +1119,7 @@
       return;
     }
     flushScrollSave();
-    softNavigate(url, false);
+    softNavigate(url, false, null, { focusProjects: a === projectsLink && event.detail === 0 });
   });
 
   document.addEventListener("pointerenter", function (event) {
@@ -1069,14 +1141,13 @@
       new URL(window.location.href),
       true,
       scrollFromState(destinationState),
-      destinationState,
-      true,
-      false
+      { destinationState: destinationState, hasDestinationState: true }
     );
   });
 
   setupScrollSpy();
   if (!reduce && !initialScroll && projectTargetForHash(window.location.hash)) scrollToHash(window.location.hash);
   syncCurrentFromLocation(entryScroll);
+  if (consumeNativeProjectFocus() && window.location.hash === "#projects") focusNativeProjectIndex();
   if (!reduce) saveCurrentScroll();
 })();

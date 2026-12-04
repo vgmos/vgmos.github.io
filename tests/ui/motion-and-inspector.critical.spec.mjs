@@ -7,9 +7,7 @@ const BOARD_VIDEO = /lt83402-board-turntable\.mp4$/;
 const BOARD_ANGLE = /lt83402-board-poster\.webp$/;
 const BOARD_OVERHEAD = /lt83402-board-overhead\.webp$/;
 const BOARD_SOURCE = "View the LT83402 evaluation board at Analog Devices";
-const PLAY_ROTATION = "Play LT83402 board rotation";
-const PAUSE_ROTATION = "Pause LT83402 board rotation";
-const REPLAY_ROTATION = "Replay LT83402 board rotation";
+const PLAYBACK_LABEL = /(?:play|pause|replay) LT83402 board rotation/i;
 const BOARD_FRAME = "[data-board-turntable]";
 const BOARD_SELECTOR = `${BOARD_FRAME} video`;
 const BOARD_STILL = `${BOARD_FRAME} picture img`;
@@ -79,7 +77,7 @@ test.describe("without JavaScript", () => {
       await expect.poll(() => poster.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([960, 640]);
       await expect(video).toBeHidden();
       await expect(video).not.toHaveAttribute("src");
-      await expect(page.locator("[data-board-control]")).toBeHidden();
+      await expect(page.getByRole("button", { name: PLAYBACK_LABEL, includeHidden: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "PCB", exact: true })).toHaveCount(0);
       await expect(page.getByRole("group", { name: "Copper layer" })).toHaveCount(0);
       expect(mediaRequests).toEqual([]);
@@ -111,11 +109,10 @@ test.describe("without JavaScript", () => {
 test.describe("homepage board rotation", () => {
   test.use({ hasTouch: true });
 
-  test("plays once in view, pauses offscreen, and supports keyboard replay", async ({ page }) => {
+  test("plays once in view, pauses offscreen, and leaves only PCB when it settles", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 540 });
     await page.goto("/");
     const video = page.locator(BOARD_SELECTOR);
-    const pause = page.getByRole("button", { name: PAUSE_ROTATION, exact: true });
     const pcb = page.getByRole("button", { name: "PCB", exact: true });
     await expect(video).toHaveAttribute("src", BOARD_VIDEO);
     await expect(video).toHaveAttribute("playsinline", "");
@@ -124,12 +121,13 @@ test.describe("homepage board rotation", () => {
     await expect(video).toHaveJSProperty("loop", false);
     await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0.05);
     await expect(video).toHaveAttribute("data-board-frame", "");
-    await expect(pause).toBeVisible();
+    await expect(page.getByRole("button", { name: PLAYBACK_LABEL, includeHidden: true })).toHaveCount(0);
     await expect(pcb).toBeHidden();
     expect(await video.evaluate(el => [el.videoWidth, el.videoHeight])).toEqual([960, 640]);
     const duration = await video.evaluate(el => el.duration);
     expect(duration).toBeGreaterThanOrEqual(5);
     expect(duration).toBeLessThanOrEqual(7);
+    expect(duration / await video.evaluate(el => el.playbackRate)).toBeLessThanOrEqual(5);
     await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_ANGLE);
     await expect(page.locator("[data-figure-inspect]")).toHaveCount(0);
 
@@ -142,130 +140,99 @@ test.describe("homepage board rotation", () => {
 
     await video.evaluate(el => { el.currentTime = el.duration - 0.2; });
     await expect(video).toHaveJSProperty("ended", true);
-    const replay = page.getByRole("button", { name: REPLAY_ROTATION, exact: true });
-    await expect(replay).toBeVisible();
     await expect(pcb).toBeVisible();
     await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
     await expect(video).not.toHaveAttribute("data-board-frame");
-    await replay.focus();
-    await page.keyboard.press("Enter");
-    await expect(pause).toBeVisible();
-    await expect(pause).toBeFocused();
-    await expect(video).toHaveAttribute("data-board-frame", "");
-    expect(await video.evaluate(el => el.currentTime)).toBeLessThan(2);
-    await page.keyboard.press("Space");
-    await expect(page.getByRole("button", { name: PLAY_ROTATION, exact: true })).toBeFocused();
-    await expect(video).toHaveJSProperty("paused", true);
+    await expect(page.locator(BOARD_FRAME).getByRole("button")).toHaveText(["PCB"]);
   });
 
-  test("uses the overhead still for reduced motion and plays on demand", async ({ page }) => {
+  test("uses the overhead still immediately with reduced motion", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 650 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     const mediaRequests = [];
     page.on("request", request => {
-      const url = request.url();
-      if (BOARD_VIDEO.test(url) || BOARD_ANGLE.test(url)) mediaRequests.push(url);
+      if (BOARD_VIDEO.test(request.url()) || BOARD_ANGLE.test(request.url())) mediaRequests.push(request.url());
     });
     await page.goto("/");
     await settlePage(page);
     const video = page.locator(BOARD_SELECTOR);
-    const play = page.getByRole("button", { name: PLAY_ROTATION, exact: true });
-    const pause = page.getByRole("button", { name: PAUSE_ROTATION, exact: true });
     const poster = page.locator(BOARD_STILL);
     await expect.poll(() => poster.evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
-    expect(mediaRequests).toEqual([]);
-    await expect(video).toBeHidden();
-    await expect(video).not.toHaveAttribute("src");
-    await expect(video).toHaveJSProperty("currentTime", 0);
     const posterBox = await poster.boundingBox();
     expect(posterBox.width / posterBox.height).toBeCloseTo(1.5, 2);
-    const playBox = await play.boundingBox();
-    expect(playBox.width).toBeGreaterThanOrEqual(44);
-    expect(playBox.height).toBeGreaterThanOrEqual(44);
     expect((await pageOverflow(page)).scrollWidth).toBeLessThanOrEqual(321);
-
-    await play.tap();
-    await expect(pause).toBeVisible();
-    await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0.05);
-    await settlePage(page);
-    expect(await video.boundingBox()).toEqual(posterBox);
+    await expect(page.locator(BOARD_FRAME).getByRole("button")).toHaveText(["PCB"]);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await settlePage(page);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(video).toHaveJSProperty("paused", true);
-    await expect(video).not.toHaveAttribute("data-board-frame");
-    await expect.poll(() => poster.evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
-    await expect(play).toBeVisible();
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await settlePage(page);
-    await expect(play).toBeVisible();
-    await expect(video).toHaveJSProperty("paused", true);
-  });
-
-  test("releases media on soft navigation and honors a manual pause after Back", async ({ page }) => {
-    await page.goto("/");
-    const video = page.locator(BOARD_SELECTOR);
-    const pause = page.getByRole("button", { name: PAUSE_ROTATION, exact: true });
-    const play = page.getByRole("button", { name: PLAY_ROTATION, exact: true });
-    await expect(pause).toBeVisible();
-    const initialVideo = await video.elementHandle();
-    await page.getByRole("link", { name: "About", exact: true }).click();
-    await expect(page).toHaveURL(/\/about\/$/);
-    expect(await initialVideo.evaluate(el => [el.isConnected, el.paused, el.hasAttribute("src")])).toEqual([false, true, false]);
-
-    await page.goBack();
-    await expect(page).toHaveURL((url) => url.pathname === "/");
-    await pause.click();
-    await expect(play).toBeVisible();
-    await page.getByRole("link", { name: "About", exact: true }).click();
-    await expect(page).toHaveURL(/\/about\/$/);
-    await page.goBack();
-    await expect(page).toHaveURL((url) => url.pathname === "/");
-    await settlePage(page);
-    await expect(play).toBeVisible();
-    await expect(video).not.toHaveAttribute("src");
-    await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_ANGLE);
-  });
-
-  test("returns to a completed overhead still and loads video only on replay", async ({ page }) => {
-    let videoRequests = 0;
-    page.on("request", request => {
-      if (BOARD_VIDEO.test(request.url())) videoRequests += 1;
-    });
-    await page.goto("/");
-    const video = page.locator(BOARD_SELECTOR);
-    const replay = page.getByRole("button", { name: REPLAY_ROTATION, exact: true });
-    await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0.05);
-    await video.evaluate(el => { el.currentTime = el.duration - 0.2; });
-    await expect(replay).toBeVisible();
-    await expect(video).toHaveJSProperty("ended", true);
-
-    await page.getByRole("link", { name: "About", exact: true }).click();
-    await expect(page).toHaveURL(/\/about\/$/);
-    await expect(video).toHaveCount(0);
-    const requestsBeforeBack = videoRequests;
-    expect(requestsBeforeBack).toBeGreaterThan(0);
-    await page.goBack();
-    await expect(page).toHaveURL(url => url.pathname === "/");
-    await settlePage(page);
-    await expect(replay).toBeVisible();
-    await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
     await expect(video).toBeHidden();
     await expect(video).not.toHaveAttribute("src");
-    expect(videoRequests).toBe(requestsBeforeBack);
+    expect(mediaRequests).toEqual([]);
+  });
 
-    await replay.tap();
-    await expect(video).toHaveAttribute("src", BOARD_VIDEO);
-    await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0);
-    expect(await video.evaluate(el => el.currentTime)).toBeLessThan(2);
-    await expect(page.getByRole("button", { name: PAUSE_ROTATION, exact: true })).toBeVisible();
+  for (const finish of ["during", "after"]) {
+    test(`Back restores the overhead board after leaving ${finish} the animation`, async ({ page }) => {
+      let videoRequests = 0;
+      page.on("request", request => { if (BOARD_VIDEO.test(request.url())) videoRequests += 1; });
+      await page.goto("/");
+      const video = page.locator(BOARD_SELECTOR);
+      await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0.05);
+      if (finish === "after") {
+        await video.evaluate(el => { el.currentTime = el.duration - 0.2; });
+        await expect(video).toHaveJSProperty("ended", true);
+      }
+      const firstVideo = await video.elementHandle();
+      await page.getByRole("link", { name: "About", exact: true }).click();
+      await expect(page).toHaveURL(/\/about\/$/);
+      expect(await firstVideo.evaluate(el => [el.isConnected, el.paused, el.hasAttribute("src")])).toEqual([false, true, false]);
+      const requestsBeforeBack = videoRequests;
+      await page.goBack();
+      await expect(page).toHaveURL(url => url.pathname === "/");
+      await settlePage(page);
+      await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
+      await expect(page.locator(BOARD_FRAME).getByRole("button")).toHaveText(["PCB"]);
+      await expect(video).not.toHaveAttribute("src");
+      expect(videoRequests).toBe(requestsBeforeBack);
+    });
+  }
+
+  test("switching Reduce Motion on during the move settles immediately", async ({ page }) => {
+    await page.goto("/");
+    const video = page.locator(BOARD_SELECTOR);
+    await expect(video).toHaveAttribute("data-board-frame");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(video).not.toHaveAttribute("src");
+    await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
+    await expect(page.getByRole("button", { name: "PCB", exact: true })).toBeVisible();
+  });
+
+  test("autoplay permission and stalled loading cannot trap PCB access", async ({ page, context }) => {
+    await page.addInitScript(() => {
+      HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException("Autoplay blocked", "NotAllowedError"));
+    });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "PCB", exact: true })).toBeVisible();
+    await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
+
+    const stalled = await context.newPage();
+    let releaseRequest;
+    const held = new Promise(resolve => { releaseRequest = resolve; });
+    await stalled.route(BOARD_VIDEO, async route => { await held; await route.abort(); });
+    try {
+      await stalled.goto("/", { waitUntil: "domcontentloaded" });
+      const pcb = stalled.getByRole("button", { name: "PCB", exact: true });
+      await expect(pcb).toBeVisible();
+      await pcb.click();
+      await expect(stalled.getByRole("img", { name: /^Top copper layer/ })).toBeVisible();
+    } finally {
+      releaseRequest();
+    }
   });
 
   test("recovers the official board link if the video cannot load", async ({ page }) => {
     await page.route(BOARD_VIDEO, route => route.abort());
     await page.goto("/");
     await expect(page.getByRole("link", { name: BOARD_SOURCE, exact: true })).toBeVisible();
-    await expect(page.locator("[data-board-control]")).toBeHidden();
+    await expect(page.getByRole("button", { name: PLAYBACK_LABEL, includeHidden: true })).toHaveCount(0);
     await expect(page.locator(BOARD_SELECTOR)).toBeHidden();
     await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
   });
@@ -280,7 +247,7 @@ test.describe("homepage board rotation", () => {
     await expect(video).toHaveJSProperty("ended", true);
     await stillFailed;
     await expect(video).toHaveAttribute("data-board-frame", "");
-    await expect(page.getByRole("button", { name: REPLAY_ROTATION, exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "PCB", exact: true })).toBeVisible();
   });
 });
 
@@ -314,7 +281,7 @@ test.describe("released PCB copper layers", () => {
     await expect(radio("Top")).toBeFocused();
     await expect(group.getByRole("radio")).toHaveCount(4);
     await expect(pcb).toBeHidden();
-    await expect(page.locator("[data-board-control]")).toBeHidden();
+    await expect(page.getByRole("button", { name: PLAYBACK_LABEL, includeHidden: true })).toHaveCount(0);
     const layers = [["Top", "top"], ["Inner 2", "inner-2"], ["Inner 3", "inner-3"], ["Bottom", "bottom"]];
     const buttonBox = await board.boundingBox();
     expect(buttonBox.width).toBeGreaterThanOrEqual(44);
@@ -356,7 +323,7 @@ test.describe("released PCB copper layers", () => {
     await expect(group).toBeHidden();
     await expect(page.getByRole("img", { name: /^LT83402 evaluation board with a green PCB/ })).toBeVisible();
     await expect.poll(() => photo.evaluate(img => img.currentSrc)).toMatch(BOARD_OVERHEAD);
-    await expect(page.getByRole("button", { name: PLAY_ROTATION, exact: true })).toBeVisible();
+    await expect(page.locator(BOARD_FRAME).getByRole("button")).toHaveText(["PCB"]);
     await expect(page.locator(BOARD_SELECTOR)).not.toHaveAttribute("src");
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
     expect((await pageOverflow(page)).scrollWidth).toBe(320);
@@ -388,7 +355,7 @@ test.describe("released PCB copper layers", () => {
     await expect(video).not.toHaveAttribute("src");
     await board.tap();
     await expect(pcb).toBeFocused();
-    await expect(page.getByRole("button", { name: PLAY_ROTATION, exact: true })).toBeVisible();
+    await expect(page.locator(BOARD_FRAME).getByRole("button")).toHaveText(["PCB"]);
     await expect(video).not.toHaveAttribute("src");
   });
 
@@ -435,7 +402,39 @@ test.describe("released PCB copper layers", () => {
     }
   });
 
-  test("dissolves registered layers with an opaque backdrop and cancels on Board return", async ({ page }) => {
+  test("the assembled board stays opaque throughout the copper reveal", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const pcb = page.getByRole("button", { name: "PCB", exact: true });
+    const board = page.getByRole("button", { name: "Board", exact: true });
+    const overlay = page.locator("[data-board-copper]");
+    await pcb.click();
+    await expect(overlay).toHaveCSS("opacity", "1");
+    await board.click();
+    await expect(overlay).toHaveCSS("opacity", "0");
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    // Sample a real transition halfway through, independent of browser frame scheduling.
+    await overlay.evaluate(layer => {
+      layer.addEventListener("transitionrun", () => {
+        const fade = layer.getAnimations().find(animation => animation.transitionProperty === "opacity");
+        fade.pause();
+        fade.currentTime = fade.effect.getComputedTiming().duration / 2;
+      }, { once: true });
+    });
+    await pcb.click();
+    await expect.poll(() => overlay.evaluate(layer => layer.getAnimations()[0]?.playState)).toBe("paused");
+    const opacity = await overlay.evaluate(layer => Number(getComputedStyle(layer).opacity));
+    expect(opacity).toBeGreaterThan(0);
+    expect(opacity).toBeLessThan(1);
+    await expect(page.locator(`${BOARD_FRAME} picture`)).toHaveCSS("opacity", "1");
+    const paper = await page.locator("body").evaluate(body => getComputedStyle(body).backgroundColor);
+    await expect(overlay).toHaveCSS("background-color", paper);
+    await board.click();
+    await expect(overlay).toHaveCSS("opacity", "0");
+  });
+
+  test("a new layer starts as soon as it decodes, even during an earlier dissolve", async ({ page }) => {
     await page.addInitScript(() => {
       const animate = Element.prototype.animate;
       window.copperFades = [];
@@ -469,16 +468,20 @@ test.describe("released PCB copper layers", () => {
     await expect(page.getByRole("img", { name: /copper layer of the LT83402/ })).toHaveCount(1);
 
     await page.getByRole("radio", { name: "Inner 3", exact: true }).tap();
+    await expect(page.getByRole("img", { name: /^Inner 3 copper layer/ })).toBeVisible();
     await page.getByRole("radio", { name: "Bottom", exact: true }).tap();
-    await expect(copper).toHaveAttribute("aria-busy", "true");
-    await expect(art).toHaveCount(2);
-    await page.evaluate(() => window.copperFades[0].finish());
     await expect(page.getByRole("img", { name: /^Bottom copper layer/ })).toBeVisible();
-    await expect(art).toHaveCount(2);
+    await expect(copper).not.toHaveAttribute("aria-busy");
+    await expect(art).toHaveCount(4);
+    await expect(page.getByRole("img", { name: /copper layer of the LT83402/ })).toHaveCount(1);
+    // Finishing an earlier animation must leave the most recent selection in front.
+    await page.evaluate(() => window.copperFades[0].finish());
+    await expect(art).toHaveCount(3);
+    await expect(art.last()).toHaveAttribute("src", /lt83402-copper-bottom\.webp$/);
 
     await page.getByRole("button", { name: "Board", exact: true }).tap();
     await expect(page.getByRole("button", { name: "PCB", exact: true })).toBeFocused();
-    await page.evaluate(() => window.copperFades.at(-1).finish());
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(art).toHaveCount(1);
     await expect(copper).toHaveAttribute("aria-hidden", "true");
     await expect(page.getByRole("img", { name: /^LT83402 evaluation board with a green PCB/ })).toBeVisible();
