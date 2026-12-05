@@ -4,33 +4,78 @@ layout: default
 
 <article class="project-page">
   <header class="project-header">
-    <p class="eyebrow">{{ page.institution }} · {{ page.period }}{% if page.publication %} · {{ page.publication }}{% endif %}</p>
-    <h1>{{ page.display_title | default: page.title }}</h1>
-    {% if page.summary %}
-      <p class="project-dek">{{ page.summary }}</p>
+    <div class="project-intro">
+      <p class="eyebrow">{{ page.institution }} · {{ page.period }}{% if page.board_figure and page.role %} · {{ page.role }}{% endif %}</p>
+      <h1>{{ page.display_title | default: page.title }}</h1>
+      {% if page.summary %}<p class="project-dek">{{ page.summary }}</p>{% endif %}
+      {% if page.specifications %}
+        <dl class="project-specs">
+          {% for spec in page.specifications %}
+            <div><dt>{{ spec.label }}</dt><dd>{{ spec.value }}</dd></div>
+          {% endfor %}
+        </dl>
+      {% endif %}
+    </div>
+    {% if page.board_figure %}
+      <figure class="project-board">
+        <img src="{{ page.board_figure.src | relative_url }}" width="960" height="640" alt="{{ page.board_figure.alt | escape }}">
+        <figcaption><a href="{{ page.board_figure.url }}">{{ page.board_figure.caption }}</a></figcaption>
+      </figure>
+    {% elsif page.role or page.papers or page.publication %}
+      <dl class="project-credits">
+        {% if page.role %}<div><dt>Contribution</dt><dd>{{ page.role }}</dd></div>{% endif %}
+        {% if page.papers %}
+          <div>
+            <dt>{% if page.papers.size == 1 %}Publication{% else %}Publications{% endif %}</dt>
+            {% for paper in page.papers %}<dd>{% include paper-link.html paper=paper %}</dd>{% endfor %}
+          </div>
+        {% elsif page.publication %}
+          <div><dt>Publication</dt><dd>{{ page.publication }}</dd></div>
+        {% endif %}
+      </dl>
     {% endif %}
   </header>
 
-  {% assign project_updated = page.last_updated | default: page.updated %}
-  {% if project_updated %}
-    <dl class="project-facts">
-      <div><dt>Last updated</dt><dd>{{ project_updated | date: "%B %-d, %Y" }}</dd></div>
-    </dl>
-  {% endif %}
+  {% comment %}Use Kramdown's rendered heading IDs, including its handling of inline mathematical notation.{% endcomment %}
+  {% assign sections = content | split: '<h2 id="' %}
+  <div class="project-reading-layout">
+    {% if sections.size > 1 %}
+      <nav class="project-contents" aria-label="Article contents">
+        <details>
+          <summary>Contents</summary>
+          <ul>
+            {% for section in sections offset:1 %}
+              {% assign section_id = section | split: '"' | first %}
+              {% assign heading = section | split: '</h2>' | first | remove_first: section_id | remove_first: '">' %}
+              <li><a href="#{{ section_id }}">{{ heading }}</a></li>
+            {% endfor %}
+          </ul>
+        </details>
+      </nav>
+    {% endif %}
+    <div class="project-reading-column">
+      {% assign project_updated = page.last_updated | default: page.updated %}
+      {% if project_updated %}
+        <dl class="project-facts">
+          <div><dt>Last updated</dt><dd>{{ project_updated | date: "%B %-d, %Y" }}</dd></div>
+        </dl>
+      {% endif %}
 
-  {% if page.links %}
-    <section class="project-links" aria-label="Project links">
-      <h2>Links</h2>
-      <ul>
-        {% for link in page.links %}
-          <li><a href="{{ link.url }}">{{ link.label }}</a></li>
-        {% endfor %}
-      </ul>
-    </section>
-  {% endif %}
+      {% if page.links %}
+        <section class="project-links" aria-label="Project links">
+          <h2>Links</h2>
+          <ul>
+            {% for link in page.links %}
+              <li><a href="{{ link.url }}">{{ link.label }}</a></li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
 
-  <div class="post-content project-body">
-    {{ content }}
+      <div class="post-content project-body">
+        {{ content }}
+      </div>
+    </div>
   </div>
 </article>
 

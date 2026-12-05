@@ -12,6 +12,7 @@
   var navInFlight = false;
   var pendingNavigation = null;
   var activeNavigation = null;
+  var mountedURL = new URL(window.location.href);
   var pageEntryMotion = null;
   var historyEntrySequence = 0;
   var prefetched = {};
@@ -846,6 +847,7 @@
     replacementMain.setAttribute("inert", "");
     replacementMain.inert = true;
     currentMain.replaceWith(replacementMain);
+    mountedURL = url;
     if (replaceHistory) {
       var stateSource = freshReplace
         ? null
@@ -1106,6 +1108,10 @@
 
   document.addEventListener("click", function (event) {
     var a = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+    if (a && a.closest(".project-contents") && followsInSameTab(a, event)) {
+      flushScrollSave();
+      return; // Native fragment navigation also sets the keyboard reading position.
+    }
     if (reduce && a === projectsLink && followsInSameTab(a, event)) {
       rememberNativeProjectFocus(event.detail === 0);
       return;
@@ -1137,10 +1143,18 @@
 
   window.addEventListener("popstate", function (event) {
     var destinationState = copyState(event.state);
+    var destination = new URL(window.location.href);
+    var scroll = scrollFromState(destinationState);
+    // Article section history shares one document, including the entry with no fragment.
+    if (!navInFlight && destination.pathname === mountedURL.pathname &&
+        destination.search === mountedURL.search && document.querySelector(".project-contents")) {
+      if (!reduce && scroll) scrollToPosition(scroll);
+      return;
+    }
     softNavigate(
-      new URL(window.location.href),
+      destination,
       true,
-      scrollFromState(destinationState),
+      scroll,
       { destinationState: destinationState, hasDestinationState: true }
     );
   });

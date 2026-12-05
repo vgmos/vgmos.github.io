@@ -423,6 +423,78 @@
     };
   }
 
+  function enhanceProjectContents(main, mount) {
+    var nav = main.querySelector(".project-contents");
+    if (!nav) return;
+    var details = nav.querySelector("details");
+    var links = Array.from(nav.querySelectorAll("a[href^='#']"));
+    var headings = links.map(function (link) {
+      var heading = document.getElementById(link.getAttribute("href").slice(1));
+      if (heading) heading.tabIndex = -1; // Allow native section jumps to move keyboard focus here.
+      return heading;
+    });
+    var wide = window.matchMedia("(min-width: 961px)");
+    var signal = mount.controller.signal;
+    var current = null;
+    var requested = null;
+    var frame = 0;
+
+    function syncDisclosure() {
+      details.open = wide.matches;
+    }
+
+    function markSection() {
+      frame = 0;
+      if (!details.open) return;
+      var inset = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+      var active = null;
+      var atBottom = window.scrollY > 0 && window.scrollY + window.innerHeight >= root.scrollHeight - 2;
+      // The last few headings can share a scroll position on short articles.
+      if (atBottom && requested) {
+        var target = document.getElementById(requested.getAttribute("href").slice(1));
+        var top = target.getBoundingClientRect().top;
+        if (top >= inset - 2 && top < window.innerHeight) active = requested;
+      } else if (current && current === requested) {
+        requested = null;
+      }
+      for (var i = headings.length - 1; !active && i >= 0; i -= 1) {
+        var heading = headings[i];
+        if (heading && (atBottom || heading.getBoundingClientRect().top <= inset + 2)) {
+          active = links[i];
+          break;
+        }
+      }
+      if (active === current) return;
+      if (current) current.removeAttribute("aria-current");
+      if (active) active.setAttribute("aria-current", "location");
+      current = active;
+    }
+
+    function scheduleUpdate() {
+      if (details.open && !frame) frame = requestAnimationFrame(markSection);
+    }
+
+    function readFragment() {
+      requested = links.find(function (link) { return link.hash === window.location.hash; });
+      scheduleUpdate();
+    }
+
+    syncDisclosure();
+    readFragment();
+    nav.addEventListener("click", function (event) {
+      var link = event.target.closest("a[href^='#']");
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      requested = link;
+      scheduleUpdate();
+    }, { signal: signal });
+    window.addEventListener("hashchange", readFragment, { signal: signal });
+    wide.addEventListener("change", syncDisclosure, { signal: signal });
+    details.addEventListener("toggle", scheduleUpdate, { signal: signal });
+    window.addEventListener("scroll", scheduleUpdate, { passive: true, signal: signal });
+    window.addEventListener("resize", scheduleUpdate, { signal: signal });
+    signal.addEventListener("abort", function () { cancelAnimationFrame(frame); }, { once: true });
+  }
+
   function unmountMain() {
     if (!activeMount) return;
     if (activeMount.inspector) {
@@ -442,11 +514,13 @@
       inspector: null
     };
     activeMount = mount;
+    enhanceProjectContents(main, mount);
     enhanceBoardTurntable(main, mount);
     enhanceFigures(main, mount);
     // WebKit does not consistently scroll a focused overflow region with arrow keys.
     main.addEventListener("keydown", function (event) {
-      if (!event.target.matches(".project-table") || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (!event.target.matches(".project-table, .project-equation") || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.target.scrollWidth <= event.target.clientWidth + 1) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       event.target.scrollLeft += event.key === "ArrowRight" ? 48 : -48;

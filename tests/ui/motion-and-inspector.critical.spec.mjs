@@ -755,42 +755,52 @@ test.describe("project figure inspector", () => {
     await expect(page.locator(".figure-inspector__flight")).toHaveCount(0);
   });
 
-  test("fits the mobile viewport with a usable close target", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(SAR_PROJECT, { waitUntil: "domcontentloaded" });
-    await settlePage(page);
+  test.describe("touch figure inspection", () => {
+    test.use({ hasTouch: true });
 
-    const triggers = page.locator("[data-figure-inspect]");
-    await expect(triggers).toHaveCount(2);
-    await triggers.first().click();
+    test("fits a small phone and keeps the source credit reachable", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto("/projects/georgia-tech-led-driver-dimming/", { waitUntil: "domcontentloaded" });
+      await settlePage(page);
 
-    const dialog = page.locator("[data-figure-inspector]");
-    const close = page.locator("[data-figure-inspector-close]");
-    await expect(dialog).toHaveAttribute("data-figure-inspector-state", "open");
-    const geometry = await dialog.evaluate((element) => {
-      const dialogRect = element.getBoundingClientRect();
-      const closeRect = element.querySelector("[data-figure-inspector-close]").getBoundingClientRect();
-      const imageRect = element.querySelector("[data-figure-inspector-image]").getBoundingClientRect();
-      return {
-        dialog: dialogRect.toJSON(),
-        close: closeRect.toJSON(),
-        image: imageRect.toJSON(),
-        viewport: { width: window.innerWidth, height: window.innerHeight }
-      };
+      const trigger = page.getByRole("button", { name: /Inspect figure: Fig\. 13\. Power-loss breakdown/ });
+      const figure = page.locator("figure.source-figure").filter({ has: trigger });
+      const source = figure.getByRole("link", { name: "IECON 2021", exact: true });
+      const sourceUrl = await source.getAttribute("href");
+      expect(sourceUrl).toMatch(/iecon21dim\.pdf#page=3$/);
+      await trigger.locator(".figure-inspect__hint").tap();
+
+      const dialog = page.getByRole("dialog", { name: "Figure inspector" });
+      const close = dialog.getByRole("button", { name: "Close figure inspector" });
+      await expect(dialog).toHaveAttribute("data-figure-inspector-state", "open");
+      await dialog.locator("[data-figure-inspector-image]").evaluate(image => image.decode());
+      const geometry = await dialog.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        const closeRect = element.querySelector("[data-figure-inspector-close]").getBoundingClientRect();
+        const imageRect = element.querySelector("[data-figure-inspector-image]").getBoundingClientRect();
+        return {
+          fits: bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 0 && bounds.bottom <= innerHeight,
+          closeWidth: closeRect.width,
+          closeHeight: closeRect.height,
+          imageWidth: imageRect.width
+        };
+      });
+      expect(geometry.fits).toBe(true);
+      expect(geometry.closeWidth).toBeGreaterThanOrEqual(44);
+      expect(geometry.closeHeight).toBeGreaterThanOrEqual(44);
+      expect(geometry.imageWidth).toBeGreaterThan(0);
+      const overflow = await pageOverflow(page);
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1);
+
+      const credit = dialog.getByRole("link", { name: "IECON 2021", exact: true });
+      await expect(credit).toHaveAttribute("href", sourceUrl);
+      await page.keyboard.press("Shift+Tab");
+      await expect(credit).toBeFocused();
+      await expect(credit).toBeInViewport();
+      await close.tap();
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
     });
-
-    expect(geometry.dialog.left).toBeGreaterThanOrEqual(0);
-    expect(geometry.dialog.right).toBeLessThanOrEqual(geometry.viewport.width);
-    expect(geometry.dialog.top).toBeGreaterThanOrEqual(0);
-    expect(geometry.dialog.bottom).toBeLessThanOrEqual(geometry.viewport.height);
-    expect(geometry.close.width).toBeGreaterThanOrEqual(44);
-    expect(geometry.close.height).toBeGreaterThanOrEqual(44);
-    expect(geometry.image.width).toBeGreaterThan(0);
-
-    const overflow = await pageOverflow(page);
-    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1);
-    await close.click();
-    await expect(dialog).not.toBeVisible();
   });
 
   test("soft navigation mounts the LT83402 inspector only on the article", async ({ page }) => {

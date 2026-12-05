@@ -1,0 +1,3 @@
+<a href="https://doi.org/{{ include.paper.doi }}"{% if include.paper.full_venue %} title="{{ include.paper.full_venue | escape }}"{% endif %}>
+  {{ include.paper.venue | escape }}, <time datetime="{{ include.paper.month }}">{{ include.paper.month | append: "-01" | date: "%b %Y" }}</time>
+</a>

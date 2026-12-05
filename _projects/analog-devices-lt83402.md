@@ -1,5 +1,6 @@
 ---
 title: "LT83402: 42V Low-Noise Buck Regulator"
+display_title: 'LT83402: 42V <span class="title-compound">Low-Noise</span> Buck Regulator'
 institution: Analog Devices
 period: "2025"
 role: Chip lead
@@ -10,6 +11,18 @@ date: 2026-09-04
 summary: A 42V, 2.5A low-noise buck regulator that I led from concept to release. Its unity-gain SET reference holds output noise to about 3µV RMS.
 description: LT83402 chip leadership, how its unity-gain SET-current reference filters output noise, and Analog Devices' published noise and switch-node characterization.
 image: /assets/projects/lt83402/lt83402-package.png
+board_figure:
+  src: /assets/projects/lt83402/lt83402-board-poster.webp
+  alt: Angled view of the LT83402 evaluation board showing its inductor, terminals, and component placements.
+  caption: EVAL-LT83402-AZ evaluation board
+  url: https://www.analog.com/en/resources/evaluation-hardware-and-software/evaluation-boards-kits/eval-lt83401-az-eval-lt83402-az.html
+specifications:
+  - label: Input voltage
+    value: 2.8–42V
+  - label: SET current
+    value: 100µA
+  - label: Package
+    value: 3mm × 2mm
 ---
 
 Switching regulators usually sit upstream of a low-dropout linear regulator (LDO) whenever a rail powers sensitive RF, precision analog, or sensor loads. This is because a conventional buck amplifies its internal reference noise and injects switching artifacts onto the rail. The [LT83402](https://www.analog.com/en/products/lt83402.html) is a 2.8–42V, 2.5A synchronous buck regulator in a 3mm × 2mm Silent Switcher 3 package designed to deliver microvolt-level baseband noise without a following LDO.

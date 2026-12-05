@@ -1,5 +1,6 @@
 ---
 title: High-Order Noise-Shaping SAR ADC
+display_title: '<span class="title-compound">High-Order</span> <span class="title-compound">Noise-Shaping</span> SAR ADC'
 institution: Georgia Tech
 period: Fall 2019
 publication: ISSCC/JSSC 2021

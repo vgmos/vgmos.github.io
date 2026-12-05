@@ -65,9 +65,7 @@ layout: default
           {% if project.papers %}
             <div class="project-publications">
               {% for paper in project.papers %}
-                <a href="https://doi.org/{{ paper.doi }}"{% if paper.full_venue %} title="{{ paper.full_venue | escape }}"{% endif %}>
-                  {{ paper.venue | escape }}, <time datetime="{{ paper.month }}">{{ paper.month | append: "-01" | date: "%b %Y" }}</time>
-                </a>
+                {% include paper-link.html paper=paper %}
               {% endfor %}
             </div>
           {% endif %}

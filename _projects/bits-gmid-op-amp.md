@@ -25,7 +25,7 @@ In 2017, for EEE F366 with Dr. Pravin Mane at BITS Pilani, I studied the <span c
 
 A transistor's small-signal transconductance measures how strongly drain current responds to a gate-source perturbation at fixed drain-source and body-source voltages.
 
-<div class="project-equation">
+<div class="project-equation" role="region" aria-label="Transconductance equation" tabindex="0">
   <math display="block">
     <msub><mi mathvariant="normal">g</mi><mi mathvariant="normal">m</mi></msub><mo>=</mo>
     <msub>

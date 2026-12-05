@@ -86,7 +86,140 @@ test("the homepage index keeps institution context and places publication links 
   }
 
   await page.goto("/projects/technion-y-flash/");
-  await expect(page.locator(".project-header .eyebrow")).toHaveText("Technion · 2018–2020 · Nature Electronics 2019, DATE 2020");
+  const projectHeader = page.locator(".project-header");
+  await expect(projectHeader.locator(".eyebrow")).toHaveText("Technion · 2018–2020");
+  for (const [publication, datetime, doi] of [
+    ["Nature Electronics, Dec 2019", "2019-12", "10.1038/s41928-019-0331-1"],
+    ["DATE, Mar 2020", "2020-03", "10.23919/DATE48585.2020.9116354"],
+  ]) {
+    const link = projectHeader.getByRole("link", { name: publication, exact: true });
+    await expect(link).toHaveAttribute("href", `https://doi.org/${doi}`);
+    await expect(link.locator("time")).toHaveAttribute("datetime", datetime);
+  }
+});
+
+for (const [width, desktop] of [[1440, true], [390, false]]) {
+  test(`article contents follow real section links at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: desktop ? "no-preference" : "reduce" });
+    await page.goto("/projects/georgia-tech-noise-shaping-sar-adc/");
+    const initialMain = await page.getByRole("main").elementHandle();
+    const navigation = page.getByRole("navigation", { name: "Article contents" });
+    const contents = navigation.locator("details");
+    if (!desktop) {
+      await expect(contents).not.toHaveAttribute("open", "");
+      const summary = contents.locator("summary");
+      await expect(summary).toHaveText("Contents");
+      expect(await summary.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+      await summary.press("Enter");
+    }
+    await expect(contents).toHaveAttribute("open", "");
+
+    const current = navigation.locator("[aria-current='location']");
+    const model = page.getByRole("heading", { level: 2, name: "What I modeled" });
+    await navigation.getByRole("link", { name: "What I modeled" }).press("Enter");
+    await expect(page).toHaveURL(/#what-i-modeled$/);
+    await expect(model).toBeInViewport();
+    await expect(model).toBeFocused();
+    await expect.poll(() => model.evaluate(heading => {
+      return heading.getBoundingClientRect().top - document.querySelector(".site-header").getBoundingClientRect().bottom;
+    })).toBeGreaterThanOrEqual(0);
+    await expect(current).toHaveText("What I modeled");
+    expect(await initialMain.evaluate(element => element.isConnected)).toBe(true);
+
+    if (desktop) {
+      const stickyTop = await navigation.evaluate(element => element.getBoundingClientRect().top);
+      const sensitivity = page.getByRole("heading", { level: 2, name: "Why sensitivity beats peak SQNR" });
+      await sensitivity.evaluate(heading => {
+        const headerEnd = document.querySelector(".site-header").getBoundingClientRect().bottom;
+        window.scrollBy({ top: heading.getBoundingClientRect().top - headerEnd + 1, behavior: "instant" });
+      });
+      await expect(current).toHaveText("Why sensitivity beats peak SQNR");
+      await expect(page).toHaveURL(/#what-i-modeled$/);
+      const scrolledTop = await navigation.evaluate(element => element.getBoundingClientRect().top);
+      expect(scrolledTop).toBeCloseTo(stickyTop, 0);
+    }
+  });
+}
+
+test.describe("project articles without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("collapsed contents lead to real sections and articles reflow at 320px with 200% text", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 760 });
+    for (const [name, route] of pages.filter(([, url]) => url.startsWith("/projects/"))) {
+      await page.goto(route);
+      await page.evaluate(() => document.fonts.ready);
+      const article = page.locator("article.project-page");
+      const heading = article.getByRole("heading", { level: 1 });
+      const prose = article.locator(".project-body");
+      await expect(heading).toHaveCount(1);
+      await expect(heading).toBeVisible();
+      const levels = await article.getByRole("heading").evaluateAll(elements => elements.map(element => Number(element.tagName.slice(1))));
+      expect(levels[0], route).toBe(1);
+      expect(levels.every((level, index) => index === 0 || level <= levels[index - 1] + 1), route).toBe(true);
+      const fontSize = element => element.evaluate(node => parseFloat(getComputedStyle(node).fontSize));
+      const [originalTitleSize, originalProseSize] = await Promise.all([fontSize(heading), fontSize(prose)]);
+
+      const sections = await prose.locator("h2").evaluateAll(headings => headings.map(element => [element.id, element.textContent.trim()]));
+      expect(sections.length, route).toBeGreaterThan(1);
+      expect(sections.every(([id]) => id.length > 0), route).toBe(true);
+      const contents = article.getByRole("navigation", { name: "Article contents" }).locator("details");
+      const summary = contents.locator("summary");
+      await expect(summary).toHaveText("Contents");
+      await expect(contents).not.toHaveAttribute("open", "");
+      await summary.press("Enter");
+      await expect(contents).toHaveAttribute("open", "");
+      const entries = contents.getByRole("link");
+      expect(await entries.evaluateAll(links => links.map(link => [decodeURIComponent(link.hash.slice(1)), link.textContent.trim()])), route).toEqual(sections);
+
+      await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+      expect(await fontSize(heading), route).toBeCloseTo(originalTitleSize * 2, 0);
+      expect(await fontSize(prose), route).toBeCloseTo(originalProseSize * 2, 0);
+      const pageSize = await pageOverflow(page);
+      expect(pageSize.scrollWidth, `${route}: ${JSON.stringify(pageSize.offenders)}`).toBeLessThanOrEqual(pageSize.clientWidth + 1);
+      const overflowingText = await article.locator("h1, .project-contents a, .project-body :is(p, h2, li, figcaption, dd)").evaluateAll(elements =>
+        elements.filter(element => element.clientWidth && element.scrollWidth > element.clientWidth + 1)
+          .map(element => element.textContent.trim().slice(0, 80)));
+      expect(overflowingText, route).toEqual([]);
+
+      if (name === "op-amp") {
+        const equation = article.locator(".project-equation");
+        await expect(equation.locator('math[display="block"] mfrac')).toHaveCount(1);
+        await expect(equation).toHaveRole("region");
+        await expect(equation).toHaveAccessibleName(/transconductance/i);
+        await expect(equation).toHaveAttribute("tabindex", "0");
+        expect(await equation.evaluate(element => element.scrollWidth - element.clientWidth), route).toBeGreaterThan(1);
+      }
+      if (name === "led") {
+        const figure = article.locator("figure.source-figure").first();
+        await expect(figure.getByRole("img")).toHaveAccessibleName(/\S/);
+        await expect(figure.getByRole("link", { name: "IECON 2021" })).toHaveAttribute("href", /iecon21dim\.pdf#page=1$/);
+        await expect(page.getByRole("button", { name: /^Inspect figure/ })).toHaveCount(0);
+      }
+      if (name === "project") {
+        await entries.filter({ hasText: "What I modeled" }).press("Enter");
+        await expect(page).toHaveURL(/#what-i-modeled$/);
+        await expect(article.getByRole("heading", { level: 2, name: "What I modeled" })).toBeInViewport();
+      }
+    }
+  });
+});
+
+test("keyboard scrolling exposes the full transconductance equation at 200% text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/projects/bits-gmid-op-amp/");
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  await page.evaluate(() => document.fonts.ready);
+  const equation = page.getByRole("region", { name: /transconductance/i });
+  const extent = await equation.evaluate(element => element.scrollWidth - element.clientWidth);
+  expect(extent).toBeGreaterThan(1);
+  await equation.focus();
+  await expect(equation).toBeFocused();
+  for (const [key, position] of [["ArrowRight", extent], ["ArrowLeft", 0]]) {
+    for (let step = 0; step < 4; step += 1) await page.keyboard.press(key);
+    await expect.poll(() => equation.evaluate(element => element.scrollLeft)).toBeCloseTo(position, 0);
+  }
 });
 
 for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", [1000, 390, 640]]]) {
@@ -328,23 +461,23 @@ test("the homepage and calculator keep their light appearance with a saved dark 
 test("classic scrollbars do not reserve inline space in article tables", async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const route of ["/projects/georgia-tech-noise-shaping-sar-adc/", "/projects/bits-ceeri-image-processing/"]) {
+    for (const route of ["/projects/georgia-tech-noise-shaping-sar-adc/", LT83402_PROJECT_ROUTE]) {
       await page.goto(route);
       await settleVisualPage(page);
       // A non-overlay scrollbar reproduces the CI runner's reserved gutter.
       await page.addStyleTag({ content: ".project-table::-webkit-scrollbar { width: 15px; height: 15px; }" });
-      for (const table of await page.locator(".project-table").all()) {
-        const size = await table.evaluate(el => ({
-          width: el.getBoundingClientRect().width,
-          available: el.clientWidth,
-          content: el.scrollWidth,
-        }));
-        expect(size.available).toBeCloseTo(size.width, 0);
-        if (size.content > size.available + 1) {
-          await table.focus();
-          await table.press("ArrowRight");
-          await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
-        }
+      const table = page.locator(".project-table[role='region']");
+      await expect(table).toHaveCount(1);
+      const size = await table.evaluate(el => ({
+        width: el.getBoundingClientRect().width,
+        available: el.clientWidth,
+        content: el.scrollWidth,
+      }));
+      expect(size.available).toBeCloseTo(size.width, 0);
+      if (size.content > size.available + 1) {
+        await table.focus();
+        await table.press("ArrowRight");
+        await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
       }
       expect((await pageOverflow(page)).scrollWidth).toBeLessThanOrEqual(width + 1);
     }
