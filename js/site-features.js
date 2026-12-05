@@ -518,9 +518,19 @@
       return history.state && choice.dataset.noiseTrace === history.state.lt83402NoiseTrace;
     });
 
+    function setSelection(choice) {
+      selected = choice;
+      choices.forEach(function (option) {
+        option.setAttribute("aria-pressed", String(option === selected));
+      });
+      reset.disabled = !choice;
+      status.textContent = choice ? choice.dataset.noiseTrace + " load trace emphasized." : allTraces;
+    }
+
     function leaveOriginalVisible() {
       var inspector = figure.querySelector("[data-figure-inspect]");
       if (inspector && choices.includes(document.activeElement)) inspector.focus({ preventScroll: true });
+      setSelection(null);
       choices.forEach(function (choice) { choice.disabled = true; });
       reset.hidden = true;
       status.textContent = "Trace selection unavailable. Showing all three load traces.";
@@ -542,12 +552,7 @@
         paintNoiseTrace(frame, trace);
       }
       if (frame) frame.canvas.hidden = !choice;
-      selected = choice;
-      choices.forEach(function (option) {
-        option.setAttribute("aria-pressed", String(option === selected));
-      });
-      reset.disabled = !choice;
-      status.textContent = trace ? trace + " load trace emphasized." : allTraces;
+      setSelection(choice);
 
       if (remember && window.location.pathname === path) {
         try {
@@ -573,13 +578,16 @@
       restoreWhenVisible();
     }
 
+    // Back restores the reader's selection even when the chart is below the fold.
+    // The original image remains in place until its highlight is needed.
+    if (saved) setSelection(saved);
     if (saved && typeof window.IntersectionObserver === "function") {
       observer = new window.IntersectionObserver(function (entries) {
         if (!observer || !entries.some(function (entry) { return entry.isIntersecting; })) return;
         observer.disconnect();
         observer = null;
         restoreWhenVisible();
-      });
+      }, { rootMargin: "160px 0px" });
       observer.observe(figure);
     }
     if (image.complete) enableChoices();

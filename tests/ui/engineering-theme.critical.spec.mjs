@@ -352,6 +352,19 @@ test("buck converter controls reflow and stay usable at 320px with 200% text", a
   };
   await expectDocumentToFit();
 
+  const dutyShortcuts = page.locator("#bc-duty-ticks").getByRole("button");
+  await expect(dutyShortcuts).toHaveText(["25%", "50%", "75%"]);
+  const dutyLabels = await dutyShortcuts.evaluateAll(buttons => buttons.map(button => {
+    const bounds = button.getBoundingClientRect();
+    return { left: bounds.left, right: bounds.right, fontSize: getComputedStyle(button).fontSize };
+  }));
+  expect(dutyLabels.map(label => label.fontSize)).toEqual(["26px", "26px", "26px"]);
+  expect(dutyLabels[1].left).toBeGreaterThanOrEqual(dutyLabels[0].right);
+  expect(dutyLabels[2].left).toBeGreaterThanOrEqual(dutyLabels[1].right);
+  await page.getByRole("button", { name: "Set duty cycle to 50%", exact: true }).click();
+  await expect(page.getByRole("slider", { name: "Duty cycle D" })).toHaveAttribute("aria-valuetext", /50\.0%/);
+  await expect(page.locator("#num-vout")).toHaveValue("6");
+
   const input = page.locator("#num-vin");
   const range = page.getByRole("slider", { name: "Input voltage slider" });
   const highestTick = page.locator('.bc-ticks[data-for="vin"]').getByRole("button", { name: "Set to 100V" });

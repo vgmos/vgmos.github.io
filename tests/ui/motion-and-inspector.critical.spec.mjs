@@ -738,11 +738,16 @@ test.describe("LT83402 noise traces", () => {
       }
       expect((await pageOverflow(page)).scrollWidth).toBeLessThanOrEqual(321);
 
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(figure).not.toBeInViewport();
       await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "About" }).tap();
       await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
       await expect(figure).toHaveCount(0);
       await page.goBack();
       await expect(selected).toHaveAttribute("aria-pressed", "true");
+      await expect(figure.getByRole("status")).toHaveText("2.5A load trace emphasized.");
+      await expect(figure.locator("canvas")).toHaveCount(0);
+      await figure.locator("img").scrollIntoViewIfNeeded();
       await expect(figure.locator("canvas")).toBeVisible();
       await page.goForward();
       await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
