@@ -856,6 +856,7 @@
   order: 2;
   min-width: 0;
   margin-bottom: 0;
+  container: buck-controls / inline-size;
 }
 .bc-workbench-scope {
   display: contents;
@@ -1761,6 +1762,46 @@
   .bc-segmented button,
   .bc-dcm-toggle {
     min-height: 44px;
+  }
+}
+
+/* Enlarged labels and units need more room than the usual side-by-side rows. */
+@container buck-controls (width < 17rem) {
+  .bc-workbench-main :is(.bc-switchers, .bc-mode, .bc-controls, .bc-design-result, .bc-results) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bc-workbench-main .bc-dcm-toggle {
+    justify-self: start;
+  }
+  .bc-workbench-main :is(.bc-field-head, .bc-field-subparam) {
+    flex-direction: column;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bc-workbench-main :is(.bc-field-head, .bc-field-subparam) .bc-entry {
+    margin-inline-start: 0;
+  }
+  .bc-workbench-main .bc-field-head > label,
+  .bc-workbench-main .bc-switchers .bc-segmented button {
+    white-space: normal;
+  }
+  .bc-workbench-main .bc-inline-param {
+    max-inline-size: 100%;
+    flex-wrap: wrap;
+  }
+  .bc-ticks[data-for="fsw"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    height: auto;
+  }
+  .bc-ticks[data-for="fsw"] .bc-tick {
+    position: static;
+    transform: none;
+    visibility: visible;
+  }
+  .bc-ticks[data-for="fsw"] .bc-tick::before {
+    content: none;
   }
 }
 

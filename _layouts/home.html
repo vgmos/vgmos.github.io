@@ -8,16 +8,18 @@ layout: default
     <p class="hero-lede">I design low-noise DC-DC buck converters at Analog Devices. Each page starts from the currents in a circuit and works toward the tradeoffs that limit it.</p>
   </div>
   <figure class="home-hero__figure" data-board-turntable>
-    <picture>
-      <source data-board-angle media="(scripting: enabled) and (prefers-reduced-motion: no-preference)"
-        srcset="{{ '/assets/projects/lt83402/lt83402-board-poster.webp' | relative_url }}">
-      <img src="{{ '/assets/projects/lt83402/lt83402-board-overhead.webp' | relative_url }}" width="960" height="640"
-        alt="LT83402 evaluation board with a green PCB, silver test turrets, and labeled circuits.">
-    </picture>
-    <video id="lt83402-board-turntable" aria-hidden="true" width="960" height="640"
-      muted playsinline preload="none" hidden
-      data-video-src="{{ '/assets/projects/lt83402/lt83402-board-turntable.mp4' | relative_url }}"></video>
-    <div id="lt83402-copper-view" class="home-hero__copper" data-board-copper aria-hidden="true"></div>
+    <div class="home-hero__art">
+      <picture>
+        <source data-board-angle media="(scripting: enabled) and (prefers-reduced-motion: no-preference)"
+          srcset="{{ '/assets/projects/lt83402/lt83402-board-poster.webp' | relative_url }}">
+        <img src="{{ '/assets/projects/lt83402/lt83402-board-overhead.webp' | relative_url }}" width="960" height="640"
+          alt="LT83402 evaluation board with a green PCB, silver test turrets, and labeled circuits.">
+      </picture>
+      <video id="lt83402-board-turntable" aria-hidden="true" width="960" height="640"
+        muted playsinline preload="none" hidden
+        data-video-src="{{ '/assets/projects/lt83402/lt83402-board-turntable.mp4' | relative_url }}"></video>
+      <div id="lt83402-copper-view" class="home-hero__copper" data-board-copper aria-hidden="true"></div>
+    </div>
     <a class="home-hero__board-link" href="https://www.analog.com/en/resources/evaluation-hardware-and-software/evaluation-boards-kits/eval-lt83401-az-eval-lt83402-az.html" data-board-link>
       <span class="visually-hidden">View the LT83402 evaluation board at Analog Devices</span>
     </a>

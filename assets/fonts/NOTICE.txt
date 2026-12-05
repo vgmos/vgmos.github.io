@@ -1,5 +1,11 @@
 Self-hosted font sources
 
+ET Book: ETBook-RomanLining.woff2, ETBook-BoldLining.woff2, and ETBook-Italic.woff2
+https://github.com/edwardtufte/et-book/tree/24d3a3bbfc880095d3df2b9e9d60d05819138e89
+Designed by Dmitry Krasny, Bonnie Scranton, and Edward Tufte. Adam Schwartz converted the original suit files.
+The WOFF2 files repackage the upstream roman-line-figures, bold-line-figures, and display-italic-old-style-figures TrueType files.
+License: ET-Book-LICENSE.txt
+
 STIX Two 2.13 b171: STIXTwoText-Variable.woff2, STIXTwoText-Italic-Variable.woff2, and STIXTwoMath-Regular.woff2
 https://github.com/stipub/stixfonts/releases/tag/v2.13b171
 License: STIX-OFL.txt
@@ -12,4 +18,4 @@ IBM Plex Mono 2.5.0: IBMPlexMono-Regular.woff2 (complete character set)
 https://github.com/IBM/plex/releases/tag/%40ibm/plex-mono%402.5.0
 License: IBM-Plex-Mono-LICENSE.txt
 
-The WOFF2 files are copied unchanged from the official release archives.
+The STIX Two, Inter, and IBM Plex Mono WOFF2 files are copied unchanged from the official release archives.

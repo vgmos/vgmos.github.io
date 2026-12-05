@@ -42,9 +42,12 @@ A transistor's small-signal transconductance measures how strongly drain current
   </math>
 </div>
 
-Transconductance sets amplifier gain, gain-bandwidth product, and input-referred thermal noise. Dividing by bias current yields **transconductance efficiency**, <span class="math-inline"><var>g</var><sub>m</sub>/<var>I</var><sub>D</sub></span>: the transconductance obtained per microamp of bias current ([Silveira, Flandre, and Jespers, 1996](https://doi.org/10.1109/4.535416)).
+<div class="sidenote-group">
+  <p>Transconductance sets amplifier gain, gain-bandwidth product, and input-referred thermal noise. Dividing by bias current yields <strong>transconductance efficiency</strong>, <span class="math-inline"><var>g</var><sub>m</sub>/<var>I</var><sub>D</sub></span>, the transconductance obtained per microamp of bias current (<a href="https://doi.org/10.1109/4.535416">Silveira, Flandre, and Jespers, 1996</a>).<sup><a class="sidenote-mark" id="overdrive-ref" href="#overdrive-note" role="doc-noteref" aria-label="Read sidenote 1 on overdrive voltage">1</a></sup></p>
+  <aside class="sidenote" id="overdrive-note" role="note" aria-label="Sidenote 1 on overdrive voltage" tabindex="-1"><sup><a class="sidenote-mark" href="#overdrive-ref" aria-label="Return to the overdrive-voltage reference">1</a></sup> <span class="math-inline"><var>V</var><sup>*</sup> = 2/(<var>g</var><sub>m</sub>/<var>I</var><sub>D</sub>)</span> serves as a model-independent proxy for overdrive voltage.</aside>
+</div>
 
-<span class="math-inline"><var>g</var><sub>m</sub>/<var>I</var><sub>D</sub></span> tracks channel inversion smoothly from weak through strong inversion and does not depend on device width. (<span class="math-inline"><var>V</var><sup>*</sup> = 2/(<var>g</var><sub>m</sub>/<var>I</var><sub>D</sub>)</span> serves as a model-independent proxy for overdrive voltage.) It therefore exposes the core analog tradeoff:
+<span class="math-inline"><var>g</var><sub>m</sub>/<var>I</var><sub>D</sub></span> tracks channel inversion smoothly from weak through strong inversion and does not depend on device width. It therefore exposes the core analog tradeoff:
 
 - **Higher <span class="math-inline"><var>g</var><sub>m</sub>/<var>I</var><sub>D</sub></span> (weak to moderate inversion)** maximizes current efficiency and lowers the drain-source saturation voltage (preserving output swing headroom), **at the cost of** wide transistors, large parasitic gate capacitance <var>C</var><sub>gg</sub>, and lower transit frequency <span class="math-inline"><var>f</var><sub>T</sub> ≈ <var>g</var><sub>m</sub>/(2π<var>C</var><sub>gg</sub>)</span>.
 - **Lower <span class="math-inline"><var>g</var><sub>m</sub>/<var>I</var><sub>D</sub></span> (strong inversion)** gives compact devices and higher <var>f</var><sub>T</sub> for speed, **at the cost of** higher bias current and tighter voltage headroom.

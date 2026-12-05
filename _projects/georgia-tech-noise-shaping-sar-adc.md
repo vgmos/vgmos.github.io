@@ -29,7 +29,7 @@ description: Behavioral modeling of EF and CIFF noise-shaping SAR ADC loops at G
 
 In fall 2019, I worked with Prof. Shaolan Li's GAMMA group at Georgia Tech to explore high-order noise-shaping SAR ADC loop architectures. My role was the behavioral architecture study; the 65nm silicon prototype that followed was designed and measured by Tzu-Han Wang and Ruowei Wu.
 
-## Why noise-shape a SAR
+## Why noise-shape a <span class="technical-term">SAR</span>
 
 A conventional successive-approximation-register (SAR) ADC is power efficient because it needs no static operational amplifier. Its core is a capacitive DAC (CDAC), switches, digital logic, and a dynamic comparator. Above roughly 10–12 bits, however, two limits appear. First, each added bit doubles the size of a binary-weighted CDAC. Second, once thermal noise dominates, each 6dB of resolution requires halving the rms noise of both the sampler and the comparator. Since <span class="math-inline"><var>kT</var>/<var>C</var></span> noise power is inversely proportional to <var>C</var>, the sampling capacitance must grow by 4×, and the comparator needs roughly 4× the power.
 
@@ -37,7 +37,10 @@ A noise-shaping SAR (NS-SAR) gains resolution without adding CDAC bits. It reuse
 
 A first-order example shows the mechanism. Suppose sample <span class="math-inline"><var>n</var> − 1</span> rounds *up* by a quantization error <span class="math-inline"><var>e</var>[<var>n</var> − 1]</span>. The leftover CDAC residue (<span class="math-inline">−<var>e</var>[<var>n</var> − 1]</span>) carries this error. Adding it to the next conversion moves sample <var>n</var> *down* by the same amount, so the output quantization error becomes <span class="math-inline"><var>e</var>[<var>n</var>] − <var>e</var>[<var>n</var> − 1]</span>. For slow, in-band signals, successive errors largely cancel. The quantization-noise power thus moves to high frequencies, where a digital low-pass filter removes it before decimation.
 
-In the z-domain, an error-feedback (EF) loop shapes quantization error by <span class="math-inline">NTF(<var>z</var>) = 1 − <var>H</var>(<var>z</var>)</span> (with unit delays inside <span class="math-inline"><var>H</var>(<var>z</var>)</span>, so <span class="math-inline"><var>H</var>(<var>z</var>) = <var>z</var><sup>−1</sup></span> reproduces the first-order difference above) while keeping the signal transfer function ideally unity. Higher-order filters add NTF zeros. Instead of placing every zero at DC (<span class="math-inline"><var>z</var> = 1</span>), we can move a complex-conjugate pair slightly off DC along the unit circle. This places a notch inside the signal band and lowers the integrated in-band noise further.
+<div class="sidenote-group">
+  <p>In the z-domain, an error-feedback (EF) loop shapes quantization error by <span class="math-inline">NTF(<var>z</var>) = 1 − <var>H</var>(<var>z</var>)</span> while keeping the signal transfer function ideally unity.<sup><a class="sidenote-mark" id="unit-delay-ref" href="#unit-delay-note" role="doc-noteref" aria-label="Read sidenote 1 on unit delay">1</a></sup> Higher-order filters add NTF zeros. Instead of placing every zero at DC (<span class="math-inline"><var>z</var> = 1</span>), we can move a complex-conjugate pair slightly off DC along the unit circle. This places a notch inside the signal band and lowers the integrated in-band noise further.</p>
+  <aside class="sidenote" id="unit-delay-note" role="note" aria-label="Sidenote 1 on unit delay" tabindex="-1"><sup><a class="sidenote-mark" href="#unit-delay-ref" aria-label="Return to the unit-delay reference">1</a></sup> With unit delays inside <span class="math-inline"><var>H</var>(<var>z</var>)</span>, <span class="math-inline"><var>H</var>(<var>z</var>) = <var>z</var><sup>−1</sup></span> reproduces the first-order difference above.</aside>
+</div>
 
 ## What I modeled
 
@@ -59,7 +62,7 @@ This frequency-domain model isolates quantization-noise shaping and coefficient 
   <figcaption><strong>Third-order EF loop model in Simulink.</strong> The SAR quantizer and residue extraction remain abstracted at loop level so the analysis stays focused on how <var>K</var><sub>EF</sub> and the delayed feedback taps (<var>k</var><sub>1</sub>, <var>k</var><sub>2</sub>, <var>k</var><sub>3</sub>) place the NTF zeros.</figcaption>
 </figure>
 
-## Why sensitivity beats peak SQNR
+## Why sensitivity beats peak <span class="technical-term">SQNR</span>
 
 In MATLAB, the highest SQNR peak is the obvious choice. In silicon, however, the loop coefficients are set by capacitor ratios, open-loop dynamic-amplifier gain, switch timing, and incomplete settling, and none of these hold constant across process, voltage, and temperature. If a few-percent drift in <var>K</var><sub>EF</sub> pulls an NTF zero off the unit circle or moves the notch out of band, a narrow peak is lost. I therefore favored topologies that kept high SQNR across a wide <var>K</var><sub>EF</sub> window over designs that peaked at a single point.
 

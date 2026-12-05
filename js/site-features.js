@@ -397,6 +397,7 @@
       dialog.setAttribute("data-figure-inspector-state", "open");
       viewport.scrollLeft = 0;
       viewport.scrollTop = 0;
+      caption.scrollTop = 0;
       focusElement(closeButton);
       return true;
     }
@@ -432,10 +433,10 @@
       var last = focusable[focusable.length - 1];
       if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
         event.preventDefault();
-        focusElement(last);
+        last.focus();
       } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
         event.preventDefault();
-        focusElement(first);
+        first.focus();
       }
     }, { signal: signal });
     dialog.addEventListener("click", function (event) {

@@ -56,7 +56,7 @@ To ground the comparison in an automotive rail, I modeled a 12V four-switch non-
   <figcaption><strong>Fig. 13. Power-loss breakdown.</strong> The PWM penalty (<span class="math-inline">Δ<var>P</var><sub>PWM</sub></span>, peaking at 2.2W) is the extra power needed to run the LEDs at 1A instead of dimming continuously, while <var>P</var><sub>SL(PWM)</sub> exceeds <var>P</var><sub>SL(A)</sub> through higher pulsed conduction loss; added shunt and series switch losses (<span class="math-inline">Δ<var>P</var><sub>SH</sub></span>, <span class="math-inline">Δ<var>P</var><sub>SE</sub></span>) remain far smaller. Source: <a href="https://rincon-mora.gatech.edu/publicat/cnfs/iecon21dim.pdf#page=3">IECON 2021</a>.</figcaption>
 </figure>
 
-## Analog vs. PWM across the dimming range
+## Analog vs. <span class="technical-term">PWM</span> across the dimming range
 
 Across nearly the entire brightness range, analog dimming is more efficient than PWM dimming at 1A. Analog dimming peaks at **93lm/W** (near 180lm, or ~0.16A), up to **57% higher** luminous efficiency than PWM's nearly flat **59lm/W**. The analytical model matches SPICE within 1%. PWM's curve stays flat because light output and average input power scale proportionally with duty cycle at the fixed 1A operating point.
 

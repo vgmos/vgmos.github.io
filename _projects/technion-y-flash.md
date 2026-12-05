@@ -55,7 +55,7 @@ My main contribution was the **Verilog-A compact model**, which lets analog desi
 
 The DATE 2020 paper integrates this model into a full top-down CAD flow spanning schematic simulation, Monte Carlo variation, layout, DRC/LVS, and parasitic extraction.
 
-## Training a 4-bit DAC instead of matching it
+## Training a <span class="technical-term">4-bit DAC</span> instead of matching it
 
 Conventional binary-weighted DACs achieve sub-0.5LSB linearity through large silicon area, common-centroid layout, and factory trim. In a follow-on study inspired by [DIDACTIC](https://doi.org/10.1109/JETCAS.2017.2780251), I explored the opposite approach: start with an imperfectly matched array of analog weights and *train* their states in situ until the output staircase matches the target codes. My earlier study used a VTEAM model fitted to an HfO<sub>x</sub> memristor in a 2T1R synapse; moving to Y-Flash added a new circuit constraint: asymmetric program/erase voltages and a fixed read bias.
 

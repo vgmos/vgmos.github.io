@@ -36,7 +36,7 @@ I led the chip from concept and design reviews through layout, validation, silic
   <figcaption><strong>LT83402 package illustration.</strong> Source: <a href="https://www.analog.com/en/products/lt83402.html">Analog Devices</a>.</figcaption>
 </figure>
 
-## Why the SET-pin path stays quiet
+## Why the <span class="technical-term">SET</span>-pin path stays quiet
 
 In a conventional buck regulator, a resistive divider feeds a fraction of the output back to a fixed bandgap reference. That closed loop multiplies both the bandgap reference's noise and the error amplifier's input-referred noise by the noise gain <span class="math-inline">1 + <var>R</var><sub>1</sub>/<var>R</var><sub>2</sub></span> (in addition to the divider's own thermal noise). A higher output voltage therefore means higher output noise.
 
@@ -79,7 +79,7 @@ The LT83402 removes that gain penalty across its unity-gain operating range (up 
 
 Read from left to right, the spectral density shows each mechanism in turn. The SET filter pole, <span class="math-inline"><var>f</var><sub>p</sub> = 1/(2π<var>R</var><sub>SET</sub>&thinsp;<var>C</var><sub>SET</sub>) ≈ 4.8Hz</span>, rolls low-frequency reference noise down to a ~3.5nV/√Hz floor around 1–3kHz. A modest hump appears near 30–60kHz, where the closed-loop gain rolls off toward crossover. Above 100kHz, the output capacitor bank pulls the density back down. Integrating the squared voltage-noise density over 10Hz–100kHz gives the noise variance. Its square root is the reported RMS baseband noise. MHz switching ripple and radiated electromagnetic interference (EMI) are separate, high-frequency measurements.
 
-## Comparing published 2MHz noise against LT83205
+## Comparing published <span class="technical-term">2MHz</span> noise against <span class="technical-term">LT83205</span>
 
 The [LT83205](https://www.analog.com/en/products/lt83205.html) is a companion 18V, 5A Silent Switcher 3 buck regulator. Its published Figure 4 noise sweep uses the same 12V input, 2MHz switching frequency, 25°C ambient, and 10Hz–100kHz integration band.
 

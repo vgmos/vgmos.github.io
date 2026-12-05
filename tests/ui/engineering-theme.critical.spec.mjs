@@ -23,6 +23,18 @@ const pages = [
   ["loss-entry", "/tools/buck-losses/"],
   ["loss-workspace", BUCK_LOSS_V2_ROUTE],
 ].filter(([, route]) => LOSS_TOOL_SERVED || !route.startsWith("/tools/buck-losses/"));
+const editorialFamily = /^"?ET Book"?(?:,|$)/;
+const uprightHeadingTerms = {
+  project: [
+    ["why-noise-shape-a-sar", ["SAR"]],
+    ["why-sensitivity-beats-peak-sqnr", ["SQNR"]],
+  ],
+  "lt83402": [
+    ["why-the-set-pin-path-stays-quiet", ["SET"]],
+    ["comparing-published-2mhz-noise-against-lt83205", ["2MHz", "LT83205"]],
+  ],
+  "y-flash": [["training-a-4-bit-dac-instead-of-matching-it", ["4-bit DAC"]]],
+};
 
 test("the reading index keeps titles, institutions and papers together at every width", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -327,6 +339,42 @@ test("keyboard scrolling exposes the full transconductance equation at 200% text
   }
 });
 
+test("buck converter controls reflow and stay usable at 320px with 200% text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 860 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tools/buck-converter/");
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  await page.evaluate(() => document.fonts.ready);
+
+  const expectDocumentToFit = async () => {
+    const { scrollWidth } = await pageOverflow(page);
+    expect(scrollWidth).toBeLessThanOrEqual(321);
+  };
+  await expectDocumentToFit();
+
+  const input = page.locator("#num-vin");
+  const range = page.getByRole("slider", { name: "Input voltage slider" });
+  const highestTick = page.locator('.bc-ticks[data-for="vin"]').getByRole("button", { name: "Set to 100V" });
+  await highestTick.click();
+  await expect(highestTick).toBeInViewport({ ratio: 1 });
+  await expect(input).toHaveValue("100");
+  await expect(range).toHaveAttribute("aria-valuetext", "100V");
+  await input.fill("24");
+  await input.press("Tab");
+  await expect(range).toHaveAttribute("aria-valuetext", "24V");
+
+  await page.getByRole("button", { name: "Enable DCM" }).press("Enter");
+  await expect(page.locator("#bc-dcm-options")).toBeVisible();
+  await expectDocumentToFit();
+
+  const rippleTargets = page.getByRole("button", { name: "Set ripple targets" });
+  await rippleTargets.press("Enter");
+  await expect(rippleTargets).toHaveAttribute("aria-pressed", "true");
+  expect(await rippleTargets.evaluate(button => button.scrollWidth - button.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(page.locator("#out-design-c")).not.toHaveText("—");
+  await expectDocumentToFit();
+});
+
 for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", [1000, 390, 640]]]) {
   for (const width of widths) {
     test(`engineering typography at ${width}px with a ${systemPreference} system preference`, async ({
@@ -335,9 +383,9 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
       test.setTimeout(120_000);
       await page.setViewportSize({ width, height: width === 640 ? 450 : 900 });
       await page.emulateMedia({ colorScheme: systemPreference });
-      const fonts = [];
-      page.on("request", (request) => {
-        if (request.resourceType() === "font") fonts.push(request.url());
+      const fonts = new Map();
+      page.on("response", (response) => {
+        if (response.request().resourceType() === "font") fonts.set(response.url(), response.status());
       });
       for (const [name, route] of pages) {
         await page.goto(route);
@@ -345,6 +393,8 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
         await expect(page.locator("html")).toHaveCSS("color-scheme", /^(only light|light( only)?)$/);
         if (name === "converter") {
           await expect(page.locator(".bc-schematic-reference a")).toHaveCSS("text-decoration-line", "underline");
+          const balance = page.getByRole("heading", { level: 2, name: "Steady-state balance and DCM" });
+          await expect(balance.getByText("DCM", { exact: true })).toHaveCSS("font-style", "normal");
         }
         if (name === "op-amp") {
           await expect(page.locator("h1")).toHaveText("gm/ID Op-Amp Sizing");
@@ -352,7 +402,18 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
           await expect(page.locator(".project-body")).toContainText("sized a single-stage OTA");
         }
         if (name === "project") {
-          await expect(page.locator(".project-body em").filter({ hasText: /^up$/ })).toHaveCSS("font-style", "italic");
+          const emphasis = page.locator(".project-body em").filter({ hasText: /^up$/ });
+          const strong = page.locator(".project-body strong").filter({ hasText: /^conversion residue$/ });
+          await expect(emphasis).toHaveCSS("font-family", editorialFamily);
+          await expect(emphasis).toHaveCSS("font-style", "italic");
+          await expect(strong).toHaveCSS("font-family", editorialFamily);
+          await expect(strong).toHaveCSS("font-weight", "700");
+        }
+        for (const [id, terms] of uprightHeadingTerms[name] || []) {
+          const heading = page.locator(`h2#${id}`);
+          for (const term of terms) {
+            await expect(heading.getByText(term, { exact: true })).toHaveCSS("font-style", "normal");
+          }
         }
         const styles = await page.evaluate(() => {
           const style = (element) => {
@@ -362,6 +423,7 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
               size: s.fontSize,
               line: s.lineHeight,
               weight: s.fontWeight,
+              fontStyle: s.fontStyle,
               numbers: s.fontVariantNumeric,
             };
           };
@@ -369,13 +431,19 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
             [...document.querySelectorAll(selector)].filter(
               (el) => el.getClientRects().length,
             );
+          const loadedFaces = [...document.fonts].filter(face => face.status === "loaded");
+          const faceFamily = face => face.family.replaceAll('"', "");
           return {
             heading: style(document.querySelector("h1")),
+            sectionHeadings: visible(".post-content > h2").map(style),
             navigation: visible(".site-nav .page-link").map(style),
             entries: visible("#projects .list-item h3").map(style),
+            intro: visible(".hero-lede").map(style),
             reading: visible(".post-content").map(style),
             metadata: visible(".item-meta, .project-publications, .post-meta").map(style),
             captions: visible(".source-figure figcaption").map(style),
+            marginLeads: visible(".source-figure--margin-caption > figcaption > strong:first-child").map(style),
+            articleControls: visible(".project-contents summary, .noise-figure__choice").map(style),
             inputs: visible(
               'input[type="number"], input[type="text"], select',
             ).map(style),
@@ -386,6 +454,8 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
               family: style(el.querySelector("math")).family,
               overflow: el.scrollWidth - el.clientWidth,
             })),
+            textFaces: loadedFaces.filter(face => faceFamily(face) === "ET Book").map(face => `${face.style} ${face.weight}`),
+            mathFace: loadedFaces.some(face => faceFamily(face) === "STIX Two Math"),
             slantedSymbols: visible("var, var + :is(sub, sup), .math-inline, svg text")
               .filter((el) => getComputedStyle(el).fontStyle !== "normal")
               .map((el) => el.textContent),
@@ -395,31 +465,49 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
               .map((el) => getComputedStyle(el).fontFamily))],
           };
         });
-        const pageTitleSize = width <= 700 ? 31 : 38;
+        const mobile = width <= 700;
+        const pageTitleSize = mobile ? 32 : 44;
+        const readingSize = mobile ? 19 : 21;
+        const readingLeading = mobile ? 1.56 : 1.5;
         expect(styles.heading, `${name} heading`).toMatchObject({
+          family: expect.stringMatching(editorialFamily),
           size: `${pageTitleSize}px`,
           weight: "400",
+          fontStyle: "normal",
         });
-        expect(styles.heading.family).toContain("STIX Two Text");
-        expect(parseFloat(styles.heading.line)).toBeCloseTo(pageTitleSize * (name === "home" ? 1.12 : 1.14), 1);
+        expect(parseFloat(styles.heading.line), `${name} heading leading`).toBeCloseTo(pageTitleSize * 1.08, 1);
+        expect(styles.textFaces, `${name} loaded ET Book roman`).toContain("normal 400");
+        if (name === "project") expect(styles.textFaces).toEqual(expect.arrayContaining(["italic 400", "normal 700"]));
+        if (name === "about" || route.startsWith("/projects/")) {
+          expect(styles.sectionHeadings.length, `${name} narrative section headings`).toBeGreaterThan(0);
+          for (const section of styles.sectionHeadings) {
+            expect(section).toMatchObject({
+              family: expect.stringMatching(editorialFamily),
+              size: `${mobile ? 23 : 26}px`,
+              fontStyle: "italic",
+              weight: "400",
+            });
+          }
+        }
         for (const s of styles.navigation) {
           expect(s.family).toContain("Inter");
           expect(s.size).toBe("13.5px");
         }
         if (name === "home") expect(styles.entries).toHaveLength(7);
         for (const s of styles.entries) {
-          const size = width <= 700 ? 18 : 19;
+          const size = mobile ? 19 : 20;
           expect(s).toMatchObject({
+            family: expect.stringMatching(editorialFamily),
             size: `${size}px`,
             weight: "400",
           });
-          expect(s.family).toContain("STIX Two Text");
           expect(parseFloat(s.line)).toBeCloseTo(size * 1.35, 1);
         }
-        for (const s of styles.reading) {
-          expect(s.family).toContain("STIX Two Text");
-          expect(s.size).toBe(width <= 700 ? "18.5px" : "19px");
-          expect(parseFloat(s.line)).toBeCloseTo(width <= 700 ? 30.34 : 31.54, 1);
+        if (name === "home") expect(styles.intro).toHaveLength(1);
+        for (const s of [...styles.intro, ...styles.reading]) {
+          expect(s.family).toMatch(editorialFamily);
+          expect(s.size).toBe(`${readingSize}px`);
+          expect(parseFloat(s.line)).toBeCloseTo(readingSize * readingLeading, 1);
         }
         for (const s of styles.metadata) {
           expect(s).toMatchObject({
@@ -429,7 +517,19 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
           });
           expect(s.family).toContain("Inter");
         }
-        for (const s of styles.captions) expect(s.family).toContain("Inter");
+        for (const s of styles.captions) {
+          expect(s).toMatchObject({
+            family: expect.stringMatching(editorialFamily),
+            size: "16px",
+            line: "24px",
+            fontStyle: "normal",
+          });
+        }
+        for (const s of styles.marginLeads) {
+          expect(s.family).toContain("Inter");
+          expect(s.size).toBe("13px");
+        }
+        for (const s of styles.articleControls) expect(s.family).toContain("Inter");
         for (const s of styles.inputs) {
           expect(s.size, `${name} input`).toBe("16px");
           expect(s.family).toContain("Inter");
@@ -438,6 +538,7 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
           expect(s.family).toContain("STIX Two Math");
           expect(s.overflow, `${name} equation`).toBeLessThanOrEqual(1);
         }
+        if (styles.equations.length) expect(styles.mathFace, `${name} loaded STIX Two Math`).toBe(true);
         expect(styles.slantedSymbols, `${name} technical symbols and chart labels`).toEqual([]);
         for (const s of styles.metrics)
           expect(s.numbers, `${name} numeric alignment`).toContain(
@@ -491,12 +592,13 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
           });
         }
       }
-      const fontPaths = fonts.map((request) => {
-        const url = new URL(request);
+      const fontPaths = [...fonts].map(([responseURL, status]) => {
+        const url = new URL(responseURL);
         expect(url.origin, "fonts are self-hosted").toBe(new URL(page.url()).origin);
+        expect((status >= 200 && status < 300) || status === 304, `${url.pathname} is served`).toBe(true);
         return url.pathname;
       });
-      for (const font of ["STIXTwoText-Variable", "InterVariable", "STIXTwoMath-Regular"]) {
+      for (const font of ["ETBook-RomanLining", "ETBook-BoldLining", "ETBook-Italic", "InterVariable", "STIXTwoMath-Regular"]) {
         expect(fontPaths.some((pathname) => pathname.endsWith(`/assets/fonts/${font}.woff2`)), `${font} loaded`).toBe(true);
       }
     });

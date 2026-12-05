@@ -1,4 +1,28 @@
 @font-face {
+  font-family: "ET Book";
+  src: url("../assets/fonts/ETBook-RomanLining.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "ET Book";
+  src: url("../assets/fonts/ETBook-BoldLining.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "ET Book";
+  src: url("../assets/fonts/ETBook-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "STIX Two Text";
   src: url("../assets/fonts/STIXTwoText-Variable.woff2") format("woff2");
   font-weight: 400 700;
@@ -29,31 +53,31 @@
 }
 
 :root {
-  --font-text: "STIX Two Text", Georgia, serif;
+  --font-text: "ET Book", "STIX Two Text", Georgia, serif;
   --font-ui: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-math: "STIX Two Math", "Cambria Math", math;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  --type-page: 2.375rem;
-  --leading-page: 1.14;
-  --type-section: 1.5rem;
-  --leading-section: 1.28;
+  --type-page: 2.75rem;
+  --leading-page: 1.08;
+  --type-section: 1.625rem;
+  --leading-section: 1.22;
   --type-entry: 1.25rem;
   --leading-entry: 1.3;
   --type-body: 1rem;
   --leading-body: 1.5rem;
-  --type-reading: 1.1875rem;
-  --leading-reading: 1.66;
+  --type-reading: 1.3125rem;
+  --leading-reading: 1.5;
   --type-small: 0.8125rem;
   --leading-small: 1.1875rem;
   --type-chart: 0.75rem;
   --page-gutter: 48px;
-  --reading-width: 40rem;
-  --paper: #fafafa;
-  --ink: #292929;
-  --ink-soft: #4f4c48;
-  --muted: #6b6763;
-  --soft: #f1eeeb;
-  --line: #e4e0dd;
+  --reading-width: 38.5rem;
+  --paper: #fffff8;
+  --ink: #111111;
+  --ink-soft: #333333;
+  --muted: #666660;
+  --soft: #f3f2e9;
+  --line: #e3e2d8;
   --accent: #a64b2a;
   --link-hover: #7d331a;
   --accent-strong: var(--link-hover);
@@ -187,6 +211,7 @@ sub {
 var,
 var + :is(sub, sup),
 .math-inline,
+.technical-term,
 svg text {
   font-style: normal;
 }
@@ -270,7 +295,7 @@ h1,
   font-size: var(--type-page);
   line-height: var(--leading-page);
   font-weight: 400;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.012em;
 }
 h2,
 .post-content h2 {
@@ -339,7 +364,7 @@ p {
   min-height: 44px;
   margin: 0;
   color: var(--ink);
-  font: 500 1.25rem/1.2 var(--font-text);
+  font: 400 1.375rem/1.2 var(--font-text);
   letter-spacing: -0.01em;
   text-decoration: none;
 }
@@ -434,12 +459,12 @@ p {
   max-width: 440px;
 }
 .home-title {
-  line-height: 1.12;
+  text-wrap: balance;
 }
 .hero-lede {
   margin: 0;
   font-size: var(--type-reading);
-  line-height: 1.55;
+  line-height: var(--leading-reading);
   text-wrap: pretty;
 }
 .home-hero__figure {
@@ -447,6 +472,17 @@ p {
   width: 100%;
   max-width: 28rem;
   aspect-ratio: 3 / 2;
+}
+.home-hero__art {
+  position: absolute;
+  inset: 0;
+}
+/* The Blender render has a baked light-gray matte. Match it to the paper
+   across the entire turntable, including the handoff to the copper layers. */
+.home-hero__art,
+.project-board img {
+  filter: brightness(1.035);
+  mix-blend-mode: multiply;
 }
 .home-hero__figure picture {
   display: block;
@@ -671,7 +707,7 @@ p {
   padding-block: 12px;
 }
 .home-shell .list-item h3 {
-  font: 400 1.1875rem/1.35 var(--font-text);
+  font: 400 var(--type-entry)/1.35 var(--font-text);
   letter-spacing: normal;
 }
 .home-shell .list-item h3 a {
@@ -764,6 +800,12 @@ p {
 .post-content > p {
   margin-bottom: 22px;
 }
+.post .post-content > :is(h2, h3),
+.project-body > :is(h2, h3) {
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: normal;
+}
 .post-content img,
 .project-page img {
   max-width: 100%;
@@ -777,13 +819,16 @@ p {
 }
 .post-content a,
 .project-links a {
+  color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 57%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.13em;
 }
-.post-content a:hover,
-.project-links a:hover {
-  text-decoration-color: var(--accent);
+.post-content a:is(:hover, :focus-visible),
+.project-links a:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration-color: currentColor;
 }
 .project-header {
   display: grid;
@@ -805,8 +850,8 @@ p {
   max-width: 54ch;
   margin: 0;
   color: var(--ink-soft);
-  font-size: 1.25rem;
-  line-height: 1.52;
+  font-size: var(--type-reading);
+  line-height: var(--leading-reading);
   text-wrap: pretty;
 }
 .project-specs,
@@ -884,10 +929,7 @@ p {
   max-width: var(--reading-width);
 }
 :where(.project-page) .project-body > h2 {
-  margin-block: 44px 16px;
-  padding-top: 22px;
-  border-top: 1px solid var(--line);
-  font-size: 1.625rem;
+  margin-block: 2.75rem 0.75rem;
   text-wrap: balance;
 }
 :where(.project-page) .project-body .math-inline {
@@ -1263,26 +1305,60 @@ table tbody th {
 .source-figure figcaption {
   max-inline-size: var(--reading-width);
   margin-top: 0.625rem;
-  color: var(--muted);
-  font: 400 var(--type-small)/1.5 var(--font-ui);
+  color: var(--ink-soft);
+  font: 400 1rem/1.5 var(--font-text);
   text-align: left;
 }
 .source-figure figcaption strong,
 .source-figure figcaption b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 .source-figure--margin-caption > figcaption {
-  line-height: 1.58;
   font-variant-numeric: tabular-nums;
+}
+.source-figure--margin-caption > figcaption > strong:first-child {
+  font: 500 var(--type-small)/1.5 var(--font-ui);
+}
+.sidenote-group {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-end: 1rem;
+}
+.sidenote-group > p {
+  max-inline-size: var(--reading-width);
+  margin: 0;
+}
+.sidenote {
+  max-inline-size: 36ch;
+  padding-inline-start: 0.9rem;
+  color: var(--ink-soft);
+  font: 400 1rem/1.5 var(--font-text);
+}
+.post-content a.sidenote-mark {
+  padding-inline: 0.13em;
+  color: var(--accent);
+  text-decoration: none;
+}
+.post-content a.sidenote-mark:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+.sidenote:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 3px;
 }
 @media (width > 960px) {
   @container project-reading (width >= 48rem) {
-    .source-figure--margin-caption {
+    .source-figure--margin-caption,
+    .sidenote-group {
       display: grid;
       grid-template-columns: minmax(0, 1fr) clamp(10.5rem, 22cqi, 16rem);
       column-gap: clamp(1.5rem, 3.2cqi, 2.75rem);
       align-items: start;
+    }
+    .sidenote {
+      padding-inline-start: 0;
+      padding-block-start: 0.25rem;
     }
     .source-figure--margin-caption > figcaption {
       margin-block-start: 0;
@@ -1375,10 +1451,10 @@ table tbody th {
 @media (max-width: 700px) {
   :root {
     --page-gutter: 20px;
-    --type-page: 1.9375rem;
-    --type-section: 1.375rem;
-    --type-reading: 1.15625rem;
-    --leading-reading: 1.64;
+    --type-page: 2rem;
+    --type-section: 1.4375rem;
+    --type-reading: 1.1875rem;
+    --leading-reading: 1.56;
   }
   .page-content {
     padding-block: 32px 56px;
@@ -1388,9 +1464,6 @@ table tbody th {
   }
   .home-title {
     margin-bottom: 14px;
-  }
-  .hero-lede {
-    font-size: 1.125rem;
   }
   .home-hero {
     row-gap: 14px;
@@ -1402,7 +1475,7 @@ table tbody th {
     padding-block: 11px;
   }
   .home-shell .list-item h3 {
-    font-size: 1.125rem;
+    font-size: 1.1875rem;
   }
   .post-header {
     padding-bottom: 24px;
@@ -1424,11 +1497,6 @@ table tbody th {
   }
   :where(.project-page) .project-body > h2 {
     margin-top: 32px;
-    padding-top: 16px;
-    font-size: var(--type-section);
-  }
-  .project-dek {
-    font-size: var(--type-reading);
   }
   .post-content h2 {
     margin-top: 36px;
@@ -1687,10 +1755,10 @@ table tbody th {
   max-height: 23dvh;
   overflow: auto;
   padding: 16px 20px 18px;
-  color: var(--muted);
+  color: var(--ink-soft);
   font-family: var(--font-text);
-  font-size: var(--type-small);
-  line-height: 1.58;
+  font-size: 1rem;
+  line-height: 1.5;
   overscroll-behavior: contain;
 }
 
@@ -1738,7 +1806,6 @@ html.has-modal-dialog body {
   .figure-inspector__caption {
     max-height: 27dvh;
     padding: 13px 16px 15px;
-    font-size: var(--type-small);
   }
 }
 
