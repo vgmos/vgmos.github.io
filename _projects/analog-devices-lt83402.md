@@ -49,9 +49,30 @@ The LT83402 removes that gain penalty across its unity-gain operating range (up 
   <figcaption><strong>3.3V, 2.5A application.</strong> The 2MHz noise-test circuit: paired 1µF input bypass capacitors decouple the two V<sub>IN</sub>/GND pins, a 33.2kΩ resistor and 1µF <var>C</var><sub>SET</sub> set and filter the reference, and OUTS senses <var>V</var><sub>OUT</sub> at unity gain. Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=38">LT83401/LT83402 Rev. 1, Figure 59</a>.</figcaption>
 </figure>
 
-<figure class="source-figure source-figure--wide">
+<figure id="noise-across-load" class="source-figure source-figure--wide noise-figure" data-noise-figure>
   <div class="source-figure__frame">
-    <img src="{{ '/assets/projects/lt83402/lt83402-rev1-p11-fig4-noise-load.png' | relative_url }}" alt="LT83402 noise-density curves versus frequency at 0A, 1A, and 2.5A load, with integrated-noise values and test conditions shown." width="815" height="617" loading="lazy" decoding="async">
+    <div class="noise-figure__controls">
+      <div class="noise-figure__toolbar">
+        <span id="lt83402-noise-band">Integrated noise <span class="noise-figure__band">(10Hz–100kHz)</span></span>
+        <button type="button" class="noise-figure__reset" data-noise-reset disabled hidden>Show all</button>
+      </div>
+      <div class="noise-figure__choices" role="group" aria-labelledby="lt83402-noise-band">
+        <button type="button" class="noise-figure__choice" data-noise-trace="0A" aria-pressed="false" disabled>
+          <span class="noise-figure__swatch" aria-hidden="true"></span>
+          <span class="noise-figure__reading"><span>0A</span><span class="noise-figure__rms">3.31µV RMS</span></span>
+        </button>
+        <button type="button" class="noise-figure__choice" data-noise-trace="1A" aria-pressed="false" disabled>
+          <span class="noise-figure__swatch" aria-hidden="true"></span>
+          <span class="noise-figure__reading"><span>1A</span><span class="noise-figure__rms">3.32µV RMS</span></span>
+        </button>
+        <button type="button" class="noise-figure__choice" data-noise-trace="2.5A" aria-pressed="false" disabled>
+          <span class="noise-figure__swatch" aria-hidden="true"></span>
+          <span class="noise-figure__reading"><span>2.5A</span><span class="noise-figure__rms">2.80µV RMS</span></span>
+        </button>
+      </div>
+      <span class="visually-hidden" role="status" data-noise-status>Showing all three load traces.</span>
+    </div>
+    <img src="{{ '/assets/projects/lt83402/lt83402-rev1-p11-fig4-noise-load.png' | relative_url }}" alt="LT83402 noise-density curves from 10Hz to 1MHz at 0A, 1A, and 2.5A load, with integrated-noise values and test conditions shown." width="815" height="617" loading="lazy" decoding="async">
   </div>
   <figcaption><strong>Noise across load.</strong> At 12V input, 3.3V output, 2MHz, and 25°C: 3.31, 3.32, and 2.80µV RMS at 0, 1, and 2.5A respectively, integrated over 10Hz–100kHz. Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=11">Rev. 1, Figure 4</a>.</figcaption>
 </figure>

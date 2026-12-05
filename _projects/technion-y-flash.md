@@ -79,7 +79,7 @@ A subtle analog problem appears at code `0000`: op-amp input offset. An assumed 
   <figcaption><strong>My DAC training simulation.</strong> Program and erase pulses steer the four initially identical threshold voltages into nearly evenly spaced subthreshold levels (~1.11 to 1.41V) over ~300 training samples. Equal spacing in <var>V</var><sub>th</sub> maps exponentially into binary-weighted branch currents.</figcaption>
 </figure>
 
-<figure class="source-figure source-figure--wide">
+<figure class="source-figure source-figure--wide source-figure--margin-caption">
   <div class="source-figure__frame">
     <img src="{{ '/assets/projects/y-flash/y-flash-dac-output.png' | relative_url }}" alt="DAC output plot comparing the initial irregular DAC response against the final trained staircase response." width="1956" height="1030" loading="lazy" decoding="async">
   </div>

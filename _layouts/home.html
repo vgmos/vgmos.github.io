@@ -60,22 +60,24 @@ layout: default
       {% assign sorted_projects = site.projects | sort: "date" | reverse %}
       {% for project in sorted_projects %}
         <li class="list-item list-item--project">
-          <p class="item-meta project-context">{{ project.institution }}</p>
           <h3><a href="{{ project.url | relative_url }}">{{ project.display_title | default: project.title }}</a></h3>
-          {% if project.papers %}
-            <div class="project-publications">
-              {% for paper in project.papers %}
-                {% include paper-link.html paper=paper %}
-              {% endfor %}
-            </div>
-          {% endif %}
+          <div class="index-meta">
+            <span class="item-meta">{{ project.institution }}</span>
+            {% if project.papers %}
+              <span class="project-publications">
+                {% for paper in project.papers %}
+                  {% include paper-link.html paper=paper separator=" ·" %}
+                {% endfor %}
+              </span>
+            {% endif %}
+          </div>
         </li>
       {% endfor %}
 
       {% for tool in site.data.tools %}
         <li class="list-item list-item--tool"{% if forloop.first %} id="tools"{% endif %}>
-          <p class="item-meta">{{ tool.meta }}</p>
           <h3><a href="{{ tool.url | relative_url }}">{{ tool.title }}</a></h3>
+          <div class="index-meta"><span class="item-meta">{{ tool.meta }}</span></div>
         </li>
       {% endfor %}
 

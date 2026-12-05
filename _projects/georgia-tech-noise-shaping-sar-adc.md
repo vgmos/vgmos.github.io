@@ -63,11 +63,11 @@ This frequency-domain model isolates quantization-noise shaping and coefficient 
 
 In MATLAB, the highest SQNR peak is the obvious choice. In silicon, however, the loop coefficients are set by capacitor ratios, open-loop dynamic-amplifier gain, switch timing, and incomplete settling, and none of these hold constant across process, voltage, and temperature. If a few-percent drift in <var>K</var><sub>EF</sub> pulls an NTF zero off the unit circle or moves the notch out of band, a narrow peak is lost. I therefore favored topologies that kept high SQNR across a wide <var>K</var><sub>EF</sub> window over designs that peaked at a single point.
 
-<figure class="source-figure source-figure--wide">
+<figure class="source-figure source-figure--wide source-figure--margin-caption">
   <div class="source-figure__frame">
     <img src="{{ '/assets/projects/noise-shaping-sar-adc/mod3-ciff-ef-osr8-sensitivity.png' | relative_url }}" alt="Sensitivity sweep showing simulated SQNR versus K_EF for a third-order CIFF-EF noise-shaping SAR candidate at OSR 8, with a narrow peak near 100dB and a 96dB reference line." width="751" height="669" loading="lazy" decoding="async">
   </div>
-  <figcaption><strong>SQNR vs. <var>K</var><sub>EF</sub> for a third-order CIFF–EF candidate at OSR 8.</strong> Peak SQNR reaches ~100.2dB at <span class="math-inline"><var>K</var><sub>EF</sub> = 1.87</span> (4dB above the 96dB target), yet drops below 96dB once <var>K</var><sub>EF</sub> nears 1.99. This shows why plateau width matters more than peak height.</figcaption>
+  <figcaption><strong>Gain tolerance.</strong> SQNR vs. <var>K</var><sub>EF</sub> for a third-order CIFF–EF candidate at OSR 8. Peak SQNR reaches ~100.2dB at <span class="math-inline"><var>K</var><sub>EF</sub> = 1.87</span> (4dB above the 96dB target), yet drops below 96dB once <var>K</var><sub>EF</sub> nears 1.99. This shows why plateau width matters more than peak height.</figcaption>
 </figure>
 
 ## Results

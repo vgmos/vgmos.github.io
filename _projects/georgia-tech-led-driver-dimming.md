@@ -62,7 +62,7 @@ Across nearly the entire brightness range, analog dimming is more efficient than
 
 At low regulated current, the converter enters **discontinuous conduction mode (DCM)**: each switching cycle transfers a smaller magnetic packet, inductor current returns to zero, and the stage idles while <var>C</var><sub>O</sub> sustains the string. Extending that idle interval gives the analytical model a 0–100% analog dimming range; in hardware, current-sense offset, noise, and the LED's minimum emission threshold bound the dim end.
 
-<figure class="source-figure source-figure--wide">
+<figure class="source-figure source-figure--wide source-figure--margin-caption">
   <div class="source-figure__frame">
     <img src="{{ '/assets/projects/led-driver-dimming/luminous-efficiency.png' | relative_url }}" alt="Original IECON luminous-efficiency plot showing analog dimming peaking near 93 lumens per watt and PWM near 59 lumens per watt." width="1656" height="670" loading="lazy" decoding="async">
   </div>

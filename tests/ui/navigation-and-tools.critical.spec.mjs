@@ -180,16 +180,21 @@ test.describe("global navigation", () => {
       const inner = page.getByRole("radio", { name: "Inner 2", exact: true });
       await expect(top).toBeFocused();
       const labelStyles = radio => radio.evaluate(element => {
-        const style = getComputedStyle(element.nextElementSibling);
-        return { outline: style.outlineStyle, mark: style.textDecorationLine };
+        const label = element.labels[0];
+        const marker = label.querySelector(".home-hero__layer-marker");
+        return {
+          outline: getComputedStyle(element.nextElementSibling).outlineStyle,
+          marked: Boolean(marker && marker.getBoundingClientRect().width > 0 && getComputedStyle(marker).borderTopStyle === "solid"),
+        };
       });
-      expect(await labelStyles(top)).toEqual({ outline: "none", mark: "underline" });
+      expect(await labelStyles(top)).toEqual({ outline: "none", marked: true });
       await page.keyboard.press("ArrowRight");
       await expect(inner).toBeFocused();
-      expect(await labelStyles(inner)).toEqual({ outline: "solid", mark: "underline" });
+      expect(await labelStyles(inner)).toEqual({ outline: "solid", marked: true });
+      expect((await labelStyles(top)).marked).toBe(false);
       await top.tap();
       await expect(top).toBeChecked();
-      expect(await labelStyles(top)).toEqual({ outline: "none", mark: "underline" });
+      expect(await labelStyles(top)).toEqual({ outline: "none", marked: true });
     });
   });
 

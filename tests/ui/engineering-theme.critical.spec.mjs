@@ -24,7 +24,7 @@ const pages = [
   ["loss-workspace", BUCK_LOSS_V2_ROUTE],
 ].filter(([, route]) => LOSS_TOOL_SERVED || !route.startsWith("/tools/buck-losses/"));
 
-test("the homepage index keeps institution context and places publication links responsively", async ({ page }) => {
+test("the reading index keeps titles, institutions and papers together at every width", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await settleVisualPage(page);
@@ -42,35 +42,33 @@ test("the homepage index keeps institution context and places publication links 
     "Ideal-component model",
   ]);
 
-  for (const width of [1440, 390, 320]) {
+  for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const layout = await index.evaluate((section) => {
       const hero = document.querySelector(".home-hero").getBoundingClientRect();
       const list = section.querySelector(".item-list");
       const rows = [...list.querySelectorAll(".list-item")];
-      const publicationPositions = [...list.querySelectorAll(".project-publications")].map((citations) => {
-        const group = citations.getBoundingClientRect();
-        const title = citations.closest(".list-item").querySelector("h3").getBoundingClientRect();
-        return {
-          besideTitle: group.left >= title.right && group.top < title.bottom,
-          belowTitle: group.top >= title.bottom,
-        };
-      });
       return {
         firstRowGap: rows[0].getBoundingClientRect().top - hero.bottom,
         listBorder: getComputedStyle(list).borderTopWidth,
-        mobileOrder: rows.every((row) => row.querySelector(".item-meta").getBoundingClientRect().bottom
-          <= row.querySelector("h3").getBoundingClientRect().top),
-        publicationPositions,
+        titlesLead: rows.every((row) => {
+          const heading = row.querySelector("h3");
+          const title = heading.getBoundingClientRect();
+          const affiliation = row.querySelector(".item-meta").getBoundingClientRect();
+          return heading === row.firstElementChild && affiliation.top >= title.bottom &&
+            Math.abs(affiliation.left - title.left) < 1;
+        }),
+        papersGrouped: [...list.querySelectorAll(".project-publications")].every((papers) => {
+          const affiliation = papers.previousElementSibling.getBoundingClientRect();
+          const first = papers.querySelector("a").getBoundingClientRect();
+          return first.left >= affiliation.right && first.top < affiliation.bottom;
+        }),
       };
     });
     expect(Math.abs(layout.firstRowGap), `${width}px homepage index gap`).toBeLessThan(1);
     expect(layout.listBorder).toBe("0px");
-    if (width <= 390) expect(layout.mobileOrder).toBe(true);
-    expect(layout.publicationPositions).toHaveLength(3);
-    for (const position of layout.publicationPositions) {
-      expect(width <= 390 ? position.belowTitle : position.besideTitle).toBe(true);
-    }
+    expect(layout.titlesLead, `${width}px title and affiliation order`).toBe(true);
+    expect(layout.papersGrouped, `${width}px institution and first publication`).toBe(true);
   }
 
   await page.addStyleTag({ content: "html { font-size: 200%; }" });
@@ -95,6 +93,93 @@ test("the homepage index keeps institution context and places publication links 
     const link = projectHeader.getByRole("link", { name: publication, exact: true });
     await expect(link).toHaveAttribute("href", `https://doi.org/${doi}`);
     await expect(link.locator("time")).toHaveAttribute("datetime", datetime);
+  }
+});
+
+const marginPlots = [
+  {
+    route: "/projects/georgia-tech-noise-shaping-sar-adc/",
+    asset: "mod3-ciff-ef-osr8-sensitivity.png",
+    originalWidth: 751,
+    explanation: /Gain tolerance.*100\.2dB.*1\.87.*96dB.*1\.99/,
+  },
+  {
+    route: "/projects/georgia-tech-led-driver-dimming/",
+    asset: "luminous-efficiency.png",
+    originalWidth: 1656,
+    explanation: /Fig\. 9\. Luminous efficiency.*93lm\/W.*59lm\/W/,
+    credit: {
+      name: "IECON 2021",
+      href: "https://rincon-mora.gatech.edu/publicat/cnfs/iecon21dim.pdf#page=2",
+    },
+  },
+  {
+    route: "/projects/technion-y-flash/",
+    asset: "y-flash-dac-output.png",
+    originalWidth: 1956,
+    explanation: /My simulated DAC response, before and after training.*uniform 4-bit staircase/,
+  },
+];
+
+function marginPlot(page, asset) {
+  return page.locator(".project-body figure").filter({
+    has: page.locator(`img[src$="/${asset}"]`),
+  });
+}
+
+async function measureCaptionLayout(figure) {
+  return figure.evaluate(element => {
+    const frame = element.querySelector(".source-figure__frame").getBoundingClientRect();
+    const caption = element.querySelector(":scope > figcaption");
+    const note = caption.getBoundingClientRect();
+    return {
+      beside: note.left > frame.right && Math.abs(note.top - frame.top) < 1,
+      below: note.top >= frame.bottom,
+      imageWidth: element.querySelector("img").getBoundingClientRect().width,
+      overflow: caption.scrollWidth - caption.clientWidth,
+      fontSize: parseFloat(getComputedStyle(caption).fontSize),
+    };
+  });
+}
+
+test("selected figure captions move beside readable plots when the article has room", async ({ page }) => {
+  for (const plot of marginPlots) {
+    await page.setViewportSize({ width: 1440, height: 930 });
+    await page.goto(plot.route);
+    const figure = marginPlot(page, plot.asset);
+    const caption = figure.locator(":scope > figcaption");
+    const image = figure.locator("img");
+    const trigger = figure.getByRole("button", { name: /^Inspect figure:/ });
+    await expect(caption).toHaveCount(1);
+    await expect(caption).toContainText(plot.explanation);
+    await expect(trigger).toBeVisible();
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toHaveJSProperty("naturalWidth", plot.originalWidth);
+    const desktop = await measureCaptionLayout(figure);
+    expect(desktop, plot.route).toMatchObject({ beside: true, overflow: 0 });
+    expect(desktop.imageWidth, plot.route).toBeGreaterThan(520);
+
+    await trigger.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAccessibleDescription(plot.explanation);
+    await expect(dialog.locator("img")).toHaveAttribute("src", await image.getAttribute("src"));
+    await expect(dialog.locator("img")).toHaveJSProperty("naturalWidth", plot.originalWidth);
+    if (plot.credit) {
+      await expect(caption.getByRole("link", { name: plot.credit.name })).toHaveAttribute("href", plot.credit.href);
+      await expect(dialog.getByRole("link", { name: plot.credit.name })).toHaveAttribute("href", plot.credit.href);
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    for (const [width, textScale] of [[960, 100], [390, 100], [1440, 200], [320, 200]]) {
+      await page.setViewportSize({ width, height: 930 });
+      await page.evaluate(scale => { document.documentElement.style.fontSize = `${scale}%`; }, textScale);
+      const inline = await measureCaptionLayout(figure);
+      expect(inline, `${plot.route}, ${width}px at ${textScale}%`).toMatchObject({ below: true, overflow: 0 });
+      expect(inline.fontSize).toBeCloseTo(desktop.fontSize * textScale / 100, 1);
+    }
   }
 });
 
@@ -144,6 +229,26 @@ for (const [width, desktop] of [[1440, true], [390, false]]) {
 
 test.describe("project articles without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("selected figures retain their margin captions and original images without JavaScript", async ({ page }) => {
+    for (const plot of marginPlots) {
+      await page.setViewportSize({ width: 1440, height: 930 });
+      await page.goto(plot.route);
+      const figure = marginPlot(page, plot.asset);
+      const image = figure.getByRole("img");
+      const caption = figure.locator(":scope > figcaption");
+      await image.scrollIntoViewIfNeeded();
+      await expect(image).toHaveAccessibleName(/\S/);
+      await expect(image).toHaveJSProperty("naturalWidth", plot.originalWidth);
+      await expect(caption).toContainText(plot.explanation);
+      if (plot.credit) {
+        await expect(caption.getByRole("link", { name: plot.credit.name })).toHaveAttribute("href", plot.credit.href);
+      }
+      expect(await measureCaptionLayout(figure), plot.route).toMatchObject({ beside: true, overflow: 0 });
+      await page.setViewportSize({ width: 390, height: 930 });
+      expect(await measureCaptionLayout(figure), plot.route).toMatchObject({ below: true, overflow: 0 });
+    }
+  });
 
   test("collapsed contents lead to real sections and articles reflow at 320px with 200% text", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 760 });

@@ -33,6 +33,10 @@
     var bufferTimer;
     var layerRequest = 0;
     var layerFades = new Set();
+    var layerMarker = document.createElement("i");
+    var markerMotion = null;
+    layerMarker.className = "home-hero__layer-marker";
+    layerMarker.setAttribute("aria-hidden", "true");
 
     if (motion.matches || !canPlay) boardAtRest = true;
     if (boardAtRest) angle.media = "not all";
@@ -41,10 +45,30 @@
     checkLayer(copperLayerIndex);
 
     function checkLayer(index) {
-      layerChoices[index].checked = true;
-      layerChoices.forEach(function (choice) {
-        choice.tabIndex = choice.checked ? 0 : -1;
+      var choice = layerChoices[index];
+      choice.checked = true;
+      layerChoices.forEach(function (input) {
+        input.tabIndex = input.checked ? 0 : -1;
       });
+      var label = choice.labels[0];
+      if (layerMarker.parentElement === label) return;
+
+      // Start from the visible position, including a transition interrupted by another selection.
+      var canMove = layerMarker.isConnected && !copperControls.hidden && !document.hidden &&
+        !motion.matches && typeof layerMarker.animate === "function";
+      var from = canMove && layerMarker.getBoundingClientRect();
+      if (markerMotion) markerMotion.cancel();
+      label.appendChild(layerMarker);
+      if (from && from.width) {
+        var to = layerMarker.getBoundingClientRect();
+        if (to.width) {
+          var offset = "translate(" + (from.left - to.left) + "px, " + (from.top - to.top) + "px)";
+          markerMotion = layerMarker.animate([
+            { transform: offset + " scaleX(" + (from.width / to.width) + ")" },
+            { transform: "none" }
+          ], { duration: 215, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+        }
+      }
     }
 
     function syncControls() {
@@ -129,6 +153,8 @@
     }
 
     function settleLayers() {
+      if (markerMotion) markerMotion.cancel();
+      markerMotion = null;
       layerFades.forEach(function (animation) { animation.cancel(); });
       layerFades.clear();
       if (copper.childElementCount > 1) copper.replaceChildren(copper.lastElementChild);
@@ -423,6 +449,156 @@
     };
   }
 
+  function createNoiseFrame(image) {
+    var canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.className = "noise-figure__highlight";
+    canvas.setAttribute("aria-hidden", "true");
+
+    try {
+      var context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) return null;
+      context.drawImage(image, 0, 0);
+      var original = context.getImageData(0, 0, canvas.width, canvas.height);
+      var pixels = original.data;
+      var offsets = { "0A": [], "1A": [], "2.5A": [] };
+      // Stay inside the printed chart rectangle and leave its lower-left test conditions untouched.
+      for (var i = 0; i < pixels.length; i += 4) {
+        var red = pixels[i];
+        var green = pixels[i + 1];
+        var blue = pixels[i + 2];
+        if (Math.max(red, green, blue) - Math.min(red, green, blue) < 18) continue;
+        var pixel = i / 4;
+        var column = pixel % canvas.width;
+        var row = Math.floor(pixel / canvas.width);
+        var inTestConditions = column <= 630 && row >= 464;
+        if (column < 110 || column > 751 || row < 15 || row > 535 || inTestConditions) continue;
+        var trace = red > green && red > blue ? "0A" : blue > green ? "1A" : "2.5A";
+        offsets[trace].push(i);
+      }
+      var output = context.createImageData(canvas.width, canvas.height);
+      var plot = document.createElement("span");
+      plot.className = "noise-figure__plot";
+      image.replaceWith(plot);
+      plot.append(image, canvas);
+      return { canvas: canvas, context: context, original: original, output: output, offsets: offsets };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function paintNoiseTrace(frame, selected) {
+    var pixels = frame.output.data;
+    pixels.set(frame.original.data);
+    Object.keys(frame.offsets).forEach(function (trace) {
+      if (trace === selected) return;
+      frame.offsets[trace].forEach(function (i) {
+        var gray = 0.21 * pixels[i] + 0.72 * pixels[i + 1] + 0.07 * pixels[i + 2];
+        pixels[i] = pixels[i + 1] = pixels[i + 2] = 100 + 0.60 * gray;
+      });
+    });
+    frame.context.putImageData(frame.output, 0, 0);
+  }
+
+  function enhanceNoiseFigure(main, signal) {
+    var figure = main.querySelector("[data-noise-figure]");
+    if (!figure) return;
+    var image = figure.querySelector("img");
+    var choices = Array.from(figure.querySelectorAll("[data-noise-trace]"));
+    var reset = figure.querySelector("[data-noise-reset]");
+    var status = figure.querySelector("[data-noise-status]");
+    var allTraces = status.textContent;
+    var path = window.location.pathname;
+    var frame = null;
+    var selected = null;
+    var observer = null;
+    var saved = choices.find(function (choice) {
+      return history.state && choice.dataset.noiseTrace === history.state.lt83402NoiseTrace;
+    });
+
+    function leaveOriginalVisible() {
+      var inspector = figure.querySelector("[data-figure-inspect]");
+      if (inspector && choices.includes(document.activeElement)) inspector.focus({ preventScroll: true });
+      choices.forEach(function (choice) { choice.disabled = true; });
+      reset.hidden = true;
+      status.textContent = "Trace selection unavailable. Showing all three load traces.";
+    }
+
+    function choose(choice, remember) {
+      if (remember) {
+        saved = null;
+        if (observer) observer.disconnect();
+        observer = null;
+      }
+      var trace = choice && choice.dataset.noiseTrace;
+      if (choice) {
+        if (!frame) frame = createNoiseFrame(image);
+        if (!frame) {
+          leaveOriginalVisible();
+          return;
+        }
+        paintNoiseTrace(frame, trace);
+      }
+      if (frame) frame.canvas.hidden = !choice;
+      selected = choice;
+      choices.forEach(function (option) {
+        option.setAttribute("aria-pressed", String(option === selected));
+      });
+      reset.disabled = !choice;
+      status.textContent = trace ? trace + " load trace emphasized." : allTraces;
+
+      if (remember && window.location.pathname === path) {
+        try {
+          var state = Object.assign({}, history.state);
+          if (trace) state.lt83402NoiseTrace = trace;
+          else delete state.lt83402NoiseTrace;
+          history.replaceState(state, "");
+        } catch (error) {}
+      }
+    }
+
+    function restoreWhenVisible() {
+      if (!saved || observer || !image.naturalWidth) return;
+      var choice = saved;
+      saved = null;
+      choose(choice, false);
+    }
+
+    function enableChoices() {
+      if (!image.naturalWidth) return;
+      choices.forEach(function (choice) { choice.disabled = false; });
+      reset.hidden = false;
+      restoreWhenVisible();
+    }
+
+    if (saved && typeof window.IntersectionObserver === "function") {
+      observer = new window.IntersectionObserver(function (entries) {
+        if (!observer || !entries.some(function (entry) { return entry.isIntersecting; })) return;
+        observer.disconnect();
+        observer = null;
+        restoreWhenVisible();
+      });
+      observer.observe(figure);
+    }
+    if (image.complete) enableChoices();
+    else image.addEventListener("load", enableChoices, { once: true, signal: signal });
+    choices.forEach(function (choice) {
+      choice.addEventListener("click", function () {
+        choose(choice === selected ? null : choice, true);
+      }, { signal: signal });
+    });
+    reset.addEventListener("click", function () {
+      if (selected && document.activeElement === reset) selected.focus({ preventScroll: true });
+      choose(null, true);
+    }, { signal: signal });
+    signal.addEventListener("abort", function () {
+      if (observer) observer.disconnect();
+      observer = null;
+      if (frame) frame.canvas.remove();
+    }, { once: true });
+  }
+
   function enhanceProjectContents(main, mount) {
     var nav = main.querySelector(".project-contents");
     if (!nav) return;
@@ -517,6 +693,7 @@
     enhanceProjectContents(main, mount);
     enhanceBoardTurntable(main, mount);
     enhanceFigures(main, mount);
+    enhanceNoiseFigure(main, mount.controller.signal);
     // WebKit does not consistently scroll a focused overflow region with arrow keys.
     main.addEventListener("keydown", function (event) {
       if (!event.target.matches(".project-table, .project-equation") || event.altKey || event.ctrlKey || event.metaKey) return;

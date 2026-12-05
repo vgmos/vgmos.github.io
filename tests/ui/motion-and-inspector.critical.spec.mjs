@@ -28,20 +28,20 @@ const INDEX_TITLE_ROUTES = [
 const INDEX_PUBLICATIONS = [
   {
     project: "/projects/georgia-tech-led-driver-dimming/",
-    papers: [["IEEE IECON, Oct 2021", "2021-10", "10.1109/IECON48115.2021.9589840"]],
+    papers: [["IEEE IECON · Oct 2021", "2021-10", "10.1109/IECON48115.2021.9589840"]],
   },
   {
     project: SAR_PROJECT,
     papers: [
-      ["IEEE ISSCC, Feb 2021", "2021-02", "10.1109/ISSCC42613.2021.9365990"],
-      ["IEEE JSSC, Dec 2021", "2021-12", "10.1109/JSSC.2021.3108620"],
+      ["IEEE ISSCC · Feb 2021", "2021-02", "10.1109/ISSCC42613.2021.9365990"],
+      ["IEEE JSSC · Dec 2021", "2021-12", "10.1109/JSSC.2021.3108620"],
     ],
   },
   {
     project: "/projects/technion-y-flash/",
     papers: [
-      ["Nature Electronics, Dec 2019", "2019-12", "10.1038/s41928-019-0331-1"],
-      ["DATE, Mar 2020", "2020-03", "10.23919/DATE48585.2020.9116354"],
+      ["Nature Electronics · Dec 2019", "2019-12", "10.1038/s41928-019-0331-1"],
+      ["DATE · Mar 2020", "2020-03", "10.23919/DATE48585.2020.9116354"],
     ],
   },
 ];
@@ -389,6 +389,10 @@ test.describe("released PCB copper layers", () => {
       }
       else if (label !== "Top") await choice.tap();
       await expect(choice).toBeChecked();
+      expect(await choice.evaluate(input => {
+        const marker = input.labels[0].querySelector(".home-hero__layer-marker");
+        return marker?.getBoundingClientRect().width > 0 && marker.getAnimations().length === 0;
+      })).toBe(true);
       const image = page.getByRole("img", { name: `${label} copper layer of the LT83402 evaluation board, viewed from above.` });
       await expect(image).toHaveAttribute("src", new RegExp(`lt83402-copper-${file}\\.webp$`));
       await expect.poll(() => image.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([960, 640]);
@@ -519,16 +523,21 @@ test.describe("released PCB copper layers", () => {
     await expect(overlay).toHaveCSS("opacity", "0");
   });
 
-  test("a new layer starts as soon as it decodes, even during an earlier dissolve", async ({ page }) => {
+  test("a new layer interrupts the selection marker and starts as soon as the artwork decodes", async ({ page }) => {
     await page.addInitScript(() => {
       const animate = Element.prototype.animate;
       window.copperFades = [];
+      window.selectionMoves = [];
       Element.prototype.animate = function (frames, options) {
         const animation = animate.call(this, frames, options);
         if (this.matches("[data-board-copper] img")) {
           animation.pause();
           animation.currentTime = 70;
           window.copperFades.push(animation);
+        } else if (this.matches(".home-hero__layer-marker")) {
+          animation.pause();
+          animation.currentTime = options.duration / 2;
+          window.selectionMoves.push(animation);
         }
         return animation;
       };
@@ -544,6 +553,8 @@ test.describe("released PCB copper layers", () => {
     await settlePage(page);
 
     await page.getByRole("radio", { name: "Inner 2", exact: true }).tap();
+    const marker = page.locator(".home-hero__layer-marker");
+    expect(await marker.evaluate(el => el.getBoundingClientRect().left < el.parentElement.getBoundingClientRect().left)).toBe(true);
     await expect(art).toHaveCount(2);
     await expect(art.first()).toHaveAttribute("aria-hidden", "true");
     const opacities = await art.evaluateAll(images => images.map(image => Number(getComputedStyle(image).opacity)));
@@ -557,6 +568,9 @@ test.describe("released PCB copper layers", () => {
     await page.getByRole("radio", { name: "Bottom", exact: true }).tap();
     await expect(page.getByRole("img", { name: /^Bottom copper layer/ })).toBeVisible();
     await expect(copper).not.toHaveAttribute("aria-busy");
+    expect(await page.evaluate(() => window.selectionMoves.map(motion => motion.playState))).toEqual(["idle", "idle", "paused"]);
+    await page.evaluate(() => window.selectionMoves.at(-1).finish());
+    expect(await marker.evaluate(el => Math.abs(el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left))).toBeLessThan(1);
     await expect(art).toHaveCount(4);
     await expect(page.getByRole("img", { name: /copper layer of the LT83402/ })).toHaveCount(1);
     // Finishing an earlier animation must leave the most recent selection in front.
@@ -634,6 +648,172 @@ test.describe("published display equations", () => {
         expect(fits, `${route} equation stays within the article column`).toBe(true);
       }
     }
+  });
+});
+
+test.describe("LT83402 noise traces", () => {
+  const originalPlot = /lt83402-rev1-p11-fig4-noise-load\.png$/;
+  const measurements = ["0A 3.31µV RMS", "1A 3.32µV RMS", "2.5A 2.80µV RMS"];
+  const plotSource = "https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=11";
+
+  test("selects the printed trace without changing the axes or the inspectable original", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(LT83402_PROJECT_ROUTE);
+    const figure = page.locator(".noise-figure");
+    const group = figure.getByRole("group", { name: "Integrated noise (10Hz–100kHz)" });
+    const choices = measurements.map(name => group.getByRole("button", { name, exact: true }));
+    const image = figure.locator("img");
+    const highlight = figure.locator("canvas");
+    const reset = figure.getByRole("button", { name: "Show all" });
+    await image.scrollIntoViewIfNeeded();
+    await expect(choices[0]).toBeEnabled();
+    await expect(highlight).toHaveCount(0);
+    await expect(reset).toBeDisabled();
+
+    // Sample the original legend, one plotted point per trace, a grid line and the white margin.
+    const samples = [
+      { at: [150, 73], trace: 0, original: [138, 43, 65], muted: 139 },
+      { at: [150, 101], trace: 1, original: [71, 152, 199], muted: 183 },
+      { at: [150, 130], trace: 2, original: [50, 115, 111], muted: 161 },
+      { at: [250, 340], trace: 0, original: [129, 42, 61], muted: 137 },
+      { at: [250, 350], trace: 1, original: [61, 151, 201], muted: 181 },
+      { at: [530, 373], trace: 2, original: [39, 95, 84], muted: 149 },
+      { at: [29, 243], original: [70, 67, 88] },
+      { at: [204, 502], original: [126, 117, 100] },
+      { at: [110, 300], original: [2, 2, 2] },
+      { at: [5, 5], original: [255, 255, 255] },
+    ];
+    for (const [index, choice] of choices.entries()) {
+      await choice.press("Space");
+      await expect(choice).toHaveAttribute("aria-pressed", "true");
+      await expect(group.locator('[aria-pressed="true"]')).toHaveCount(1);
+      for (const readout of choices) await expect(readout).toBeVisible();
+      const pixels = await highlight.evaluate((canvas, points) => {
+        const context = canvas.getContext("2d");
+        return points.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data]);
+      }, samples.map(sample => sample.at));
+      expect(pixels).toEqual(samples.map(({ trace, original, muted }) =>
+        trace === undefined || trace === index ? [...original, 255] : [muted, muted, muted, 255]));
+      expect(await highlight.boundingBox()).toEqual(await image.boundingBox());
+    }
+
+    const inspect = figure.getByRole("button", { name: "Inspect figure: Noise across load" });
+    await inspect.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Figure inspector" });
+    await expect(dialog.locator("img")).toHaveAttribute("src", originalPlot);
+    await expect(dialog.locator("img")).toBeVisible();
+    await expect(dialog.locator("canvas")).toHaveCount(0);
+    await expect(dialog.getByRole("link", { name: "Rev. 1, Figure 4" })).toHaveAttribute("href", plotSource);
+    await page.keyboard.press("Escape");
+    await expect(inspect).toBeFocused();
+
+    await choices[2].press("Enter");
+    await expect(highlight).toBeHidden();
+    await expect(group.locator('[aria-pressed="true"]')).toHaveCount(0);
+    await choices[1].press("Space");
+    await reset.press("Enter");
+    await expect(highlight).toBeHidden();
+    await expect(image).toBeVisible();
+    await expect(choices[1]).toBeFocused();
+    await expect(figure.getByRole("status")).toHaveText("Showing all three load traces.");
+  });
+
+  test.describe("touch input", () => {
+    test.use({ hasTouch: true });
+
+    test("restores the selected trace on soft Back and keeps a fresh entry unfiltered", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 780 });
+      await page.goto(LT83402_PROJECT_ROUTE);
+      const figure = page.locator(".noise-figure");
+      const selected = figure.getByRole("button", { name: measurements[2] });
+      await figure.locator("img").scrollIntoViewIfNeeded();
+      await selected.tap();
+      await expect(selected).toHaveAttribute("aria-pressed", "true");
+      const targets = await figure.locator(".noise-figure__choice, .noise-figure__reset").evaluateAll(buttons =>
+        buttons.map(button => [button.getBoundingClientRect().width, button.getBoundingClientRect().height]));
+      expect(targets).toHaveLength(4);
+      for (const [width, height] of targets) {
+        expect(width).toBeGreaterThanOrEqual(44);
+        expect(height).toBeGreaterThanOrEqual(44);
+      }
+      expect((await pageOverflow(page)).scrollWidth).toBeLessThanOrEqual(321);
+
+      await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "About" }).tap();
+      await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+      await expect(figure).toHaveCount(0);
+      await page.goBack();
+      await expect(selected).toHaveAttribute("aria-pressed", "true");
+      await expect(figure.locator("canvas")).toBeVisible();
+      await page.goForward();
+      await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+      await expect(figure).toHaveCount(0);
+
+      await page.getByRole("link", { name: "Vasu Gupta", exact: true }).tap();
+      await page.getByRole("link", { name: "LT83402: 42V Low-Noise Buck Regulator", exact: true }).tap();
+      await expect(selected).toHaveAttribute("aria-pressed", "false");
+      await expect(figure.locator("canvas")).toHaveCount(0);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await figure.locator("img").scrollIntoViewIfNeeded();
+      await selected.tap();
+      await expect(figure.locator("canvas")).toBeVisible();
+      await expect(selected).toHaveCSS("transition-duration", "0s");
+
+      await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+      await page.evaluate(() => document.fonts.ready);
+      const bandFits = await figure.locator(".noise-figure__band").evaluate(label => {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const toolbar = label.closest(".noise-figure__toolbar").getBoundingClientRect();
+        return range.getClientRects().length === 1 && range.getBoundingClientRect().right <= toolbar.right;
+      });
+      expect(bandFits).toBe(true);
+      expect((await pageOverflow(page)).scrollWidth).toBeLessThanOrEqual(321);
+    });
+  });
+
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("a bookmark exposes the original chart, three readings, and ADI credit", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 780 });
+      await page.goto(`${LT83402_PROJECT_ROUTE}#noise-across-load`);
+      const figure = page.locator("#noise-across-load");
+      const toolbar = figure.locator(".noise-figure__toolbar");
+      await expect(toolbar).toBeInViewport();
+      await expect.poll(() => toolbar.evaluate(element =>
+        element.getBoundingClientRect().top - document.querySelector(".site-header").getBoundingClientRect().bottom
+      )).toBeGreaterThanOrEqual(0);
+      for (const name of measurements) {
+        const reading = figure.getByRole("button", { name, exact: true });
+        await expect(reading).toBeVisible();
+        await expect(reading).toBeDisabled();
+      }
+      const image = figure.locator("img");
+      await image.scrollIntoViewIfNeeded();
+      await expect(image).toHaveAttribute("src", originalPlot);
+      await image.evaluate(element => element.decode());
+      await expect(image).toBeVisible();
+      await expect(figure.getByRole("link", { name: "Rev. 1, Figure 4" })).toHaveAttribute("href", plotSource);
+      await expect(figure.getByRole("button", { name: "Show all" })).toHaveCount(0);
+      await expect(figure.locator("canvas")).toHaveCount(0);
+    });
+  });
+
+  test("leaves the original usable if canvas readback is blocked", async ({ page }) => {
+    await page.addInitScript(() => {
+      CanvasRenderingContext2D.prototype.getImageData = () => { throw new Error("Readback blocked"); };
+    });
+    await page.goto(LT83402_PROJECT_ROUTE);
+    const figure = page.locator(".noise-figure");
+    const choice = figure.getByRole("button", { name: measurements[0] });
+    await figure.locator("img").scrollIntoViewIfNeeded();
+    await expect(choice).toBeEnabled();
+    await choice.press("Enter");
+    await expect(choice).toBeDisabled();
+    await expect(figure.getByRole("status")).toHaveText("Trace selection unavailable. Showing all three load traces.");
+    await expect(figure.locator("canvas")).toHaveCount(0);
+    await expect(figure.locator("img")).toBeVisible();
+    await expect(figure.getByRole("button", { name: "Inspect figure: Noise across load" })).toBeFocused();
   });
 });
 
