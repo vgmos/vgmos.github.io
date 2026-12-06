@@ -872,7 +872,7 @@ test.describe("project figure inspector", () => {
         "Noise at rated load 2.80µV RMS at 2.5A 5.64µV RMS at 5A",
         "Input / output 12V / 3.3V 12V / 1V",
         "Switching frequency 2MHz 2MHz",
-        "Inductor / nominal output capacitance 2.2µH / 88µF 0.47µH / 183.4µF",
+        "Inductor / nominal output capacitance 2.2µH / 88µF 0.47µH / 185.9µF",
         "SET capacitor 1µF 2.2µF",
       ]) await expect(comparison.getByRole("row", { name: row, exact: true })).toBeVisible();
       await expect(comparison).not.toContainText("1.93");
@@ -988,9 +988,18 @@ test.describe("project figure inspector", () => {
     });
   });
 
-  test("soft navigation mounts the LT83402 inspector only on the article", async ({ page }) => {
+  test("soft navigation keeps the LT83402 metadata and inspector with the article", async ({ page }) => {
+    const readMetadata = () => page.evaluate(() => ({
+      structuredData: JSON.parse(document.querySelector("head script[type='application/ld+json']").textContent),
+      preview: document.querySelector("meta[property='og:image']").content,
+      twitterImage: document.querySelector("meta[property='twitter:image']").content,
+      published: document.querySelector("meta[property='article:published_time']")?.content ?? null
+    }));
+    await page.goto(LT83402_PROJECT_ROUTE);
+    const articleMetadata = await readMetadata();
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePage(page);
+    const homeMetadata = await readMetadata();
     const dialog = page.locator("dialog[data-figure-inspector]");
     await expect(dialog).toHaveCount(0);
     await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(0);
@@ -999,6 +1008,7 @@ test.describe("project figure inspector", () => {
 
     const triggers = page.locator("[data-figure-inspect]");
     await expect(triggers).toHaveCount(6);
+    expect(await readMetadata()).toEqual(articleMetadata);
     await expect(dialog).toHaveCount(1);
     await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(1);
     await triggers.first().click();
@@ -1010,6 +1020,7 @@ test.describe("project figure inspector", () => {
     await expect(dialog).toHaveCount(0);
     await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(0);
     await expect(page.locator("body > main.page-content")).toBeFocused();
+    expect(await readMetadata()).toEqual(homeMetadata);
 
     await page.goForward();
     await expect(page).toHaveURL((url) => url.pathname === LT83402_PROJECT_ROUTE);

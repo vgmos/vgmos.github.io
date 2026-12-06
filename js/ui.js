@@ -732,8 +732,12 @@
       "meta[property='og:description']",
       "meta[property='og:url']",
       "meta[property='og:type']",
+      "meta[property='og:image']",
+      "meta[property='article:published_time']",
       "meta[name='twitter:card']",
-      "meta[property='twitter:title']"
+      "meta[property='twitter:title']",
+      "meta[property='twitter:image']",
+      "script[type='application/ld+json']"
     ].forEach(function (selector) {
       var currentNode = document.head.querySelector(selector);
       var nextNode = doc.head.querySelector(selector);

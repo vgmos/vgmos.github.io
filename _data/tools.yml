@@ -1,4 +1,4 @@
 - title: Buck Converter Tool
   url: /tools/buck-converter/
   meta: Ideal-component model
-  summary: Trace inductor and capacitor currents across a switching cycle to see how inductance, capacitance, and load govern ripple and DCM entry.
+  summary: Enable DCM and reduce load current until the inductor current reaches zero. At fixed load, increase output capacitance to reduce voltage ripple.

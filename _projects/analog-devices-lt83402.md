@@ -8,46 +8,54 @@ kind: project
 featured: true
 status: Released
 date: 2026-09-04
-summary: A 42V, 2.5A low-noise buck regulator that I led from concept to release. Its unity-gain SET reference holds output noise to about 3µV RMS.
-description: LT83402 chip leadership, how its unity-gain SET-current reference filters output noise, and Analog Devices' published noise and switch-node characterization.
+last_modified_at: 2026-12-05
+summary: Typical output noise is 2.80µV RMS over 10Hz–100kHz at 12V in, 3.3V out, 2MHz, and 2.5A. Direct sensing gives unity gain from SET to the output at low frequencies.
+description: "Vasu Gupta led LT83402 development at Analog Devices. He explains how SET filtering affects output noise and compares published noise spectra and switch-node rising edges."
 image: /assets/projects/lt83402/lt83402-package.png
 board_figure:
   src: /assets/projects/lt83402/lt83402-board-poster.webp
-  alt: Angled view of the LT83402 evaluation board showing its inductor, terminals, and component placements.
+  alt: Angled view of the LT83402 evaluation board with its power inductor and silver test terminals.
   caption: EVAL-LT83402-AZ evaluation board
   url: https://www.analog.com/en/resources/evaluation-hardware-and-software/evaluation-boards-kits/eval-lt83401-az-eval-lt83402-az.html
 specifications:
   - label: Input voltage
     value: 2.8–42V
-  - label: SET current
+  - label: Nominal SET current
     value: 100µA
   - label: Package
-    value: 3mm × 2mm
+    value: 3mm × 2mm LFCSP
 ---
 
-Switching regulators usually sit upstream of a low-dropout linear regulator (LDO) whenever a rail powers sensitive RF, precision analog, or sensor loads. This is because a conventional buck amplifies its internal reference noise and injects switching artifacts onto the rail. The [LT83402](https://www.analog.com/en/products/lt83402.html) is a 2.8–42V, 2.5A synchronous buck regulator in a 3mm × 2mm Silent Switcher 3 package designed to deliver microvolt-level baseband noise without a following LDO.
+An LDO after a buck needs headroom, and its ripple rejection varies with frequency. The 2.5A [LT83402](https://www.analog.com/en/products/lt83402.html) Silent Switcher 3 synchronous buck can power RF, sensor, and precision analog loads directly if its baseband noise, ripple, and load-step excursions meet each load's requirements.
 
-I led the chip from concept and design reviews through layout, validation, silicon debug, and release alongside colleagues across applications, validation, test, and qualification ([release post](https://www.linkedin.com/posts/vgmos_analogdevices-powerelectronics-lownoise-activity-7391518741676638208-qXI3)). Every curve and specification below comes from Analog Devices' published characterization.
+I led the LT83402 from concept through silicon debug and [release](https://www.linkedin.com/posts/vgmos_analogdevices-powerelectronics-lownoise-activity-7391518741676638208-qXI3) with teams in applications, validation, test, and qualification. The application schematics, noise spectra, and switch-node captures below come from the published Analog Devices data sheets.
 
 <figure class="source-figure source-figure--compact">
   <div class="source-figure__frame">
-    <img src="{{ '/assets/projects/lt83402/lt83402-package.png' | relative_url }}" alt="Analog Devices illustration of the LT83402 package, showing its top and underside." width="1100" height="759" loading="lazy" decoding="async">
+    <img src="{{ '/assets/projects/lt83402/lt83402-package.png' | relative_url }}" alt="Package illustration of the LT83402 15-lead LFCSP, showing the top and underside pads." width="1100" height="759" loading="lazy" decoding="async">
   </div>
-  <figcaption><strong>LT83402 package illustration.</strong> Source: <a href="https://www.analog.com/en/products/lt83402.html">Analog Devices</a>.</figcaption>
+  <figcaption><strong>LT83402 15-lead LFCSP package illustration, top and underside.</strong> Source: <a href="https://www.analog.com/en/products/lt83402.html">Analog Devices</a>.</figcaption>
 </figure>
 
-## Why the <span class="technical-term">SET</span>-pin path stays quiet
+## Filtering noise at <span class="technical-term">SET</span> {#why-the-set-pin-path-stays-quiet}
 
-In a conventional buck regulator, a resistive divider feeds a fraction of the output back to a fixed bandgap reference. That closed loop multiplies both the bandgap reference's noise and the error amplifier's input-referred noise by the noise gain <span class="math-inline">1 + <var>R</var><sub>1</sub>/<var>R</var><sub>2</sub></span> (in addition to the divider's own thermal noise). A higher output voltage therefore means higher output noise.
-
-The LT83402 removes that gain penalty across its unity-gain operating range (up to 15V output) with a current-reference architecture. A precision 100µA current out of the SET pin develops the target voltage across a single external resistor (<span class="math-inline"><var>R</var><sub>SET</sub> = 33.2kΩ</span> for 3.3V in Figure 59), and the loop senses <var>V</var><sub>OUT</sub> directly at OUTS so the output tracks SET at unity gain. Shunting <var>R</var><sub>SET</sub> with an external bypass capacitor <var>C</var><sub>SET</sub> forms a first-order RC low-pass filter at the reference input. This filter attenuates both the reference current's noise and <var>R</var><sub>SET</sub>'s thermal noise before they reach the error amplifier. A larger <var>C</var><sub>SET</sub> lowers the filter corner but slows the natural charging ramp. The IC therefore adds fast start-up circuitry that temporarily boosts the SET current while <var>V</var><sub>OUT</sub> climbs (governed via PGFB in Figure 59). See the data sheet's [output-voltage setting](https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=28) and [SET-capacitor guidance](https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=32).
+A conventional buck senses a fraction of its output. At high loop gain, the noise gain <span class="math-inline">1 + <var>R</var><sub>top</sub>/<var>R</var><sub>bottom</sub></span> multiplies reference noise, amplifier input voltage noise, and the divider's input-referred thermal noise. In Figure&nbsp;59, OUTS connects directly to the output.
 
 <figure class="source-figure source-figure--wide">
   <div class="source-figure__frame">
-    <img src="{{ '/assets/projects/lt83402/lt83402-rev1-p38-fig59-application.png' | relative_url }}" alt="LT83402 application circuit with a 2.2µH inductor, four 22µF output capacitors, and a 1µF SET capacitor." width="1042" height="540" loading="lazy" decoding="async">
+    <img src="{{ '/assets/projects/lt83402/lt83402-rev1-p38-fig59-application.png' | relative_url }}" alt="LT83402 circuit with OUTS tied to the 3.3V output and PGFB at the 280kΩ/49.9kΩ divider. A 1µF capacitor bypasses the 33.2kΩ SET resistor. The output filter uses 2.2µH and four 22µF capacitors." width="1042" height="540" loading="lazy" decoding="async">
   </div>
-  <figcaption><strong>3.3V, 2.5A application.</strong> The 2MHz noise-test circuit: paired 1µF input bypass capacitors decouple the two V<sub>IN</sub>/GND pins, a 33.2kΩ resistor and 1µF <var>C</var><sub>SET</sub> set and filter the reference, and OUTS senses <var>V</var><sub>OUT</sub> at unity gain. Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=38">LT83401/LT83402 Rev. 1, Figure 59</a>.</figcaption>
+  <figcaption><strong>3.3V, 2.5A, 2MHz noise-test circuit.</strong> The 280kΩ/49.9kΩ divider feeds PGFB for power good and fast start-up. Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=38">LT83401/LT83402 Rev. 1, Figure 59</a>.</figcaption>
 </figure>
+
+The output therefore [tracks SET](https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=28). The nominal 100µA through 33.2kΩ programs about 3.3V. With sufficient input-to-SET headroom, direct sensing supports outputs up to 15V. Higher outputs require a divider at OUTS, raising noise gain.
+
+<div class="sidenote-group">
+  <p>Above the SET pole, <var>C</var><sub>SET</sub> shunts reference and resistor noise currents to ground, reducing the noise voltage across <var>R</var><sub>SET</sub>. The same capacitance slows the output ramp. For 33.2kΩ and 1µF, data-sheet <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=35">equations&nbsp;11–12</a> give 0–90% output rise times of 76ms with normal SET charging and 1.3ms with the nominal 2.5mA fast start-up current.<sup><a class="sidenote-mark" id="set-startup-ref" href="#set-startup-note" role="doc-noteref" aria-label="Read sidenote 1 on SET start-up thresholds">1</a></sup></p>
+  <aside class="sidenote" id="set-startup-note" role="note" aria-label="Sidenote 1 on SET start-up thresholds" tabindex="-1"><sup><a class="sidenote-mark" href="#set-startup-ref" aria-label="Return to the SET start-up thresholds reference">1</a></sup> Fast charge pauses for SET − OUTS &gt;&nbsp;30mV. Fast charge latches off until shutdown or power-down once PGFB rises past 487mV (typical).</aside>
+</div>
+
+After start-up, the open SYNC/MODE pin in Figure 59 selects forced continuous mode. Inductor current can reverse, so switching continues at 2MHz even at 0A load.
 
 <figure id="noise-across-load" class="source-figure source-figure--wide noise-figure" data-noise-figure>
   <div class="source-figure__frame">
@@ -72,22 +80,29 @@ The LT83402 removes that gain penalty across its unity-gain operating range (up 
       </div>
       <span class="visually-hidden" role="status" data-noise-status>Showing all three load traces.</span>
     </div>
-    <img src="{{ '/assets/projects/lt83402/lt83402-rev1-p11-fig4-noise-load.png' | relative_url }}" alt="LT83402 noise-density curves from 10Hz to 1MHz at 0A, 1A, and 2.5A load, with integrated-noise values and test conditions shown." width="815" height="617" loading="lazy" decoding="async">
+    <img src="{{ '/assets/projects/lt83402/lt83402-rev1-p11-fig4-noise-load.png' | relative_url }}" alt="LT83402 output-noise density from 10Hz to 1MHz. The 0A and 1A traces nearly overlap. At 2.5A, the 30–60kHz peak is smaller." width="815" height="617" loading="lazy" decoding="async">
   </div>
-  <figcaption><strong>Noise across load.</strong> At 12V input, 3.3V output, 2MHz, and 25°C: 3.31, 3.32, and 2.80µV RMS at 0, 1, and 2.5A respectively, integrated over 10Hz–100kHz. Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=11">Rev. 1, Figure 4</a>.</figcaption>
+  <figcaption><strong>Noise across load.</strong> Over 10Hz–100kHz, RMS noise is 3.31µV at 0A, 3.32µV at 1A, and 2.80µV at 2.5A (12V in, 3.3V out, 2MHz, 25°C). Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=11">Rev. 1, Figure 4</a>.</figcaption>
 </figure>
 
-Read from left to right, the spectral density shows each mechanism in turn. The SET filter pole, <span class="math-inline"><var>f</var><sub>p</sub> = 1/(2π<var>R</var><sub>SET</sub>&thinsp;<var>C</var><sub>SET</sub>) ≈ 4.8Hz</span>, rolls low-frequency reference noise down to a ~3.5nV/√Hz floor around 1–3kHz. A modest hump appears near 30–60kHz, where the closed-loop gain rolls off toward crossover. Above 100kHz, the output capacitor bank pulls the density back down. Integrating the squared voltage-noise density over 10Hz–100kHz gives the noise variance. Its square root is the reported RMS baseband noise. MHz switching ripple and radiated electromagnetic interference (EMI) are separate, high-frequency measurements.
+All three traces dip to about 3.5nV/√Hz at 1–3kHz. The 0A and 1A traces nearly overlap around 30–60kHz, while the 2.5A trace has a smaller peak. The spectra extend to 1MHz; the RMS integral stops at 100kHz.
 
-## Comparing published <span class="technical-term">2MHz</span> noise against <span class="technical-term">LT83205</span>
+<div class="sidenote-group">
+  <p>In <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=11">Figure 5</a>, raising <var>C</var><sub>SET</sub> from 100nF to 1µF at 2.5A lowers integrated noise from 3.53 to 2.80µV RMS.<sup><a class="sidenote-mark" id="noise-sweep-ref" href="#noise-sweep-note" role="doc-noteref" aria-label="Read sidenote 2 on the SET RC pole">2</a></sup> At 2.2µF and 4.7µF, density near 10Hz is lower still, yet the readings are 2.81 and 2.87µV RMS, respectively. RMS noise is the square root of the integral of squared density over frequency. The 10–100Hz decade spans 90Hz. All four traces nearly coincide across the 90kHz from 10kHz to 100kHz.</p>
+  <aside class="sidenote" id="noise-sweep-note" role="note" aria-label="Sidenote 2 on the SET RC pole" tabindex="-1"><sup><a class="sidenote-mark" href="#noise-sweep-ref" aria-label="Return to the SET RC pole reference">2</a></sup> With 33.2kΩ, <span class="math-inline">1/(2π<var>R</var><sub>SET</sub>&thinsp;<var>C</var><sub>SET</sub>)</span> gives 48Hz at 100nF. At 1µF, the 4.8Hz pole lies below the 10Hz band edge.</aside>
+</div>
 
-The [LT83205](https://www.analog.com/en/products/lt83205.html) is a companion 18V, 5A Silent Switcher 3 buck regulator. Its published Figure 4 noise sweep uses the same 12V input, 2MHz switching frequency, 25°C ambient, and 10Hz–100kHz integration band.
+With SET bypassed, the [error amplifier](https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=20) is the main residual noise source. Loop gain attenuates drive-stage noise, and low phase margin can produce closed-loop peaking. A loop-gain plot gives crossover frequency and phase margin.
 
-<figure class="source-figure source-figure--wide">
+## The <span class="technical-term">LT83205</span> <span class="technical-term">2MHz</span> circuit {#comparing-published-2mhz-noise-against-lt83205}
+
+Both 2MHz circuits are measured at 12V in and 25°C, with noise integrated from 10Hz to 100kHz. The LT83402 supplies 3.3V in Figure 59, and the 18V, 5A [LT83205](https://www.analog.com/en/products/lt83205.html) supplies 1V in Figure 60.
+
+<figure class="source-figure source-figure--wide source-figure--margin-caption">
   <div class="source-figure__frame">
-    <img src="{{ '/assets/projects/lt83402/lt83205-revc-p11-fig4-noise-load.png' | relative_url }}" alt="LT83205 noise-density curves at 0A, 1A, 3A, and 5A, with integrated-noise values and the 12V input, 1V output, 2MHz test conditions." width="840" height="630" loading="lazy" decoding="async">
+    <img src="{{ '/assets/projects/lt83402/lt83205-revc-p11-fig4-noise-load.png' | relative_url }}" alt="LT83205 output-noise density at 0A, 1A, 3A, and 5A. The broad peak straddles 100kHz. At 3A, noise over 10Hz–100kHz is 4.93µV RMS." width="840" height="630" loading="lazy" decoding="async">
   </div>
-  <figcaption><strong>LT83205 noise across load.</strong> The Figure 60 circuit at 12V input, 1V output, and 2MHz. Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=11">LT83203/LT83205 Rev. C, Figure 4</a>.</figcaption>
+  <figcaption><strong>LT83205 noise across load.</strong> At 12V in, 1V out, 2MHz, and 25°C, the broad peak straddles the 100kHz integration limit. Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=11">LT83203/LT83205 Rev. C, Figure 4</a>.</figcaption>
 </figure>
 
 <p class="project-table__hint" id="noise-comparison-hint">Scroll horizontally to compare every column →</p>
@@ -102,37 +117,47 @@ The [LT83205](https://www.analog.com/en/products/lt83205.html) is a companion 18
       <tr><th scope="row">Noise at rated load</th><td>2.80µV RMS at 2.5A</td><td>5.64µV RMS at 5A</td></tr>
       <tr><th scope="row">Input / output</th><td>12V / 3.3V</td><td>12V / 1V</td></tr>
       <tr><th scope="row">Switching frequency</th><td>2MHz</td><td>2MHz</td></tr>
-      <tr><th scope="row">Inductor / nominal output capacitance</th><td>2.2µH / 88µF</td><td>0.47µH / 183.4µF</td></tr>
+      <tr><th scope="row">Inductor / nominal output capacitance</th><td>2.2µH / 88µF</td><td>0.47µH / 185.9µF</td></tr>
       <tr><th scope="row">SET capacitor</th><td>1µF</td><td>2.2µF</td></tr>
       <tr><th scope="row">Compensation <span class="math-inline"><var>R</var><sub>C</sub> / <var>C</var><sub>C</sub></span></th><td>1kΩ / 4.7nF</td><td>1.82kΩ / 2.2nF</td></tr>
     </tbody>
   </table>
 </div>
 
-Even with identical input voltage and switching frequency, the two benches regulate different outputs (3.3V vs. 1V) with different inductors, nominal output capacitances, SET bypass capacitors, and compensation networks. The LT83402 bench also includes an 82pF high-frequency compensation capacitor; the LT83205 values come from [Figure 60](https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=38). Because these external impedances shift both the SET filter corner and the closed-loop noise hump near crossover, the differing outputs and components prevent a like-for-like noise ranking.
+<div class="sidenote-group">
+  <p>With 10kΩ and 2.2µF, the LT83205 has a shorter SET time constant (22ms) than the LT83402 with 33.2kΩ and 1µF (33.2ms). The corresponding poles, 7.2Hz and 4.8Hz, both lie below the 10Hz band edge. Differences in rated load, output voltage, output filter, and compensation prevent a like-for-like noise ranking.<sup><a class="sidenote-mark" id="bench-comp-ref" href="#bench-comp-note" role="doc-noteref" aria-label="Read sidenote 3 on LT83402 and LT83205 bench components">3</a></sup></p>
+  <aside class="sidenote" id="bench-comp-note" role="note" aria-label="Sidenote 3 on LT83402 and LT83205 bench components" tabindex="-1"><sup><a class="sidenote-mark" href="#bench-comp-ref" aria-label="Return to the bench components reference">3</a></sup> Figure 59 shows 82pF from <var>V</var><sub>C</sub> to ground. <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=38">Figure&nbsp;60</a>’s six output capacitors total 185.9µF before DC-bias derating.</aside>
+</div>
 
-## Switch rising edges
+## Switch-node rising edges {#switch-rising-edges}
 
-Each time the high-side switch closes in CCM, current in the input "hot loop" steps sharply from zero to the inductor valley current. Any parasitic inductance in that loop converts the fast <span class="math-inline">d<var>i</var>/d<var>t</var></span> into switch-node overshoot, high-frequency ringing, and radiated EMI. A slower edge reduces ringing, but it widens the voltage–current overlap and increases switching loss. Silent Switcher packaging splits the input bypass path into two symmetric halves (visible at the paired V<sub>IN</sub>/GND pins in Figure 59). Their opposing magnetic fields largely cancel, so the switch node rises with little ringing.
+The 10Hz–100kHz integral excludes the 2MHz switching fundamental. With positive valley current, nearly constant inductor current commutates from the low-side freewheel path to the high-side switch. The input bypass current rises sharply, and the resulting <span class="math-inline"><var>L</var><sub>stray</sub>&thinsp;d<var>i</var>/d<var>t</var></span> voltage can excite ringing between loop inductance and switch-node capacitance. Slowing a hard turn-on can reduce ringing but prolongs the overlap of drain current and drain-source voltage, increasing switching loss.
 
-The two published captures below show a single rising edge at 12V input. Note their test conditions: they use different loads (2.5A vs. 5A) and different horizontal scales (2ns/div vs. 5ns/div), neither figure specifies switching frequency, and neither time base is a rise-time specification.
+<div class="sidenote-group">
+  <p>Figure 59 shows a 1µF bypass capacitor at each <var>V</var><sub>IN</sub>/GND pair. Placing each capacitor close to its pins shortens the pulsed current path and reduces loop inductance. When comparable currents circulate in opposite directions around loops of similar area, the two magnetic fields can partly cancel.<sup><a class="sidenote-mark" id="emi-ref" href="#emi-note" role="doc-noteref" aria-label="Read sidenote 4 on Silent Switcher emissions">4</a></sup></p>
+  <aside class="sidenote" id="emi-note" role="note" aria-label="Sidenote 4 on Silent Switcher emissions" tabindex="-1"><sup><a class="sidenote-mark" href="#emi-ref" aria-label="Return to the Silent Switcher emissions reference">4</a></sup> <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=17">Conducted and radiated EMI</a> on the filtered EVAL-LT83402-AZ (12V in, 3.3V out, 2.5A, 2MHz).</aside>
+</div>
 
-<figure class="source-figure source-figure--wide">
+Both captures use 12V in and 2V/div. Figure 38 spans 5ns/div, 2.5 times the 2ns/div in Figure 37. Neither trace states a 10–90% rise time, and neither figure specifies switching frequency.
+
+<figure class="source-figure source-figure--wide source-figure--margin-caption">
   <div class="source-figure__frame">
-    <img src="{{ '/assets/projects/lt83402/lt83402-rev1-p16-fig37-switch-rising-edge.png' | relative_url }}" alt="LT83402 switch-node rising-edge trace at 12V input and 2.5A load, with the original 2ns/div and 2V/div scales." width="810" height="595" loading="lazy" decoding="async">
+    <img src="{{ '/assets/projects/lt83402/lt83402-rev1-p16-fig37-switch-rising-edge.png' | relative_url }}" alt="LT83402 switch-node voltage at 12V in and 2.5A. A shallow dip precedes the rise. Horizontal 2ns/div, vertical 2V/div." width="810" height="595" loading="lazy" decoding="async">
   </div>
-  <figcaption><strong>LT83402 switch rising edge.</strong> 12V input and 2.5A load; 2ns/div horizontally and 2V/div vertically. Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=16">Rev. 1, Figure 37</a>.</figcaption>
+  <figcaption><strong>LT83402 switch-node voltage at turn-on.</strong> At 12V in and 2.5A, the trace dips slightly before rising to a plateau. Horizontal 2ns/div, vertical 2V/div. Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=16">Rev. 1, Figure 37</a>.</figcaption>
 </figure>
 
-<figure class="source-figure source-figure--wide">
+<figure class="source-figure source-figure--wide source-figure--margin-caption">
   <div class="source-figure__frame">
-    <img src="{{ '/assets/projects/lt83402/lt83203-lt83205-revc-p16-fig38-switch-rising-edge.png' | relative_url }}" alt="LT83203/LT83205 family datasheet switch-node rising-edge trace at 12V input and 5A load, with the original 5ns/div and 2V/div scales." width="840" height="610" loading="lazy" decoding="async">
+    <img src="{{ '/assets/projects/lt83402/lt83203-lt83205-revc-p16-fig38-switch-rising-edge.png' | relative_url }}" alt="LT83203/LT83205 family switch-node voltage at 12V in and 5A. The trace dips before the rise and rings briefly afterward. Horizontal 5ns/div, vertical 2V/div." width="840" height="610" loading="lazy" decoding="async">
   </div>
-  <figcaption><strong>LT83203/LT83205 switch rising edge.</strong> 12V input and 5A load; 5ns/div horizontally and 2V/div vertically. Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=16">Rev. C, Figure 38</a>.</figcaption>
+  <figcaption><strong>LT83203/LT83205 family switch-node voltage at turn-on.</strong> At 12V in and 5A, a small damped oscillation follows the rise. Horizontal 5ns/div, vertical 2V/div. Source: Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=16">Rev. C, Figure 38</a>.</figcaption>
 </figure>
+
+Series inductance limits how quickly current through the output capacitors can change. For the 2MHz LT83402 circuit, measure switching ripple and edge spikes at the load pins.
 
 ## Technical references
 
-- Analog Devices, ["LT83401/LT83402: 42V, 1A/2.5A Step-Down Silent Switcher 3 with Ultra-Low Noise Reference,"](https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf) data sheet, Rev. 1, April 2026.
-- Analog Devices, ["LT83203/LT83205: 18V, 3A/5A Step-Down Silent Switcher 3 with Ultra-Low Noise Reference,"](https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf) data sheet, Rev. C, January 2026.
-- Analog Devices, [EVAL-LT83402-AZ evaluation board](https://www.analog.com/en/resources/evaluation-hardware-and-software/evaluation-boards-kits/eval-lt83401-az-eval-lt83402-az.html). The homepage animation uses the revision B layout and component placements. The four copper views show the fabrication artwork for that revision.
+- Analog Devices, [*LT83401/LT83402: 42V, 1A/2.5A Step-Down Silent Switcher 3 with Ultra-Low Noise Reference*](https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf), data sheet, Rev. 1, April 2026.
+- Analog Devices, [*LT83203/LT83205: 18V, 3A/5A Step-Down Silent Switcher 3 with Ultra-Low Noise Reference*](https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf), data sheet, Rev. C, January 2026.
+- Analog Devices, [EVAL-LT83402-AZ evaluation board](https://www.analog.com/en/resources/evaluation-hardware-and-software/evaluation-boards-kits/eval-lt83401-az-eval-lt83402-az.html). The homepage animation uses revision B component locations. The four copper views come from the board's fabrication artwork.
