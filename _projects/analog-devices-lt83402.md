@@ -8,10 +8,12 @@ kind: project
 featured: true
 status: Released
 date: 2026-09-04
-last_modified_at: 2026-12-05
+last_modified_at: 2026-12-06
 summary: Typical output noise is 2.80µV RMS over 10Hz–100kHz at 12V in, 3.3V out, 2MHz, and 2.5A. Direct sensing gives unity gain from SET to the output at low frequencies.
 description: "Vasu Gupta led LT83402 development at Analog Devices. He explains how SET filtering affects output noise and compares published noise spectra and switch-node rising edges."
 image: /assets/projects/lt83402/lt83402-package.png
+stylesheets:
+  - /css/figures/lt83402-pcb-stack.css
 board_figure:
   src: /assets/projects/lt83402/lt83402-board-poster.webp
   alt: Angled view of the LT83402 evaluation board with its power inductor and silver test terminals.
@@ -137,6 +139,8 @@ The 10Hz–100kHz integral excludes the 2MHz switching fundamental. With positiv
   <p>Figure 59 shows a 1µF bypass capacitor at each <var>V</var><sub>IN</sub>/GND pair. Placing each capacitor close to its pins shortens the pulsed current path and reduces loop inductance. When comparable currents circulate in opposite directions around loops of similar area, the two magnetic fields can partly cancel.<sup><a class="sidenote-mark" id="emi-ref" href="#emi-note" role="doc-noteref" aria-label="Read sidenote 4 on Silent Switcher emissions">4</a></sup></p>
   <aside class="sidenote" id="emi-note" role="note" aria-label="Sidenote 4 on Silent Switcher emissions" tabindex="-1"><sup><a class="sidenote-mark" href="#emi-ref" aria-label="Return to the Silent Switcher emissions reference">4</a></sup> <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=17">Conducted and radiated EMI</a> on the filtered EVAL-LT83402-AZ (12V in, 3.3V out, 2.5A, 2MHz).</aside>
 </div>
+
+{% include lt83402-pcb-stack.html %}
 
 Both captures use 12V in and 2V/div. Figure 38 spans 5ns/div, 2.5 times the 2ns/div in Figure 37. Neither trace states a 10–90% rise time, and neither figure specifies switching frequency.
 
