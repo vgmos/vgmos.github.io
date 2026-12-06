@@ -13,6 +13,7 @@ summary: Typical output noise is 2.80µV RMS over 10Hz–100kHz at 12V in, 3.3V 
 description: "Vasu Gupta led LT83402 development at Analog Devices. He explains how SET filtering affects output noise and compares published noise spectra and switch-node rising edges."
 image: /assets/projects/lt83402/lt83402-package.png
 stylesheets:
+  - /css/figures/lt83402-package.css
   - /css/figures/lt83402-pcb-stack.css
 board_figure:
   src: /assets/projects/lt83402/lt83402-board-poster.webp
@@ -32,12 +33,7 @@ An LDO after a buck needs headroom, and its ripple rejection varies with frequen
 
 I led the LT83402 from concept through silicon debug and [release](https://www.linkedin.com/posts/vgmos_analogdevices-powerelectronics-lownoise-activity-7391518741676638208-qXI3) with teams in applications, validation, test, and qualification. The application schematics, noise spectra, and switch-node captures below come from the published Analog Devices data sheets.
 
-<figure class="source-figure source-figure--compact">
-  <div class="source-figure__frame">
-    <img src="{{ '/assets/projects/lt83402/lt83402-package.png' | relative_url }}" alt="Package illustration of the LT83402 15-lead LFCSP, showing the top and underside pads." width="1100" height="759" loading="lazy" decoding="async">
-  </div>
-  <figcaption><strong>LT83402 15-lead LFCSP package illustration, top and underside.</strong> Source: <a href="https://www.analog.com/en/products/lt83402.html">Analog Devices</a>.</figcaption>
-</figure>
+{% include lt83402-package.html %}
 
 ## Filtering noise at <span class="technical-term">SET</span> {#why-the-set-pin-path-stays-quiet}
 

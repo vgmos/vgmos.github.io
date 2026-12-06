@@ -1,0 +1,46 @@
+<figure class="lt-package" id="package" aria-labelledby="lt-package-caption">
+  <img class="lt-package__fallback" data-package-fallback
+    src="{{ '/assets/projects/lt83402/lt83402-package.png' | relative_url }}"
+    alt="Illustration of the LT83402 package showing its marked top and the contacts underneath."
+    width="1100" height="759" loading="lazy" decoding="async">
+  <div data-package-interface hidden>
+    <div class="lt-package__stage" data-package-stage tabindex="0" role="group"
+      aria-label="Rotate the LT83402 package with the arrow keys" aria-describedby="lt-package-drag">
+      <div class="lt-package__chip" data-package-chip aria-hidden="true">
+        <div class="lt-package__face lt-package__top">
+          <span class="lt-package__dot"></span>
+          <span class="lt-package__mark">LHWR</span>
+        </div>
+        <div class="lt-package__face lt-package__bottom" data-package-face="bottom"></div>
+        <div class="lt-package__face lt-package__side lt-package__north" data-package-face="north"></div>
+        <div class="lt-package__face lt-package__side lt-package__south" data-package-face="south"></div>
+        <div class="lt-package__face lt-package__side lt-package__east" data-package-face="east"></div>
+        <div class="lt-package__face lt-package__side lt-package__west" data-package-face="west"></div>
+      </div>
+      <span class="lt-package__drag" id="lt-package-drag">Drag to rotate</span>
+    </div>
+    <div class="lt-package__controls">
+      <div class="lt-package__views" role="group" aria-label="Package view">
+        <button type="button" data-package-view="top" aria-pressed="true">Top</button>
+        <button type="button" data-package-view="bottom" aria-pressed="false">Underside</button>
+      </div>
+      <label for="lt-package-pin">Inspect pin
+        <select id="lt-package-pin">
+          <option value="">Choose a pin</option>
+          <option value="input-loops">VIN/GND pairs</option>
+          {% for pin in site.data.lt83402_package_pins %}
+          <option value="{{ pin.number }}">{{ pin.number }} · {{ pin.name | escape }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <div class="lt-package__detail" data-package-detail aria-live="polite"></div>
+    <script type="application/json" data-package-pins>{{ site.data.lt83402_package_pins | jsonify }}</script>
+  </div>
+  <figcaption>
+    <strong id="lt-package-caption">LT83402 LFCSP package.</strong> 3mm × 2mm × 0.75mm, with 15 leads and an exposed ground pad.
+    Analog Devices <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=8">pin map</a>
+    and <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=42">package outline</a>.
+  </figcaption>
+</figure>
+<script defer src="{{ '/js/figures/lt83402-package.js' | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}"></script>

@@ -1,0 +1,228 @@
+.lt-package {
+  container-type: inline-size;
+  margin-block: clamp(24px, 5cqi, 36px);
+}
+
+.lt-package [hidden] {
+  display: none;
+}
+
+.lt-package__fallback {
+  display: block;
+  max-inline-size: min(100%, 27rem);
+  block-size: auto;
+}
+
+.lt-package__stage {
+  --part-length: min(60cqi, 245px);
+  --part-width: calc(var(--part-length) * 2 / 3);
+  --part-depth: calc(var(--part-length) / 4);
+  position: relative;
+  display: grid;
+  grid-template-rows: clamp(204px, 74cqi, 312px) auto;
+  place-items: center;
+  row-gap: 0.125rem;
+  padding-block-end: 0.65rem;
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 42%, var(--figure-frame-bg), var(--paper) 77%);
+  perspective: 1300px;
+}
+
+.lt-package__stage::before {
+  position: absolute;
+  inset: 68% 16% 11%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--ink) 17%, transparent), transparent 69%);
+  content: "";
+  pointer-events: none;
+}
+
+.lt-package__chip {
+  position: relative;
+  z-index: 1;
+  inline-size: var(--part-length);
+  block-size: var(--part-width);
+  transform: rotateX(var(--package-pitch, 28deg)) rotateZ(var(--package-yaw, -20deg));
+  transform-style: preserve-3d;
+  touch-action: pinch-zoom;
+  cursor: grab;
+  user-select: none;
+}
+
+.lt-package__stage[data-dragging] .lt-package__chip {
+  cursor: grabbing;
+}
+
+.lt-package__face {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: var(--part-length);
+  block-size: var(--part-width);
+  backface-visibility: hidden;
+  translate: -50% -50%;
+}
+
+.lt-package__top {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(142deg, #484947, #202220 86%);
+  box-shadow: inset 0 0 0 1px #555650, inset 0 -3px 9px #151715;
+  transform: translateZ(calc(var(--part-depth) / 2));
+}
+
+.lt-package__dot {
+  position: absolute;
+  inset-block-start: 11%;
+  inset-inline-start: 8%;
+  inline-size: 5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #1c1e1b;
+  box-shadow: inset 1px 1px 3px #0f120e, 0 1px 0 #696961;
+}
+
+.lt-package__mark {
+  color: #dfdfd3;
+  font: 500 clamp(14px, 4.5cqi, 24px)/1 var(--font-mono);
+  letter-spacing: 0.13em;
+}
+
+.lt-package__bottom {
+  background: linear-gradient(138deg, #333632, #232522);
+  transform: rotateY(180deg) translateZ(calc(var(--part-depth) / 2));
+}
+
+.lt-package__side {
+  block-size: var(--part-depth);
+  background: linear-gradient(12deg, #222521, #343530);
+  box-shadow: inset 0 0 0 1px #454641;
+}
+
+.lt-package__north {
+  transform: rotateX(90deg) translateZ(calc(var(--part-width) / 2));
+}
+
+.lt-package__south {
+  transform: rotateX(-90deg) translateZ(calc(var(--part-width) / 2));
+}
+
+.lt-package__east,
+.lt-package__west {
+  inline-size: var(--part-width);
+}
+
+.lt-package__east {
+  transform: rotateY(90deg) rotateZ(90deg) translateZ(calc(var(--part-length) / 2));
+}
+
+.lt-package__west {
+  transform: rotateY(-90deg) rotateZ(90deg) translateZ(calc(var(--part-length) / 2));
+}
+
+.lt-package__contact {
+  position: absolute;
+  background: linear-gradient(140deg, #efeee6, #a2a39b 80%);
+}
+
+.lt-package__bottom .lt-package__contact {
+  inset: 0;
+}
+
+.lt-package__side .lt-package__contact {
+  block-size: 11%;
+}
+
+.lt-package__north .lt-package__contact,
+.lt-package__east .lt-package__contact {
+  inset-block-start: 0;
+}
+
+.lt-package__south .lt-package__contact,
+.lt-package__west .lt-package__contact {
+  inset-block-end: 0;
+}
+
+.lt-package__contact[data-selected] {
+  background: linear-gradient(140deg, #ffc178, #d06e3e 85%);
+}
+
+.lt-package__drag {
+  position: relative;
+  color: var(--muted);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
+  pointer-events: none;
+}
+
+.lt-package__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-block-start: 0.5rem;
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
+}
+
+.lt-package__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lt-package__controls :is(button, select) {
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  border: 1px solid var(--field-border);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lt-package__views button {
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.lt-package__views button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-wash-strong);
+}
+
+.lt-package__controls label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  max-inline-size: 100%;
+  color: var(--muted);
+}
+
+.lt-package__controls select {
+  min-inline-size: 0;
+  padding-inline: 8px;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.lt-package :is(button, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.lt-package__detail:not(:empty) {
+  margin-block-start: 0.6rem;
+  color: var(--ink-soft);
+  font: 400 1rem/1.5 var(--font-text);
+}
+
+.lt-package figcaption {
+  margin-block-start: 0.65rem;
+  color: var(--ink-soft);
+  font: 400 1rem/1.5 var(--font-text);
+  text-align: start;
+}
+
+.lt-package :is(figcaption, .lt-package__detail) strong {
+  color: var(--ink);
+}

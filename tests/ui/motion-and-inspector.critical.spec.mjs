@@ -144,8 +144,9 @@ test.describe("without JavaScript", () => {
     await expect(page.locator(".source-figure img").first()).toBeVisible();
     await page.goto(LT83402_PROJECT_ROUTE);
     await expect(page.locator("[data-figure-inspect]")).toHaveCount(0);
-    await expect(page.locator(".source-figure img")).toHaveCount(6);
-    await expect(page.locator(".source-figure figcaption a")).toHaveCount(6);
+    await expect(page.locator(".source-figure img")).toHaveCount(5);
+    await expect(page.locator(".source-figure figcaption a")).toHaveCount(5);
+    await expect(page.locator("#package [data-package-fallback]")).toBeVisible();
     const publishedFigure = page.locator(".source-figure").filter({
       has: page.locator('img[src$="lt83402-rev1-p38-fig59-application.png"]'),
     });
@@ -832,9 +833,8 @@ test.describe("project figure inspector", () => {
       await expect(page.locator(".project-facts")).toHaveCount(0);
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://vgmos.github.io/assets/projects/lt83402/lt83402-package.png");
       const triggers = page.locator("[data-figure-inspect]");
-      await expect(triggers).toHaveCount(6);
+      await expect(triggers).toHaveCount(5);
       const figureSources = [
-        "https://www.analog.com/en/products/lt83402.html",
         ...[38, 11].map(number => `https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=${number}`),
         "https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=11",
         "https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=16",
@@ -1007,7 +1007,8 @@ test.describe("project figure inspector", () => {
     await expect(page).toHaveURL((url) => url.pathname === LT83402_PROJECT_ROUTE);
 
     const triggers = page.locator("[data-figure-inspect]");
-    await expect(triggers).toHaveCount(6);
+    await expect(triggers).toHaveCount(5);
+    await expect(page.locator("#package").getByRole("button", { name: "Underside" })).toBeVisible();
     expect(await readMetadata()).toEqual(articleMetadata);
     await expect(dialog).toHaveCount(1);
     await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(1);
@@ -1024,7 +1025,8 @@ test.describe("project figure inspector", () => {
 
     await page.goForward();
     await expect(page).toHaveURL((url) => url.pathname === LT83402_PROJECT_ROUTE);
-    await expect(triggers).toHaveCount(6);
+    await expect(triggers).toHaveCount(5);
+    await expect(page.locator("#package").getByRole("button", { name: "Underside" })).toBeVisible();
     await triggers.first().click();
     await page.locator("[data-figure-inspector-close]").click();
     await page.goBack();
