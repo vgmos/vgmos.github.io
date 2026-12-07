@@ -1,10 +1,24 @@
 .lt-package {
+  position: relative;
   container-type: inline-size;
   margin-block: clamp(24px, 5cqi, 36px);
 }
 
 .lt-package [hidden] {
   display: none;
+}
+
+.lt-package__anchor {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+
+.lt-package__board-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-block-size: 44px;
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 
 .lt-package__fallback {
@@ -41,7 +55,7 @@
   z-index: 1;
   inline-size: var(--part-length);
   block-size: var(--part-width);
-  transform: rotateX(var(--package-pitch, 28deg)) rotateZ(var(--package-yaw, -20deg));
+  transform: rotateX(28deg) rotateZ(-20deg);
   transform-style: preserve-3d;
   touch-action: pinch-zoom;
   cursor: grab;

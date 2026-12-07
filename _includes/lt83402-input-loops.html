@@ -1,0 +1,52 @@
+<div class="bypass" data-bypass-panel role="group" aria-label="Input bypass at U1" tabindex="-1" hidden>
+  <div class="bypass__head">
+    <strong>Input bypass at U1</strong>
+    <a class="pcb-stack__link" href="#pcb-stack" data-bypass-back><span aria-hidden="true">←</span> Board layers</a>
+  </div>
+  <div class="bypass__stage" data-bypass-stage data-loop="input-loops">
+    <div class="bypass__image" data-image="copper" data-src="{{ stack_assets }}lt83402-bypass-copper.webp" aria-hidden="true"></div>
+    <div class="bypass__image" data-image="assembly" data-src="{{ stack_assets }}lt83402-bypass-assembly.webp" aria-hidden="true"></div>
+    <svg class="bypass__drawing" viewBox="0 0 280 200" aria-hidden="true" focusable="false">
+      <g class="bypass__footprints">
+        <rect x="80.94" y="80.63" width="118.12" height="78.74" rx="1.5"/>
+        <text x="140" y="126">U1</text>
+      </g>
+      {% for pair in site.data.lt83402_bypass %}
+      <g class="bypass__pair" data-drawing="{{ pair.key }}">
+        <rect class="bypass__cap" x="{{ pair.cap_x | minus: 20.18 }}" y="44.67" width="40.36" height="20.66" rx="2"/>
+        <path class="bypass__leader" d="M{{ pair.cap_x }} 35 V44.67"/>
+        <g class="bypass__lines">
+          <path class="bypass__boundary" d="{{ pair.feed }} {{ pair.return }}"/>
+          <path class="bypass__path" d="{{ pair.feed }} {{ pair.return }}"/>
+          <path class="bypass__arrow" d="{{ pair.feed_arrow }} {{ pair.return_arrow }}"/>
+        </g>
+        <g class="bypass__pin">
+          <circle cx="{{ pair.pin_vin[0] }}" cy="{{ pair.pin_vin[1] }}" r="2"/>
+          <circle cx="{{ pair.pin_gnd[0] }}" cy="{{ pair.pin_gnd[1] }}" r="2"/>
+          <text x="{{ pair.pin_vin[0] }}" y="{{ pair.pin_vin[1] | plus: 12 }}">{{ pair.vin }}</text>
+          <text x="{{ pair.pin_gnd[0] }}" y="{{ pair.pin_gnd[1] | plus: 12 }}">{{ pair.gnd }}</text>
+        </g>
+      </g>
+      {% endfor %}
+    </svg>
+    <div role="group" aria-label="Board capacitors">
+      {% for pair in site.data.lt83402_bypass %}
+      <button type="button" class="bypass__callout" data-cap="{{ pair.key }}" data-ref="{{ pair.ref }}"
+        data-vin="{{ pair.vin }}" data-gnd="{{ pair.gnd }}" data-assembly-x="{{ pair.assembly_xy[0] }}" data-assembly-y="{{ pair.assembly_xy[1] }}"
+        style="--cap-x: {{ pair.cap_x | divided_by: 2.8 }}%"
+        aria-label="Highlight {{ pair.ref }}, VIN {{ pair.vin }} and GND {{ pair.gnd }}" aria-pressed="false"><span>{{ pair.ref }}</span></button>
+      {% endfor %}
+    </div>
+    <div class="bypass__scale" aria-hidden="true">1 mm</div>
+  </div>
+  <div class="bypass__controls">
+    <div class="bypass__surfaces" role="group" aria-label="PCB surface">
+      <button type="button" class="pcb-stack__button" data-surface-view="assembly" aria-pressed="true">Components</button>
+      <button type="button" class="pcb-stack__button" data-surface-view="copper" aria-pressed="false">Top copper</button>
+    </div>
+    <button type="button" class="bypass__reset" data-bypass-reset>Both loops</button>
+  </div>
+  <p class="bypass__description" data-bypass-error role="status" hidden>The close-up could not load. Select a surface to try again.</p>
+  <p class="bypass__description" data-bypass-description aria-live="polite"></p>
+  <a class="pcb-stack__link" data-bypass-to-package href="#package-input-loops">Inspect package pins <span aria-hidden="true">→</span></a>
+</div>

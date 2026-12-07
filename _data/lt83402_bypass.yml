@@ -1,0 +1,27 @@
+# ADI EVAL-LT83402-AZ Rev. B, 08_081769B-ipc356.ipc. Top view, in mils.
+# The macro spans CAD X = 1830..2110 and Y = 1620..1420, with Y up on the board.
+# The two arrows per part indicate the external paths through the VIN and GND pours.
+- ref: C7
+  key: c7
+  vin: 4
+  gnd: 5
+  cap_x: 185
+  assembly_xy: [49.7211, 53.1252]
+  pin_vin: [188.4, 91.3]
+  pin_gnd: [165.2, 83.3]
+  feed: "M202.7 55 L202.7 69 L188.4 83.3 L188.4 91.3"
+  return: "M165.2 83.3 L167.3 80.5 L167.3 55"
+  feed_arrow: "M194.5 72.8 L194.1 77.6 L198.9 77.2"
+  return_arrow: "M164.6 70.5 L167.3 66.5 L170 70.5"
+- ref: C9
+  key: c9
+  vin: 8
+  gnd: 7
+  cap_x: 96
+  assembly_xy: [48.6893, 53.5057]
+  pin_vin: [92.8, 91.3]
+  pin_gnd: [114.8, 83.3]
+  feed: "M78.3 55 L78.3 76.8 L92.8 91.3"
+  return: "M114.8 83.3 L113.7 81.8 L113.7 55"
+  feed_arrow: "M75.6 68.5 L78.3 72.5 L81 68.5"
+  return_arrow: "M111 70.5 L113.7 66.5 L116.4 70.5"

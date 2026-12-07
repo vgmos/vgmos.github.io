@@ -1,115 +1,112 @@
 import { test, expect } from "./fixtures.mjs";
 import { LT83402_PROJECT_ROUTE, settlePage } from "./site.mjs";
 
-const filmPath = /\/lt83402-pcb-stack\.mp4$/;
+const sheetsPath = /\/lt83402-pcb-sheet-[\w-]+\.webp$/;
+const stackFigure = page => page.locator("#pcb-stack");
 
-test("the article opens the PCB stack on demand and supports frame-by-frame inspection", async ({ page }) => {
-  const mediaRequests = [];
-  page.on("request", request => {
-    if (filmPath.test(request.url())) mediaRequests.push(request.url());
-  });
-  await page.goto(LT83402_PROJECT_ROUTE);
-  const stack = page.getByRole("figure", { name: "Inside the EVAL-LT83402-AZ board." });
+test("PCB layers load on demand, open smoothly, and follow the slider and direct drag", async ({ page }) => {
+  const requests = [];
+  page.on("request", request => { if (sheetsPath.test(request.url())) requests.push(request.url()); });
+  await page.goto(LT83402_PROJECT_ROUTE + "#pcb-stack");
+  const stack = stackFigure(page);
   const opener = stack.getByRole("button", { name: "Explore PCB" });
-  const slider = stack.getByRole("slider", { name: "Layer separation" });
-  const film = stack.locator("video");
-  const separated = stack.getByRole("img", { name: /four separated copper layers/ });
+  const slider = stack.getByRole("slider");
+  const stage = stack.locator("[data-pcb-stage]");
+  const board = stack.locator("[data-pcb-assembly]");
   await expect(opener).toBeVisible();
-  await expect(film).not.toHaveAttribute("src");
-  await expect(stack.locator("[data-pcb-separated]")).toHaveCount(0);
-  expect(mediaRequests).toHaveLength(0);
-
+  expect(requests).toEqual([]);
   await opener.press("Enter");
   await expect(slider).toBeFocused();
-  await expect.poll(() => film.evaluate(video => video.ended)).toBe(true);
-  await expect(separated).toBeVisible();
   await expect(slider).toHaveAttribute("aria-valuetext", "Fully separated");
-  expect(mediaRequests.length).toBeGreaterThan(0);
+  await expect(stage.locator("[data-pcb-sheets] img")).toHaveCount(4);
+  expect(new Set(requests).size).toBe(4);
+  const last = await board.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42);
+  expect(last).toBeLessThan(0);
 
   await slider.fill("58");
-  await expect(film).toBeVisible();
   await expect(slider).toHaveAttribute("aria-valuetext", "58%");
-  await expect(film).toHaveJSProperty("paused", true);
-  await expect.poll(() => film.evaluate(video => video.currentTime)).toBeCloseTo(1.015, 2);
-
+  await expect.poll(() => board.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42 / el.clientHeight))
+    .toBeCloseTo(-0.197665 * 0.58, 4);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
+  await expect(slider).toHaveAttribute("aria-valuetext", "58%");
   await slider.press("Home");
-  await expect(stack.getByRole("img", { name: /viewed from above/ })).toBeVisible();
   await expect(slider).toHaveAttribute("aria-valuetext", "Assembled");
+  const box = await stage.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.65);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.4, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => slider.inputValue()).toBe("50");
   await slider.press("End");
-  await expect(separated).toBeVisible();
+  await expect(slider).toHaveAttribute("aria-valuetext", "Fully separated");
   await stack.getByRole("button", { name: "Back to board" }).press("Enter");
   await expect(opener).toBeFocused();
   await expect(opener).toHaveAttribute("aria-expanded", "false");
   await expect(slider).toBeHidden();
 });
 
-test("at 320px reduced motion opens the still and fetches the film only for scrubbing", async ({ page }) => {
+test("at 320px reduced motion uses a still until the reader scrubs the physical layers", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(LT83402_PROJECT_ROUTE);
-  const stack = page.locator("#pcb-stack");
+  await page.goto(LT83402_PROJECT_ROUTE + "#pcb-stack");
+  const stack = stackFigure(page);
   await stack.getByRole("button", { name: "Explore PCB" }).click();
-  const film = stack.locator("video");
-  const slider = stack.getByRole("slider", { name: "Layer separation" });
+  const slider = stack.getByRole("slider");
   await expect(stack.getByRole("img", { name: /four separated copper layers/ })).toBeVisible();
-  await expect(film).not.toHaveAttribute("src");
-  await expect(film).toHaveJSProperty("paused", true);
+  await expect(stack.locator("[data-pcb-sheets] img")).toHaveCount(0);
   await expect(stack.locator("[data-pcb-order]")).toBeVisible();
-  expect(await stack.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(
-    await stack.evaluate(element => element.clientWidth)
-  );
-
   await slider.press("ArrowLeft");
   await expect(slider).toHaveAttribute("aria-valuetext", "99%");
-  await expect(film).toBeVisible();
-  await expect(film).toHaveJSProperty("paused", true);
+  await expect(stack.locator("[data-pcb-sheets] img")).toHaveCount(4);
+  await expect(stack.locator("[data-pcb-separated]")).toBeHidden();
+  expect(await stack.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
 });
 
-test("the separated still remains usable when the animation request fails", async ({ page }) => {
-  await page.route(filmPath, route => route.abort());
+test("a failed layer request falls back to the separated rendering and a later open retries", async ({ page }) => {
+  await page.route(sheetsPath, route => route.abort());
   await page.goto(LT83402_PROJECT_ROUTE);
-  const stack = page.locator("#pcb-stack");
+  const stack = stackFigure(page);
   const opener = stack.getByRole("button", { name: "Explore PCB" });
   await opener.click();
   await expect(stack.getByRole("img", { name: /four separated copper layers/ })).toBeVisible();
-  await expect(stack.getByRole("status")).toHaveText("Video unavailable. Showing the four separated copper layers.");
   await expect(stack.getByRole("slider")).toBeDisabled();
+  await expect(stack.getByRole("status")).toContainText("Showing the separated board");
   await stack.getByRole("button", { name: "Back to board" }).click();
-  await expect(opener).toBeFocused();
-  await page.unroute(filmPath);
+  await page.unroute(sheetsPath);
   await opener.click();
-  await expect(stack.locator("video")).toHaveJSProperty("ended", true);
+  await expect(stack.locator("[data-pcb-sheets] img")).toHaveCount(4);
   await expect(stack.getByRole("slider")).toBeEnabled();
+  await expect(stack.getByRole("slider")).toHaveAttribute("aria-valuetext", "Fully separated");
 });
 
-test("soft navigation mounts the article viewer and releases its playback on exit", async ({ page }) => {
+test("soft navigation releases the moving board and remounts the article in its closed state", async ({ page }) => {
   await page.goto("/");
   await settlePage(page);
-  await expect(page.locator("[data-board-turntable]")).toHaveCount(1);
-  await expect(page.locator("#pcb-stack")).toHaveCount(0);
   await page.getByRole("link", { name: "LT83402: 42V Low-Noise Buck Regulator", exact: true }).click();
-  const stack = page.locator("#pcb-stack");
+  const stack = stackFigure(page);
   const opener = stack.getByRole("button", { name: "Explore PCB" });
   await opener.click();
-  await stack.locator("video").evaluate(element => { window.articleStackFilm = element; });
   await page.getByRole("link", { name: "About", exact: true }).click();
   await expect(page).toHaveURL(/\/about\/$/);
-  expect(await page.evaluate(() => [window.articleStackFilm.paused, window.articleStackFilm.hasAttribute("src")])).toEqual([true, false]);
+  await expect(stack).toHaveCount(0);
   await page.goBack();
   await expect(opener).toBeVisible();
-  await expect(stack.locator("video")).not.toHaveAttribute("src");
+  await expect(stack.locator("[data-pcb-sheets] img")).toHaveCount(0);
 });
 
 test.describe("PCB stack without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-
   test("shows the board and exposes the static exploded view", async ({ page }) => {
     await page.goto(LT83402_PROJECT_ROUTE);
-    const stack = page.locator("#pcb-stack");
-    await expect(stack.getByRole("img", { name: /viewed from above/ })).toBeVisible();
+    const stack = stackFigure(page);
+    await expect(stack.getByRole("img", { name: /populated EVAL-LT83402/ })).toBeVisible();
     await expect(stack.getByRole("button", { name: "Explore PCB" })).toHaveCount(0);
     await expect(stack.getByRole("link", { name: "View the separated layers" })).toHaveAttribute(
-      "href", /\/lt83402-pcb-stack-separated\.webp$/
+      "href", /\/lt83402-pcb-stack-separated\.webp(?:\?v=[\da-f]+)?$/
+    );
+    await expect(stack.getByRole("link", { name: "View the top copper beneath U1" })).toHaveAttribute(
+      "href", /\/lt83402-bypass-copper\.webp$/
     );
   });
 });

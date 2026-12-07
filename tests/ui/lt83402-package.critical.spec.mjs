@@ -20,6 +20,13 @@ const bottomPins = {
   16: [0.50, 0.47],
 };
 
+async function expectUnderside(chip) {
+  await expect.poll(() => chip.evaluate(el => {
+    const m = new DOMMatrix(getComputedStyle(el).transform);
+    return m.m11 < -0.99999 && m.m22 > 0.99999 && m.m33 < -0.99999;
+  })).toBe(true);
+}
+
 test("package underside follows the data-sheet pin numbering and highlights selected contacts", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(LT83402_PROJECT_ROUTE + "#package");
@@ -67,11 +74,43 @@ test("the package can be dragged, rotated from the keyboard, and reset to either
   await stage.press("ArrowRight");
   expect(await chip.evaluate(el => getComputedStyle(el).transform)).not.toBe(dragged);
   await model.getByRole("button", { name: "Underside" }).press("Enter");
-  await expect.poll(() => chip.evaluate(el => el.style.getPropertyValue("--package-pitch"))).toBe("180deg");
+  await expectUnderside(chip);
   const top = model.getByRole("button", { name: "Top", exact: true });
   await top.press("Enter");
   await expect.poll(() => chip.evaluate(el => getComputedStyle(el).transform)).toBe(initial);
   await expect(top).toHaveAttribute("aria-pressed", "true");
+});
+
+test("grabbing a package mid-turn continues from its visible orientation", async ({ page }) => {
+  await page.goto(LT83402_PROJECT_ROUTE + "#package");
+  const model = page.locator("#package");
+  const chip = model.locator("[data-package-chip]");
+  await chip.scrollIntoViewIfNeeded();
+  const before = await chip.evaluate(async el => {
+    el.closest("figure").querySelector('[data-package-view="bottom"]').click();
+    // Hold a real in-between pose so the pointer can grab it on a busy browser.
+    const [turn] = el.getAnimations();
+    turn.pause();
+    await turn.ready;
+    turn.currentTime = 140;
+    return [...new DOMMatrix(getComputedStyle(el).transform).toFloat64Array()];
+  });
+  const box = await chip.boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 6, y);
+  await page.mouse.up();
+  const after = await chip.evaluate(el => ({
+    matrix: [...new DOMMatrix(getComputedStyle(el).transform).toFloat64Array()],
+    animations: el.getAnimations().length,
+  }));
+  const difference = Math.max(...after.matrix.map((value, i) => Math.abs(value - before[i])));
+  expect(difference).toBeGreaterThan(0.015);
+  expect(difference).toBeLessThan(0.14);
+  expect(after.animations).toBe(0);
+  await expect(model.locator('[data-package-view][aria-pressed="true"]')).toHaveCount(0);
 });
 
 test.describe("package touch interaction", () => {
@@ -82,7 +121,7 @@ test.describe("package touch interaction", () => {
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     const model = page.locator("#package");
     await model.getByRole("button", { name: "Underside" }).tap();
-    await expect(model.locator("[data-package-chip]")).toHaveCSS("--package-yaw", "180deg");
+    await expectUnderside(model.locator("[data-package-chip]"));
     await model.locator("[data-package-stage]").scrollIntoViewIfNeeded();
     const bottom = model.locator('[data-package-face="bottom"]');
     const box = await bottom.boundingBox();

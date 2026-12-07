@@ -1,40 +1,59 @@
 {% assign stack_assets = '/assets/projects/lt83402/' | relative_url %}
 <figure class="pcb-stack" id="pcb-stack" aria-labelledby="pcb-stack-caption-title">
-  <div class="pcb-stack__stage">
-    <img data-pcb-assembled src="{{ stack_assets }}lt83402-pcb-stack-assembled.webp"
-      width="756" height="540" loading="lazy" decoding="async" alt="The populated LT83402 evaluation board viewed from above.">
-    <video data-pcb-film data-src="{{ stack_assets }}lt83402-pcb-stack.mp4" width="756" height="540"
-      muted playsinline preload="none" aria-hidden="true" hidden></video>
-    <template data-pcb-separated-template>
-      <img data-pcb-separated src="{{ stack_assets }}lt83402-pcb-stack-separated.webp" width="756" height="540"
-        decoding="async" alt="The populated board above four separated copper layers. The drilled holes line up through the stack." hidden>
-    </template>
-    {% comment %}The leader lines attach to the board corners in the last frame of the render.{% endcomment %}
-    <div class="pcb-stack__labels" data-pcb-labels aria-hidden="true" hidden>
-      <span style="--layer-height: 36.376%">Assembly</span>
-      <span style="--layer-height: 47.767%">Top copper</span>
-      <span style="--layer-height: 56.478%">Inner 2</span>
-      <span style="--layer-height: 65.188%">Inner 3</span>
-      <span style="--layer-height: 73.899%">Bottom</span>
+  <span class="pcb-stack__anchor" id="pcb-input-loops"></span>
+  {% for pair in site.data.lt83402_bypass %}<span class="pcb-stack__anchor" id="pcb-{{ pair.key }}"></span>{% endfor %}
+  <div data-pcb-overview>
+    <div class="pcb-stack__stage" data-pcb-stage>
+      <div class="pcb-stack__shadow" aria-hidden="true"></div>
+      <div class="pcb-stack__sheets" data-pcb-sheets aria-hidden="true"></div>
+      <template data-pcb-sheets-template>
+        <img data-travel="17.7564" src="{{ stack_assets }}lt83402-pcb-sheet-bottom.webp" alt="">
+        <img data-travel="9.0457" src="{{ stack_assets }}lt83402-pcb-sheet-inner-3.webp" alt="">
+        <img data-travel="0.3350" src="{{ stack_assets }}lt83402-pcb-sheet-inner-2.webp" alt="">
+        <img data-travel="-8.3756" src="{{ stack_assets }}lt83402-pcb-sheet-top.webp" alt="">
+      </template>
+      <div class="pcb-stack__assembly" data-pcb-assembly data-travel="-19.7665">
+        <img src="{{ stack_assets }}lt83402-pcb-stack-assembled.webp?v=4758f3c9" width="1120" height="800"
+          loading="lazy" decoding="async" alt="Three-quarter view of the populated EVAL-LT83402-AZ board.">
+        <a class="pcb-stack__locator" data-bypass-locator href="#pcb-input-loops" aria-label="Inspect the input capacitors at U1" hidden><span>U1</span></a>
+      </div>
+      <template data-pcb-still-template>
+        <img class="pcb-stack__still" data-pcb-separated src="{{ stack_assets }}lt83402-pcb-stack-separated.webp?v=ce6a190f"
+          width="1120" height="800" alt="The populated board above four separated copper layers, aligned at their drill holes.">
+      </template>
+      <div class="pcb-stack__labels" data-pcb-labels aria-hidden="true" hidden>
+        <span style="--layer-height: 36.376%">Assembly</span>
+        <span style="--layer-height: 47.767%">Top copper</span>
+        <span style="--layer-height: 56.478%">Inner 2</span>
+        <span style="--layer-height: 65.188%">Inner 3</span>
+        <span style="--layer-height: 73.899%">Bottom</span>
+      </div>
     </div>
-  </div>
-  <button type="button" class="pcb-stack__button" data-pcb-open aria-expanded="false"
-    aria-controls="pcb-stack-controls" hidden>Explore PCB</button>
-  <div class="pcb-stack__controls" id="pcb-stack-controls" hidden>
-    <div class="pcb-stack__slider">
-      <label for="pcb-stack-separation">Layer separation <span data-pcb-value aria-hidden="true">Assembled</span></label>
-      <input id="pcb-stack-separation" type="range" min="0" max="100" step="1" value="0" aria-valuetext="Assembled">
+    <div class="pcb-stack__controls" id="pcb-stack-controls" hidden>
+      <div class="pcb-stack__slider">
+        <label for="pcb-stack-separation">Layer separation <span data-pcb-value aria-hidden="true">Assembled</span></label>
+        <input id="pcb-stack-separation" type="range" min="0" max="100" step="1" value="0" aria-valuetext="Assembled">
+      </div>
+      <button type="button" class="pcb-stack__button" data-pcb-close aria-label="Back to board">Board</button>
     </div>
-    <button type="button" class="pcb-stack__button" data-pcb-close aria-label="Back to board">Board</button>
+    <div class="pcb-stack__actions">
+      <button type="button" class="pcb-stack__button" data-pcb-open aria-expanded="false"
+        aria-controls="pcb-stack-controls" hidden>Explore PCB</button>
+      <span class="pcb-stack__gesture">Drag the board up or down.</span>
+      <a href="#pcb-input-loops" class="pcb-stack__link" data-bypass-open hidden>Trace input loops <span aria-hidden="true">→</span></a>
+    </div>
+    <p class="pcb-stack__order" data-pcb-order aria-hidden="true" hidden>Top · Inner 2 · Inner 3 · Bottom</p>
+    <span class="visually-hidden" data-pcb-status role="status"></span>
   </div>
-  <p class="pcb-stack__order" data-pcb-order aria-hidden="true" hidden>Top · Inner 2 · Inner 3 · Bottom</p>
-  <span class="visually-hidden" data-pcb-status role="status"></span>
+  {% include lt83402-input-loops.html %}
   <figcaption>
     <strong id="pcb-stack-caption-title">Inside the EVAL-LT83402-AZ board.</strong>
-    The four copper layers and drill positions come from the
-    <a href="{{ page.board_figure.url }}">Analog Devices Rev. B fabrication files</a>.
-    Layer spacing is exaggerated.
-    <noscript><a href="{{ stack_assets }}lt83402-pcb-stack-separated.webp">View the separated layers</a>.</noscript>
+    The copper layers, drill positions, and component locations come from the
+    <a href="{{ page.board_figure.url }}">Analog Devices Rev. B design files</a>. Layer spacing is exaggerated.
+    <noscript><a href="{{ stack_assets }}lt83402-pcb-stack-separated.webp?v=ce6a190f">View the separated layers</a>.
+      In the <a href="{{ stack_assets }}lt83402-bypass-assembly.webp">close-up of U1</a>, C7 at right connects VIN 4 to GND 5.
+      C9 at left connects VIN 8 to GND 7. <a href="{{ stack_assets }}lt83402-bypass-copper.webp">View the top copper beneath U1</a>.</noscript>
   </figcaption>
 </figure>
 <script defer src="{{ '/js/figures/lt83402-pcb-stack.js' | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}"></script>
+<script defer src="{{ '/js/figures/lt83402-bypass.js' | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}"></script>

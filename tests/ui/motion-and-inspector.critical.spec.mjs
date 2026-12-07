@@ -3,7 +3,7 @@ import { test, expect } from "./fixtures.mjs";
 import { LT83402_PROJECT_ROUTE, pageOverflow, settlePage } from "./site.mjs";
 
 const SAR_PROJECT = "/projects/georgia-tech-noise-shaping-sar-adc/";
-const BOARD_VIDEO = /lt83402-board-turntable\.mp4$/;
+const BOARD_VIDEO = /lt83402-board-turntable\.mp4(?:\?v=[\da-f]+)?$/;
 const BOARD_ANGLE = /lt83402-board-poster\.webp$/;
 const BOARD_OVERHEAD = /lt83402-board-overhead\.webp$/;
 const BOARD_SOURCE = "View the LT83402 evaluation board at Analog Devices";
@@ -210,10 +210,8 @@ test.describe("homepage board rotation", () => {
     await expect(page.getByRole("button", { name: PLAYBACK_LABEL, includeHidden: true })).toHaveCount(0);
     await expect(pcb).toBeHidden();
     expect(await video.evaluate(el => [el.videoWidth, el.videoHeight])).toEqual([960, 640]);
-    const duration = await video.evaluate(el => el.duration);
-    expect(duration).toBeGreaterThanOrEqual(5);
-    expect(duration).toBeLessThanOrEqual(7);
-    expect(duration / await video.evaluate(el => el.playbackRate)).toBeLessThanOrEqual(5);
+    expect(await video.evaluate(el => el.duration)).toBeCloseTo(5, 2);
+    await expect(video).toHaveJSProperty("playbackRate", 1);
     await expect.poll(() => page.locator(BOARD_STILL).evaluate(img => img.currentSrc)).toMatch(BOARD_ANGLE);
     await expect(page.locator("[data-figure-inspect]")).toHaveCount(0);
 

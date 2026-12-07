@@ -14,7 +14,10 @@
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const scope = window.vgmosPageLifecycle?.scope?.(figure);
   const listeners = { signal: scope?.signal };
-  const poses = { top: [28, -20], bottom: [180, 180] };
+  const poses = {
+    top: new DOMMatrix().rotateAxisAngle(1, 0, 0, 28).rotateAxisAngle(0, 0, 1, -20),
+    bottom: new DOMMatrix().rotateAxisAngle(0, 1, 0, 180),
+  };
   const length = 300;
   const width = 200;
   const edges = [
@@ -53,48 +56,56 @@
   }
 
   let pose = poses.top;
-  let turn = 0;
+  let turn;
+  let namedView = "top";
   let drag = null;
+  let frame = 0;
 
-  function draw(pitch, yaw) {
-    pose = [pitch, yaw];
-    chip.style.setProperty("--package-pitch", `${pitch}deg`);
-    chip.style.setProperty("--package-yaw", `${yaw}deg`);
+  function draw(matrix) {
+    pose = matrix;
+    chip.style.transform = matrix.toString();
   }
 
   function markView(name) {
+    namedView = name;
     for (const button of views) button.setAttribute("aria-pressed", String(button.dataset.packageView === name));
   }
 
+  function stopTurn() {
+    if (!turn) return;
+    const visible = new DOMMatrix(getComputedStyle(chip).transform);
+    turn.cancel();
+    turn = null;
+    draw(visible);
+  }
+
   function turnTo(name) {
-    cancelAnimationFrame(turn);
+    if (namedView === name) return;
+    stopTurn();
+    const from = pose.toString();
     markView(name);
-    const target = poses[name];
-    if (motion.matches) {
-      draw(...target);
-      return;
-    }
-    const start = pose;
-    const delta = target.map((angle, i) => ((((angle - start[i]) % 360) + 540) % 360) - 180);
-    const startedAt = performance.now();
-    function tick(now) {
-      const t = Math.min((now - startedAt) / 380, 1);
-      const eased = t * t * (3 - 2 * t);
-      draw(start[0] + delta[0] * eased, start[1] + delta[1] * eased);
-      if (t < 1) turn = requestAnimationFrame(tick);
-      else draw(...target);
-    }
-    turn = requestAnimationFrame(tick);
+    draw(poses[name]);
+    if (motion.matches) return;
+    // Matrix interpolation takes the shortest rotation and runs on the compositor.
+    const animation = chip.animate([{ transform: from }, { transform: pose.toString() }],
+      { duration: 360, easing: "cubic-bezier(.3, 0, .2, 1)" });
+    turn = animation;
+    animation.onfinish = () => { if (turn === animation) turn = null; };
   }
 
   function inspect(value) {
     let title = "";
     let description = "";
     let selected = [];
+    const option = selector.selectedOptions[0];
     if (value === "input-loops") {
       title = "Pins 4–5 and 8–7";
-      description = "Each VIN pad sits beside its own ground return. Placing a bypass capacitor across each pair keeps the two pulsed current loops short.";
-      selected = [4, 5, 7, 8];
+      description = "C7 and C9 each connect a VIN pad to its adjacent ground return on the evaluation board.";
+      selected = option.dataset.pins.split(" ").map(Number);
+    } else if (option?.dataset.pins) {
+      selected = option.dataset.pins.split(" ").map(Number);
+      title = `VIN ${selected[0]} and GND ${selected[1]}`;
+      description = `${option.dataset.ref} is the 1µF input bypass capacitor across this pair on the evaluation board.`;
     } else if (value) {
       const pin = pins.find(item => item.number === Number(value));
       title = `Pin ${pin.number} · ${pin.name}`;
@@ -116,41 +127,57 @@
   }
   selector.addEventListener("change", () => inspect(selector.value), listeners);
   motion.addEventListener("change", event => {
-    if (!event.matches) return;
-    const active = views.find(button => button.getAttribute("aria-pressed") === "true");
-    if (active) turnTo(active.dataset.packageView);
+    if (event.matches && turn) {
+      stopTurn();
+      draw(poses[namedView]);
+    }
   }, listeners);
   stage.addEventListener("pointerdown", event => {
     if (drag || event.button !== 0 || !chip.contains(event.target)) return;
     drag = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
+      degreesPerPixel: 155 / chip.offsetWidth,
       pin: event.target.closest("[data-package-pin]")?.dataset.packagePin,
     };
     stage.setPointerCapture(event.pointerId);
   }, listeners);
+  function paintDrag() {
+    frame = 0;
+    if (!drag?.pose) return;
+    // Rotate about screen axes so a horizontal pull also turns an upside-down part.
+    const { dx, dy } = drag;
+    const rotation = new DOMMatrix().rotateAxisAngle(-dy, dx, 0, Math.hypot(dx, dy) * drag.degreesPerPixel);
+    draw(rotation.multiply(drag.pose));
+  }
   stage.addEventListener("pointermove", event => {
     if (!drag || drag.id !== event.pointerId) return;
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
     if (!drag.pose) {
       if (Math.hypot(dx, dy) < 4) return;
-      cancelAnimationFrame(turn);
+      stopTurn();
       drag.pose = pose;
       stage.setAttribute("data-dragging", "");
       markView("");
     }
-    draw(drag.pose[0] - dy * 0.7, drag.pose[1] + dx * 0.7);
+    drag.dx = dx;
+    drag.dy = dy;
+    if (!frame) frame = requestAnimationFrame(paintDrag);
   }, listeners);
   function endDrag(event) {
     if (!drag || drag.id !== event.pointerId) return;
     // Touch can transfer implicit capture from a pad to the stage.
     if (event.type === "lostpointercapture" && event.target !== stage) return;
+    if (frame) {
+      cancelAnimationFrame(frame);
+      paintDrag();
+    }
     const pin = !drag.pose && event.type === "pointerup" ? drag.pin : null;
     drag = null;
     stage.removeAttribute("data-dragging");
     if (pin) {
       selector.value = pin;
-      inspect(pin);
+      selector.dispatchEvent(new Event("change", { bubbles: true }));
     }
   }
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -163,12 +190,15 @@
     }[event.key];
     if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
-    cancelAnimationFrame(turn);
+    stopTurn();
     markView("");
-    draw(pose[0] + step[0], pose[1] + step[1]);
+    draw(new DOMMatrix().rotate(step[0], step[1], 0).multiply(pose));
   }, listeners);
 
-  scope?.onCleanup(() => cancelAnimationFrame(turn));
+  scope?.onCleanup(() => {
+    turn?.cancel();
+    cancelAnimationFrame(frame);
+  });
   figure.querySelector("[data-package-fallback]").remove();
   ui.hidden = false;
 })();

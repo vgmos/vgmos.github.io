@@ -40,8 +40,6 @@
 
     if (motion.matches || !canPlay) boardAtRest = true;
     if (boardAtRest) angle.media = "not all";
-    // The six-second source finishes in five seconds, including its overhead hold.
-    video.defaultPlaybackRate = 1.2;
     checkLayer(copperLayerIndex);
 
     function checkLayer(index) {
@@ -118,7 +116,6 @@
       var version = ++playbackVersion;
       video.hidden = false;
       if (!video.hasAttribute("src")) video.src = video.dataset.videoSrc;
-      video.playbackRate = video.defaultPlaybackRate;
       watchBuffer();
       video.play().catch(function (error) {
         if (signal.aborted || version !== playbackVersion || error.name === "AbortError") return;

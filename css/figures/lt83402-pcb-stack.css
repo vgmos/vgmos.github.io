@@ -1,27 +1,62 @@
 .pcb-stack {
+  position: relative;
   container: pcb-stack / inline-size;
   margin-block: clamp(24px, 5cqi, 36px);
 }
 
-.pcb-stack__stage {
-  position: relative;
-  aspect-ratio: 7 / 5;
+.pcb-stack [hidden] { display: none; }
+
+.pcb-stack__anchor {
+  position: absolute;
+  inset: 0 auto auto 0;
 }
 
-.pcb-stack__stage :is(img, video) {
+.pcb-stack__stage,
+.bypass__stage {
+  position: relative;
+  aspect-ratio: 7 / 5;
+  isolation: isolate;
+}
+
+.pcb-stack__stage {
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.pcb-stack__stage[data-open] {
+  cursor: ns-resize;
+  touch-action: pan-x pinch-zoom;
+  user-select: none;
+}
+
+.pcb-stack__stage[data-dragging] { cursor: grabbing; }
+
+.pcb-stack__sheets, .pcb-stack__assembly, .pcb-stack__stage img,
+.pcb-stack__labels, .bypass__drawing, .bypass__image {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.pcb-stack__stage img {
   object-fit: contain;
-  mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent),
-              linear-gradient(to bottom, transparent, #000 3%, #000 97%, transparent);
-  mask-composite: intersect;
+  pointer-events: none;
+}
+
+.pcb-stack__sheets { opacity: 0; }
+.pcb-stack__assembly { z-index: 2; }
+.pcb-stack__stage[data-still] .pcb-stack__assembly img { visibility: hidden; }
+.pcb-stack__still { z-index: 1; }
+
+.pcb-stack__shadow {
+  position: absolute;
+  inset: 55% 12% 25%;
+  background: radial-gradient(ellipse, rgb(62 56 35 / 16%), transparent 69%);
 }
 
 .pcb-stack__labels {
-  position: absolute;
-  inset: 0;
+  z-index: 3;
   pointer-events: none;
   font: 400 var(--type-small)/1.35 var(--font-ui);
 }
@@ -43,7 +78,40 @@
   content: "";
 }
 
-.pcb-stack__button {
+/* The locator travels with the rendered assembly and points to U1 or the selected capacitor. */
+.pcb-stack__locator {
+  position: absolute;
+  top: 53.646%;
+  left: 49.652%;
+  transform: translate(-8px, -50%);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+  font: 600 13px/1 var(--font-ui);
+  text-decoration: none;
+}
+
+.pcb-stack__locator::before {
+  width: 12px;
+  height: 12px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #965330;
+  box-shadow: 0 0 0 1px #492f1d;
+  content: "";
+}
+
+.pcb-stack__locator span {
+  border-radius: 3px;
+  padding: 4px 6px;
+  background: #433c31;
+  color: white;
+}
+
+.pcb-stack__stage:not([data-open]) .pcb-stack__locator { display: none; }
+
+.pcb-stack__button, .bypass__reset {
   min-inline-size: 44px;
   min-block-size: 44px;
   padding: 4px 13px;
@@ -55,14 +123,37 @@
   cursor: pointer;
 }
 
-.pcb-stack__button:hover {
-  border-color: var(--ink);
-}
+.pcb-stack__button:hover, .bypass__reset:hover { border-color: var(--ink); }
 
-.pcb-stack__button:focus-visible,
-.pcb-stack__slider input:focus-visible {
+.pcb-stack :is(button, input, a):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+.pcb-stack__actions, .bypass__controls, .bypass__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+
+.pcb-stack__actions { justify-content: start; }
+
+.pcb-stack__gesture {
+  display: none;
+  color: var(--muted);
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
+}
+
+.pcb-stack__controls:not([hidden]):has(input:enabled) + .pcb-stack__actions .pcb-stack__gesture { display: inline; }
+
+.pcb-stack__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-block-size: 44px;
+  font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 
 .pcb-stack__controls {
@@ -100,33 +191,126 @@
   font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 
-.pcb-stack figcaption {
-  margin-block-start: 0.625rem;
+.pcb-stack figcaption, .pcb-stack .bypass__description {
+  margin: 0.625rem 0 0;
   color: var(--ink-soft);
   font: 400 1rem/1.5 var(--font-text);
   text-align: start;
 }
 
-.pcb-stack figcaption strong {
-  color: var(--ink);
+.pcb-stack figcaption strong, .bypass__description strong { color: var(--ink); }
+
+.bypass__head strong { font: 600 1rem/1.35 var(--font-ui); }
+.bypass__stage { background: #3d4d3b; }
+.bypass__image { background-size: 100% 100%; opacity: 0; }
+.bypass__stage[data-photo="assembly"] [data-image="assembly"],
+.bypass__stage[data-photo="copper"] [data-image="copper"] { opacity: 1; }
+
+.bypass__drawing { pointer-events: none; }
+.bypass__stage [data-drawing="c7"], .bypass__callout[data-cap="c7"] { --loop: #ffe0a0; }
+.bypass__stage [data-drawing="c9"], .bypass__callout[data-cap="c9"] { --loop: #a5ecd9; }
+.bypass__pair { color: var(--loop); }
+
+.bypass__footprints rect, .bypass__cap, .bypass__leader,
+.bypass__lines path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 
-.pcb-stack [hidden] {
-  display: none;
+.bypass__footprints rect { stroke: #3f3025; stroke-width: 0.7; stroke-dasharray: 2 2; }
+.bypass__footprints text {
+  fill: #443421;
+  text-anchor: middle;
+  font: 500 7px var(--font-mono);
+}
+
+.bypass__cap, .bypass__leader { stroke: currentColor; stroke-width: 1; }
+.bypass__boundary { stroke: #363228; stroke-width: 3.5; }
+.bypass__path, .bypass__arrow { stroke: currentColor; stroke-width: 1.7; }
+.bypass__pin circle { fill: currentColor; stroke: #332e23; stroke-width: 0.8; }
+.bypass__pin text {
+  fill: #fff;
+  paint-order: stroke;
+  stroke: #352e25;
+  stroke-width: 2.4px;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  font: 600 7.5px var(--font-mono);
+}
+
+.bypass__stage[data-photo="assembly"] .bypass__footprints { opacity: 0; }
+.bypass__stage[data-loop="c7"] [data-drawing="c9"],
+.bypass__stage[data-loop="c9"] [data-drawing="c7"] { opacity: 0.18; }
+
+.bypass__callout {
+  position: absolute;
+  left: var(--cap-x);
+  top: 17.5%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: 500 clamp(12px, 2.8cqi, 17px)/1 var(--font-mono);
+  cursor: pointer;
+}
+
+.bypass__callout span {
+  padding: 0.35em 0.55em;
+  color: var(--loop);
+  background: #292e27;
+  border: 1px solid var(--loop);
+  border-radius: 3px;
+}
+
+.bypass__callout[aria-pressed="true"] span { background: var(--loop); color: #272d26; }
+
+/* The label and the physical capacitor below it are one hit target. */
+.bypass__callout::after {
+  position: absolute;
+  top: 50%;
+  width: max(44px, 14.5cqi);
+  height: 12cqi;
+  content: "";
+}
+
+.bypass__scale {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+  width: 14.06074%;
+  border-bottom: 2px solid white;
+  text-align: center;
+  color: white;
+  text-shadow: 0 1px 3px black, 0 0 3px black;
+  font: 500 clamp(11px, 2cqi, 15px)/1.5 var(--font-ui);
+  pointer-events: none;
+}
+
+.bypass__controls { margin-block-start: 0.5rem; }
+.bypass__surfaces { display: flex; flex-wrap: wrap; gap: 6px; }
+.bypass__surfaces button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-wash-strong); }
+.bypass__reset { border-color: transparent; text-decoration: underline; }
+.bypass__reset[aria-pressed="true"] { text-decoration: none; color: var(--muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bypass__image, .bypass__pair, .bypass__footprints { transition: opacity 140ms ease-out; }
 }
 
 @container pcb-stack (width < 35rem) {
-  .pcb-stack__labels {
-    display: none;
-  }
+  .pcb-stack__labels { display: none; }
+  .pcb-stack .pcb-stack__order:not([hidden]) { display: block; }
+}
 
-  .pcb-stack .pcb-stack__order:not([hidden]) {
-    display: block;
-  }
+@container pcb-stack (width < 27rem) {
+  .bypass__pin text { font-size: 10.5px; }
+  .bypass__footprints text { font-size: 9px; }
 }
 
 @media print {
-  .pcb-stack :is(video, button, .pcb-stack__controls) {
-    display: none;
-  }
+  .pcb-stack :is(button, .pcb-stack__link, .pcb-stack__controls, .pcb-stack__locator) { display: none; }
 }
