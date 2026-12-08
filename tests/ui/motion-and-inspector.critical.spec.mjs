@@ -833,9 +833,8 @@ test.describe("project figure inspector", () => {
       const triggers = page.locator("[data-figure-inspect]");
       await expect(triggers).toHaveCount(5);
       const figureSources = [
-        ...[38, 11].map(number => `https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=${number}`),
+        ...[38, 11, 16].map(number => `https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=${number}`),
         "https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=11",
-        "https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=16",
         "https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=16",
       ];
       for (const [index, sourceURL] of figureSources.entries()) {

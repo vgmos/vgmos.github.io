@@ -31,7 +31,8 @@ const uprightHeadingTerms = {
   ],
   "lt83402": [
     ["why-the-set-pin-path-stays-quiet", ["SET"]],
-    ["comparing-published-2mhz-noise-against-lt83205", ["2MHz", "LT83205"]],
+    ["comparing-published-2mhz-noise-against-lt83205", ["LT83205"]],
+    ["lt83205-noise-spectrum", ["2MHz"]],
   ],
   "y-flash": [["training-a-4-bit-dac-instead-of-matching-it", ["4-bit DAC"]]],
 };
@@ -423,7 +424,7 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
           await expect(strong).toHaveCSS("font-weight", "700");
         }
         for (const [id, terms] of uprightHeadingTerms[name] || []) {
-          const heading = page.locator(`h2#${id}`);
+          const heading = page.getByRole("heading").and(page.locator(`#${id}`));
           for (const term of terms) {
             await expect(heading.getByText(term, { exact: true })).toHaveCSS("font-style", "normal");
           }
