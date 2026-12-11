@@ -823,6 +823,9 @@ test.describe("LT83402 noise traces", () => {
 
 test.describe("project figure inspector", () => {
   test("LT83402 figures preserve public sources and the comparison keeps its conditions", async ({ page }) => {
+    // Sum the capacitors on VOUT in LT83402 Figure 59 and LT83205 Figure 60.
+    const lt83402OutputUF = 4 * 22;
+    const lt83205OutputUF = 2 * 2.2 + 10 + 22 + 47 + 100;
     for (const width of [1440, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(LT83402_PROJECT_ROUTE);
@@ -869,9 +872,10 @@ test.describe("project figure inspector", () => {
         "Noise at rated load 2.80µV RMS at 2.5A 5.64µV RMS at 5A",
         "Input / output 12V / 3.3V 12V / 1V",
         "Switching frequency 2MHz 2MHz",
-        "Inductor / nominal output capacitance 2.2µH / 88µF 0.47µH / 185.9µF",
+        `Inductor / nominal output capacitance 2.2µH / ${lt83402OutputUF}µF 0.47µH / ${lt83205OutputUF}µF`,
         "SET capacitor 1µF 2.2µF",
       ]) await expect(comparison.getByRole("row", { name: row, exact: true })).toBeVisible();
+      await expect(page.locator("#bench-comp-note")).toContainText(`${lt83205OutputUF}µF`);
       await expect(comparison).not.toContainText("1.93");
       await expect(comparison).not.toContainText("6MHz");
       await expect(page.locator(".project-body")).toContainText("Even at 1A, the two measurements compare a 3.3V output with a 1V output");

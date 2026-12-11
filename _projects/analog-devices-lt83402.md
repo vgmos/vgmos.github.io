@@ -160,7 +160,7 @@ The [LT83205](https://www.analog.com/en/products/lt83205.html) is an 18V, 5A Sil
       <tr><th scope="row">Noise at rated load</th><td>2.80µV RMS at 2.5A</td><td>5.64µV RMS at 5A</td></tr>
       <tr><th scope="row">Input / output</th><td>12V / 3.3V</td><td>12V / 1V</td></tr>
       <tr><th scope="row">Switching frequency</th><td>2MHz</td><td>2MHz</td></tr>
-      <tr><th scope="row">Inductor / nominal output capacitance</th><td>2.2µH / 88µF</td><td>0.47µH / 185.9µF</td></tr>
+      <tr><th scope="row">Inductor / nominal output capacitance</th><td>2.2µH / 88µF</td><td>0.47µH / 183.4µF</td></tr>
       <tr><th scope="row">SET capacitor</th><td>1µF</td><td>2.2µF</td></tr>
       <tr><th scope="row">Compensation <span class="math-inline technical-term"><var>R</var><sub>C</sub> / <var>C</var><sub>C</sub></span></th><td>1kΩ / 4.7nF</td><td>1.82kΩ / 2.2nF</td></tr>
     </tbody>
@@ -169,7 +169,7 @@ The [LT83205](https://www.analog.com/en/products/lt83205.html) is an 18V, 5A Sil
 
 <div class="sidenote-group">
   <p>Both SET poles lie below the 10Hz band edge. The LT83205’s 10kΩ and 2.2µF give 7.2Hz, compared with 4.8Hz for the LT83402.<sup><a class="sidenote-mark" id="bench-comp-ref" href="#bench-comp-note" role="doc-noteref" aria-label="Read sidenote 4 on LT83402 and LT83205 bench components">4</a></sup> Even at 1A, the two measurements compare a 3.3V output with a 1V output. The output filters and compensation also differ. For a given rail, compare the two parts at the same input voltage, output voltage, load current, switching frequency and measurement bandwidth.</p>
-  <aside class="sidenote" id="bench-comp-note" role="note" aria-label="Sidenote 4 on LT83402 and LT83205 bench components" tabindex="-1"><sup><a class="sidenote-mark" href="#bench-comp-ref" aria-label="Return to the bench components reference">4</a></sup> Figure&nbsp;59 shows 82pF from <var>V</var><sub>C</sub> to ground. <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=38">Figure&nbsp;60</a>’s six output capacitors total 185.9µF before DC-bias derating.</aside>
+  <aside class="sidenote" id="bench-comp-note" role="note" aria-label="Sidenote 4 on LT83402 and LT83205 bench components" tabindex="-1"><sup><a class="sidenote-mark" href="#bench-comp-ref" aria-label="Return to the bench components reference">4</a></sup> Figure&nbsp;59 shows 82pF from <var>V</var><sub>C</sub> to ground. The LT83205 output capacitors in <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=38">Figure&nbsp;60</a> (<span class="technical-term">2 × 2.2µF</span>, 10µF, 22µF, 47µF and 100µF) total 183.4µF before DC-bias derating.</aside>
 </div>
 
 ### Switch-node voltage at <span class="technical-term">5A</span> {#lt83205-switch-node}
