@@ -1,6 +1,7 @@
 <figure class="lt-package" id="package" aria-labelledby="lt-package-caption">
   <span class="lt-package__anchor" id="package-input-loops"></span>
   {% for pair in site.data.lt83402_bypass %}<span class="lt-package__anchor" id="package-{{ pair.key }}"></span>{% endfor %}
+  {% for pin in site.data.lt83402_package_pins %}<span class="lt-package__anchor" id="package-{{ pin.number }}"></span>{% endfor %}
   <img class="lt-package__fallback" data-package-fallback
     src="{{ '/assets/projects/lt83402/lt83402-package.png' | relative_url }}"
     alt="Illustration of the LT83402 package showing its marked top and the contacts underneath."

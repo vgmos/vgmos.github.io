@@ -1,0 +1,31 @@
+<figure class="source-figure source-figure--wide lt-circuit" id="lt83402-circuit">
+  <div class="lt-circuit__controls" role="group" aria-label="Highlight a connection in Figure 59" hidden>
+    <span>Trace</span>
+    {% for pin in site.data.lt83402_package_pins %}
+      {% if pin.name == 'SET' or pin.name == 'OUTS' or pin.name == 'PGFB' %}
+        <button type="button" data-net="{{ pin.name }}" data-pin="{{ pin.number }}" aria-pressed="false">{{ pin.name }}</button>
+      {% endif %}
+    {% endfor %}
+    <a href="#package" data-circuit-pin hidden>Package</a>
+  </div>
+  <div class="source-figure__frame">
+    <span class="lt-circuit__art" data-figure-art>
+      <img src="{{ '/assets/projects/lt83402/lt83402-rev1-p38-fig59-application.png' | relative_url }}" alt="LT83402 circuit with OUTS tied to the 3.3V output and PGFB at the 280kΩ/49.9kΩ divider. A 1µF capacitor bypasses the 33.2kΩ SET resistor. The output filter uses 2.2µH and four 22µF capacitors." width="1042" height="540" loading="lazy" decoding="async">
+      <svg viewBox="0 0 1042 540" aria-hidden="true" focusable="false">
+        <g data-wire="SET">
+          <rect x="390" y="228" width="43" height="26" rx="4"/>
+          <path d="M384 241H270V295H251V313 M270 295H289V317"/>
+        </g>
+        <g data-wire="OUTS">
+          <rect x="475" y="255" width="57" height="26" rx="4"/>
+          <path d="M539 268H712L738 241H798 M738 241H717"/>
+        </g>
+        <g data-wire="PGFB">
+          <rect x="477" y="316" width="55" height="26" rx="4"/>
+          <path d="M539 329H738V313 M738 329V345"/>
+        </g>
+      </svg>
+    </span>
+  </div>
+  <figcaption><strong>3.3V, 2.5A, 2MHz noise-test circuit.</strong> Analog Devices, <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=38">LT83401/LT83402 Rev. 1, Figure 59</a>.</figcaption>
+</figure>

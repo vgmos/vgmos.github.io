@@ -6,31 +6,31 @@
   outline: [[262.5, 0], [282, 0], [282, 18], [300, 18], [300, 37.5], [267.5, 37.5], [262.5, 32.5]]
 - number: 2
   name: PG
-  description: Open-drain power-good output. PG releases when PGFB is inside its operating window and the converter has no active fault.
+  description: Open-drain power-good output. PG pulls low when PGFB falls outside the power-good window or a fault occurs.
   outline: [[300, 62.5], [272.5, 62.5], [260, 73], [260, 83], [265, 87.5], [300, 87.5]]
 - number: 3
   name: SYNC/MODE
-  description: Selects pulse skipping, forced continuous operation, or synchronization to an external clock.
+  description: Leave open for forced continuous operation after start-up. Ground this pin for pulse skipping, or drive it with an external clock to synchronize switching.
   outline: [[300, 112.5], [265, 112.5], [260, 117.5], [260, 132.5], [265, 137.5], [300, 137.5]]
 - number: 4
   name: VIN
-  description: Supplies the high-side switch and internal circuitry. Put one of the input bypass capacitors close to VIN 4 and GND 5.
+  description: The high-side switch draws current from this pin and pin 8. C7 bypasses pin 4 to pin 5 on the evaluation board.
   outline: [[262.5, 167.5], [267.5, 162.5], [300, 162.5], [300, 182], [282, 182], [282, 200], [262.5, 200]]
 - number: 5
   name: GND
-  description: Local return for the bypass capacitor beside VIN 4.
+  description: Ground return for C7, the input bypass capacitor at pin 4.
   outline: [[195, 200], [195, 167.5], [200, 162.5], [218, 162.5], [230, 171.5], [230, 200]]
 - number: 6
   name: SW
-  description: The internal switches drive the inductor from this node. A small SW copper area helps control EMI.
+  description: The high-side and low-side switches meet here. Keep the copper between SW and the inductor short to limit capacitive coupling to nearby traces.
   outline: [[137.5, 200], [137.5, 135], [142.5, 130], [157.5, 130], [162.5, 135], [162.5, 200]]
 - number: 7
   name: GND
-  description: Local return for the bypass capacitor beside VIN 8.
+  description: Ground return for C9, the input bypass capacitor at pin 8.
   outline: [[105, 200], [105, 167.5], [100, 162.5], [82, 162.5], [70, 171.5], [70, 200]]
 - number: 8
   name: VIN
-  description: The second input supply contact. Put the other input bypass capacitor close to VIN 8 and GND 7.
+  description: The high-side switch draws current from this pin and pin 4. C9 bypasses pin 8 to pin 7 on the evaluation board.
   outline: [[37.5, 167.5], [32.5, 162.5], [0, 162.5], [0, 182], [18, 182], [18, 200], [37.5, 200]]
 - number: 9
   name: BST
@@ -38,7 +38,7 @@
   outline: [[0, 112.5], [35, 112.5], [40, 117.5], [40, 132.5], [35, 137.5], [0, 137.5]]
 - number: 10
   name: INTVCC
-  description: Bypass node for the internal 3.4V regulator that powers the driver and control circuits.
+  description: The internal 3.4V regulator supplies the gate drivers and control circuits. Bypass this pin to ground.
   outline: [[0, 62.5], [27.5, 62.5], [40, 73], [40, 83], [35, 87.5], [0, 87.5]]
 - number: 11
   name: EN/UVLO
@@ -46,21 +46,21 @@
   outline: [[37.5, 0], [18, 0], [18, 18], [0, 18], [0, 37.5], [32.5, 37.5], [37.5, 32.5]]
 - number: 12
   name: VC
-  description: Error-amplifier output and peak-current command. This is where the external loop compensation connects.
+  description: The error amplifier drives this pin to set the peak switch current. The compensation network connects from here to ground.
   outline: [[62.5, 0], [87.5, 0], [87.5, 25], [82.5, 30], [67.5, 30], [62.5, 25]]
 - number: 13
   name: SET
-  description: The nominal 100µA current through the SET resistor establishes the reference. A bypass capacitor filters noise at this node.
+  description: The 100µA reference current develops a voltage across the SET resistor. The parallel capacitor filters noise at the noninverting input of the error amplifier.
   outline: [[112.5, 0], [137.5, 0], [137.5, 25], [132.5, 30], [121, 30], [112.5, 21]]
 - number: 14
   name: OUTS
-  description: Output-voltage feedback. Direct sensing gives unity gain from SET to the output at low frequencies.
+  description: The inverting input of the error amplifier senses the output here. A direct connection to the load gives unity noise gain.
   outline: [[162.5, 0], [187.5, 0], [187.5, 24], [181, 30], [167.5, 30], [162.5, 25]]
 - number: 15
   name: PGFB
-  description: The power-good divider drives this input. Its voltage also determines when fast start-up ends.
+  description: The divider at PGFB sets the power-good thresholds. Fast start-up ends when the rising voltage at PGFB reaches 487mV typical.
   outline: [[212.5, 0], [237.5, 0], [237.5, 25], [232.5, 30], [217.5, 30], [212.5, 25]]
 - number: 16
   name: GND pad
-  description: The exposed pad connects to ground and conducts heat into the board when soldered to the PCB.
+  description: Solder the exposed pad to the ground plane to carry heat out of the package.
   outline: [[109, 78], [178.5, 78], [191, 90.5], [191, 108], [109, 108]]

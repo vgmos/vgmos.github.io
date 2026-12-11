@@ -301,7 +301,8 @@
 
     frames.forEach(function (frame) {
       if (frame.hasAttribute("data-figure-inspector-ready")) return;
-      var image = frame.querySelector(":scope > img");
+      var art = frame.querySelector(":scope > img, :scope > [data-figure-art]");
+      var image = art && (art.matches("img") ? art : art.querySelector("img"));
       if (!image) return;
 
       var figure = frame.closest(".source-figure");
@@ -323,8 +324,8 @@
       hint.innerHTML = "<svg viewBox=\"0 0 20 20\" focusable=\"false\"><path d=\"M8 3H3v5M12 3h5v5M17 12v5h-5M8 17H3v-5\"/></svg>";
       hint.appendChild(document.createTextNode("Inspect figure"));
 
-      frame.insertBefore(trigger, image);
-      stage.appendChild(image);
+      frame.insertBefore(trigger, art);
+      stage.appendChild(art);
       trigger.appendChild(stage);
       trigger.appendChild(hint);
       frame.setAttribute("data-figure-inspector-ready", "");
@@ -365,12 +366,16 @@
       if (!image) return false;
       sourceTrigger = trigger;
       scrollY = window.pageYOffset || 0;
-      var copy = image.cloneNode(false);
+      // An annotated figure keeps its selected path at inspection scale.
+      var selected = trigger.querySelector("[data-figure-art] [data-active]");
+      var art = selected && selected.closest("[data-figure-art]");
+      var content = (art || image).cloneNode(true);
+      var copy = art ? content.querySelector("img") : content;
       copy.removeAttribute("id");
       copy.removeAttribute("loading");
       copy.className = "figure-inspector__image";
       copy.setAttribute("data-figure-inspector-image", "");
-      viewport.replaceChildren(copy);
+      viewport.replaceChildren(content);
       var sourceFigure = trigger.closest("figure");
       var sourceCaption = sourceFigure && sourceFigure.querySelector("figcaption");
       caption.replaceChildren();
@@ -394,6 +399,10 @@
       dialog.setAttribute("data-figure-inspector-state", "open");
       viewport.scrollLeft = 0;
       viewport.scrollTop = 0;
+      if (art && viewport.scrollWidth > viewport.clientWidth) {
+        var selection = content.querySelector("[data-active]").getBoundingClientRect();
+        viewport.scrollLeft = selection.left + selection.width / 2 - viewport.getBoundingClientRect().left - viewport.clientWidth / 2;
+      }
       caption.scrollTop = 0;
       focusElement(closeButton);
       return true;

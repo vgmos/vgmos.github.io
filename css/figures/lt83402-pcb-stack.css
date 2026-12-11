@@ -56,23 +56,30 @@
 }
 
 .pcb-stack__labels {
+  /* At zero separation the five right-hand corners coincide. */
+  --board-edge: 56.1425%;
+  --show-after: 0.54;
+  opacity: clamp(0, (var(--separation) - var(--show-after)) * 6, 1);
   z-index: 3;
   pointer-events: none;
   font: 400 var(--type-small)/1.35 var(--font-ui);
 }
 
-.pcb-stack__labels span {
+.pcb-stack__compact { display: none; }
+
+.pcb-stack__labels > span {
   position: absolute;
-  inset-block-start: var(--layer-height);
+  inset-block-start: calc(var(--board-edge) - 50%);
   inset-inline-start: 83.636%;
+  block-size: 100%;
   display: flex;
   align-items: center;
   gap: 4px;
-  transform: translateY(-50%);
+  transform: translateY(calc((var(--layer-height) - var(--board-edge)) * var(--separation)));
   white-space: nowrap;
 }
 
-.pcb-stack__labels span::before {
+.pcb-stack__labels > span::before {
   inline-size: 9px;
   border-block-start: 1px solid var(--muted);
   content: "";
@@ -207,18 +214,30 @@
 .bypass__stage[data-photo="copper"] [data-image="copper"] { opacity: 1; }
 
 .bypass__drawing { pointer-events: none; }
-.bypass__stage [data-drawing="c7"], .bypass__callout[data-cap="c7"] { --loop: #ffe0a0; }
-.bypass__stage [data-drawing="c9"], .bypass__callout[data-cap="c9"] { --loop: #a5ecd9; }
+.bypass__stage :is([data-drawing="c7"], [data-highlight="c7"], [data-cap="c7"]) { --loop: #ffe0a0; }
+.bypass__stage :is([data-drawing="c9"], [data-highlight="c9"], [data-cap="c9"]) { --loop: #a5ecd9; }
 .bypass__pair { color: var(--loop); }
 
 .bypass__footprints rect, .bypass__cap, .bypass__leader,
-.bypass__lines path {
+.bypass__lines path, .bypass__marker path {
   fill: none;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .bypass__footprints rect { stroke: #3f3025; stroke-width: 0.7; stroke-dasharray: 2 2; }
+.bypass__footprints polygon {
+  fill: #fff9dd;
+  fill-opacity: 0.26;
+  stroke: #503825;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.bypass__footprints polygon:is([data-highlight], [data-selected]) {
+  fill: var(--loop, #ffe19a);
+  fill-opacity: 0.92;
+  stroke-width: 2.4;
+}
 .bypass__footprints text {
   fill: #443421;
   text-anchor: middle;
@@ -229,17 +248,22 @@
 .bypass__boundary { stroke: #363228; stroke-width: 3.5; }
 .bypass__path, .bypass__arrow { stroke: currentColor; stroke-width: 1.7; }
 .bypass__pin circle { fill: currentColor; stroke: #332e23; stroke-width: 0.8; }
-.bypass__pin text {
+.bypass__pin text { text-anchor: middle; }
+.bypass__pin text, .bypass__marker text {
   fill: #fff;
   paint-order: stroke;
   stroke: #352e25;
   stroke-width: 2.4px;
   stroke-linejoin: round;
-  text-anchor: middle;
   font: 600 7.5px var(--font-mono);
 }
 
 .bypass__stage[data-photo="assembly"] .bypass__footprints { opacity: 0; }
+.bypass__stage:not([data-single]) .bypass__marker,
+.bypass__stage[data-single] :is(.bypass__footprints text, .bypass__lines, .bypass__pin) { display: none; }
+.bypass__marker { color: #ffe19a; }
+.bypass__marker circle { fill: currentColor; stroke: #413026; stroke-width: 1; }
+.bypass__marker text { font-size: 9px; }
 .bypass__stage[data-loop="c7"] [data-drawing="c9"],
 .bypass__stage[data-loop="c9"] [data-drawing="c7"] { opacity: 0.18; }
 
@@ -301,13 +325,26 @@
   .bypass__image, .bypass__pair, .bypass__footprints { transition: opacity 140ms ease-out; }
 }
 
-@container pcb-stack (width < 35rem) {
+@container pcb-stack (20rem <= width < 35rem) {
+  .pcb-stack__labels {
+    --show-after: 0.72;
+    font-size: 0.71875rem;
+  }
+  .pcb-stack__labels > span { gap: 2px; }
+  .pcb-stack__labels > span::before { inline-size: 4px; }
+  .pcb-stack__wide { display: none; }
+  .pcb-stack__compact { display: inline; }
+}
+
+@container pcb-stack (width < 20rem) {
+  .bypass__controls { gap: 4px; }
+  .bypass__controls button { padding-inline: 8px; }
   .pcb-stack__labels { display: none; }
   .pcb-stack .pcb-stack__order:not([hidden]) { display: block; }
 }
 
 @container pcb-stack (width < 27rem) {
-  .bypass__pin text { font-size: 10.5px; }
+  .bypass__pin text, .bypass__marker text { font-size: 10.5px; }
   .bypass__footprints text { font-size: 9px; }
 }
 

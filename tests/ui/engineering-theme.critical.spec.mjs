@@ -33,6 +33,8 @@ const uprightHeadingTerms = {
     ["why-the-set-pin-path-stays-quiet", ["SET"]],
     ["comparing-published-2mhz-noise-against-lt83205", ["LT83205"]],
     ["lt83205-noise-spectrum", ["2MHz"]],
+    ["before-dropping-the-ldo", ["ADC"]],
+    ["lt83205-switch-node", ["5A"]],
   ],
   "y-flash": [["training-a-4-bit-dac-instead-of-matching-it", ["4-bit DAC"]]],
 };

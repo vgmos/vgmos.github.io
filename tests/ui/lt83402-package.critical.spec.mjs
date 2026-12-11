@@ -20,8 +20,8 @@ const bottomPins = {
   16: [0.50, 0.47],
 };
 
-async function expectUnderside(chip) {
-  await expect.poll(() => chip.evaluate(el => {
+async function expectUnderside(model) {
+  await expect.poll(() => model.locator(".lt-package__top").evaluate(el => {
     const m = new DOMMatrix(getComputedStyle(el).transform);
     return m.m11 < -0.99999 && m.m22 > 0.99999 && m.m33 < -0.99999;
   })).toBe(true);
@@ -36,8 +36,14 @@ test("package underside follows the data-sheet pin numbering and highlights sele
   const detail = model.locator("[data-package-detail]");
   const view = model.getByRole("button", { name: "Underside" });
   await expect(model.locator(".lt-package__mark")).toHaveText("LHWR");
+  const numbers = bottom.locator(".lt-package__number");
+  await expect(numbers.first()).toBeHidden();
   await view.click();
   await expect(view).toHaveAttribute("aria-pressed", "true");
+  await expect(numbers).toHaveText(Object.keys(bottomPins));
+  await numbers.filter({ hasText: /^4$/ }).click();
+  await expect(selector).toHaveValue("4");
+  await expect(detail).toContainText("Pin 4 · VIN");
   const pins = await bottom.evaluate((face, locations) => {
     const box = face.getBoundingClientRect();
     return Object.values(locations).map(([x, y]) =>
@@ -54,13 +60,17 @@ test("package underside follows the data-sheet pin numbering and highlights sele
   const highlighted = bottom.locator("[data-selected]");
   await expect(highlighted).toHaveCount(4);
   expect(await highlighted.evaluateAll(pads => pads.map(pad => pad.dataset.packagePin))).toEqual(["4", "5", "7", "8"]);
+  const colors = await highlighted.evaluateAll(pads => pads.map(pad => getComputedStyle(pad).backgroundImage));
+  expect(colors[0]).toBe(colors[1]);
+  expect(colors[2]).toBe(colors[3]);
+  expect(colors[0]).not.toBe(colors[2]);
   await expect(detail).toContainText("Pins 4–5 and 8–7");
 });
 
 test("the package can be dragged, rotated from the keyboard, and reset to either face", async ({ page }) => {
   await page.goto(LT83402_PROJECT_ROUTE + "#package");
   const model = page.locator("#package");
-  const chip = model.locator("[data-package-chip]");
+  const chip = model.locator(".lt-package__top");
   const stage = model.locator("[data-package-stage]");
   await stage.scrollIntoViewIfNeeded();
   const initial = await chip.evaluate(el => getComputedStyle(el).transform);
@@ -74,7 +84,7 @@ test("the package can be dragged, rotated from the keyboard, and reset to either
   await stage.press("ArrowRight");
   expect(await chip.evaluate(el => getComputedStyle(el).transform)).not.toBe(dragged);
   await model.getByRole("button", { name: "Underside" }).press("Enter");
-  await expectUnderside(chip);
+  await expectUnderside(model);
   const top = model.getByRole("button", { name: "Top", exact: true });
   await top.press("Enter");
   await expect.poll(() => chip.evaluate(el => getComputedStyle(el).transform)).toBe(initial);
@@ -82,19 +92,27 @@ test("the package can be dragged, rotated from the keyboard, and reset to either
 });
 
 test("grabbing a package mid-turn continues from its visible orientation", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await page.goto(LT83402_PROJECT_ROUTE + "#package");
   const model = page.locator("#package");
   const chip = model.locator("[data-package-chip]");
+  const top = chip.locator(".lt-package__top");
+  const bottom = chip.locator(".lt-package__bottom");
   await chip.scrollIntoViewIfNeeded();
-  const before = await chip.evaluate(async el => {
-    el.closest("figure").querySelector('[data-package-view="bottom"]').click();
-    // Hold a real in-between pose so the pointer can grab it on a busy browser.
-    const [turn] = el.getAnimations();
-    turn.pause();
-    await turn.ready;
-    turn.currentTime = 140;
-    return [...new DOMMatrix(getComputedStyle(el).transform).toFloat64Array()];
-  });
+  await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
+  const orientation = () => top.evaluate(el =>
+    [...new DOMMatrix(getComputedStyle(el).transform).toFloat64Array()].slice(0, 12));
+  const initial = await orientation();
+  await model.getByRole("button", { name: "Underside" }).press("Enter");
+  await page.clock.runFor(80);
+  await expect(top).toBeVisible();
+  await expect(bottom).toBeHidden();
+  expect(await orientation()).not.toEqual(initial);
+  await page.clock.runFor(144);
+  await expect(top).toBeHidden();
+  await expect(bottom).toBeVisible();
+  await expect(bottom.locator(".lt-package__number").first()).toBeHidden();
+  const before = await orientation();
   const box = await chip.boundingBox();
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
@@ -102,14 +120,12 @@ test("grabbing a package mid-turn continues from its visible orientation", async
   await page.mouse.down();
   await page.mouse.move(x + 6, y);
   await page.mouse.up();
-  const after = await chip.evaluate(el => ({
-    matrix: [...new DOMMatrix(getComputedStyle(el).transform).toFloat64Array()],
-    animations: el.getAnimations().length,
-  }));
-  const difference = Math.max(...after.matrix.map((value, i) => Math.abs(value - before[i])));
+  const after = await orientation();
+  await page.clock.runFor(500);
+  expect(await orientation()).toEqual(after);
+  const difference = Math.max(...after.map((value, i) => Math.abs(value - before[i])));
   expect(difference).toBeGreaterThan(0.015);
   expect(difference).toBeLessThan(0.14);
-  expect(after.animations).toBe(0);
   await expect(model.locator('[data-package-view][aria-pressed="true"]')).toHaveCount(0);
 });
 
@@ -121,7 +137,7 @@ test.describe("package touch interaction", () => {
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     const model = page.locator("#package");
     await model.getByRole("button", { name: "Underside" }).tap();
-    await expectUnderside(model.locator("[data-package-chip]"));
+    await expectUnderside(model);
     await model.locator("[data-package-stage]").scrollIntoViewIfNeeded();
     const bottom = model.locator('[data-package-face="bottom"]');
     const box = await bottom.boundingBox();

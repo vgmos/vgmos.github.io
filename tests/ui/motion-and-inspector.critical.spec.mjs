@@ -696,7 +696,7 @@ test.describe("LT83402 noise traces", () => {
       expect(await highlight.boundingBox()).toEqual(await image.boundingBox());
     }
 
-    const inspect = figure.getByRole("button", { name: "Inspect figure: Noise across load" });
+    const inspect = figure.getByRole("button", { name: "Inspect figure: Output noise density" });
     await inspect.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Figure inspector" });
     await expect(dialog.locator("img")).toHaveAttribute("src", originalPlot);
@@ -817,7 +817,7 @@ test.describe("LT83402 noise traces", () => {
     await expect(figure.getByRole("status")).toHaveText("Trace selection unavailable. Showing all three load traces.");
     await expect(figure.locator("canvas")).toHaveCount(0);
     await expect(figure.locator("img")).toBeVisible();
-    await expect(figure.getByRole("button", { name: "Inspect figure: Noise across load" })).toBeFocused();
+    await expect(figure.getByRole("button", { name: "Inspect figure: Output noise density" })).toBeFocused();
   });
 });
 
@@ -861,7 +861,7 @@ test.describe("project figure inspector", () => {
         await expect(dialog).toBeHidden();
         await expect(trigger).toBeFocused();
       }
-      const comparison = page.getByRole("region", { name: "Published LT83402 and LT83205 noise at 2MHz" });
+      const comparison = page.getByRole("region", { name: "LT83402 and LT83205 integrated noise with 2MHz switching" });
       await expect(comparison.getByRole("columnheader")).toHaveCount(3);
       for (const row of [
         "Noise at 0A 3.31µV RMS 4.42µV RMS",
@@ -874,7 +874,7 @@ test.describe("project figure inspector", () => {
       ]) await expect(comparison.getByRole("row", { name: row, exact: true })).toBeVisible();
       await expect(comparison).not.toContainText("1.93");
       await expect(comparison).not.toContainText("6MHz");
-      await expect(page.locator(".project-body")).toContainText("prevent a like-for-like noise ranking");
+      await expect(page.locator(".project-body")).toContainText("Even at 1A, the two measurements compare a 3.3V output with a 1V output");
       await expect(page.locator(".project-body")).toContainText("neither figure specifies switching frequency");
       if (width <= 390) {
         await comparison.focus();

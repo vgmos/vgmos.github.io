@@ -1,6 +1,6 @@
-<div class="bypass" data-bypass-panel role="group" aria-label="Input bypass at U1" tabindex="-1" hidden>
+<div class="bypass" data-bypass-panel role="group" aria-labelledby="bypass-title" tabindex="-1" hidden>
   <div class="bypass__head">
-    <strong>Input bypass at U1</strong>
+    <strong id="bypass-title">Input bypass at U1</strong>
     <a class="pcb-stack__link" href="#pcb-stack" data-bypass-back><span aria-hidden="true">←</span> Board layers</a>
   </div>
   <div class="bypass__stage" data-bypass-stage data-loop="input-loops">
@@ -9,7 +9,14 @@
     <svg class="bypass__drawing" viewBox="0 0 280 200" aria-hidden="true" focusable="false">
       <g class="bypass__footprints">
         <rect x="80.94" y="80.63" width="118.12" height="78.74" rx="1.5"/>
-        <text x="140" y="126">U1</text>
+        {% comment %}U1 is centered at (140,120) mils. The mounted part is flipped about X
+        from the underside drawing. One 0.01mm drawing unit equals 1/2.54 mil.{% endcomment %}
+        <g transform="matrix(.39370079 0 0 -.39370079 80.94488 159.37008)">
+          {% for pin in site.data.lt83402_package_pins %}
+          <polygon data-contact="{{ pin.number }}" data-name="{{ pin.name | escape }}" points="{% for point in pin.outline %}{{ point | join: ',' }} {% endfor %}"/>
+          {% endfor %}
+        </g>
+        <text x="140" y="103">6</text>
       </g>
       {% for pair in site.data.lt83402_bypass %}
       <g class="bypass__pair" data-drawing="{{ pair.key }}">
@@ -28,6 +35,12 @@
         </g>
       </g>
       {% endfor %}
+      <g class="bypass__marker" data-contact-marker>
+        <path class="bypass__boundary"/>
+        <path class="bypass__path"/>
+        <circle r="2.4"/>
+        <text></text>
+      </g>
     </svg>
     <div role="group" aria-label="Board capacitors">
       {% for pair in site.data.lt83402_bypass %}
@@ -37,7 +50,7 @@
         aria-label="Highlight {{ pair.ref }}, VIN {{ pair.vin }} and GND {{ pair.gnd }}" aria-pressed="false"><span>{{ pair.ref }}</span></button>
       {% endfor %}
     </div>
-    <div class="bypass__scale" aria-hidden="true">1 mm</div>
+    <div class="bypass__scale" aria-hidden="true">1mm</div>
   </div>
   <div class="bypass__controls">
     <div class="bypass__surfaces" role="group" aria-label="PCB surface">

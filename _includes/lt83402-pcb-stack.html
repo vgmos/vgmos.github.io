@@ -2,6 +2,7 @@
 <figure class="pcb-stack" id="pcb-stack" aria-labelledby="pcb-stack-caption-title">
   <span class="pcb-stack__anchor" id="pcb-input-loops"></span>
   {% for pair in site.data.lt83402_bypass %}<span class="pcb-stack__anchor" id="pcb-{{ pair.key }}"></span>{% endfor %}
+  {% for pin in site.data.lt83402_package_pins %}<span class="pcb-stack__anchor" id="pcb-{{ pin.number }}"></span>{% endfor %}
   <div data-pcb-overview>
     <div class="pcb-stack__stage" data-pcb-stage>
       <div class="pcb-stack__shadow" aria-hidden="true"></div>
@@ -22,8 +23,8 @@
           width="1120" height="800" alt="The populated board above four separated copper layers, aligned at their drill holes.">
       </template>
       <div class="pcb-stack__labels" data-pcb-labels aria-hidden="true" hidden>
-        <span style="--layer-height: 36.376%">Assembly</span>
-        <span style="--layer-height: 47.767%">Top copper</span>
+        <span style="--layer-height: 36.376%"><span class="pcb-stack__wide">Assembly</span><span class="pcb-stack__compact">Board</span></span>
+        <span style="--layer-height: 47.767%"><span class="pcb-stack__wide">Top copper</span><span class="pcb-stack__compact">Top</span></span>
         <span style="--layer-height: 56.478%">Inner 2</span>
         <span style="--layer-height: 65.188%">Inner 3</span>
         <span style="--layer-height: 73.899%">Bottom</span>

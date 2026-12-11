@@ -28,7 +28,7 @@
   let position = 0;
   let pending = 0;
   let frame = 0;
-  let opening = false;
+  let animating = false;
   let drag;
 
   function setPosition(value) {
@@ -48,13 +48,14 @@
     }
     sheets.style.opacity = Math.min(1, fraction * 12);
     shadow.style.transform = "translate3d(0," + (fraction * 96) + "%,0)";
-    labels.hidden = position < 99.5;
+    labels.hidden = !opened;
+    labels.style.setProperty("--separation", fraction);
     order.hidden = !opened;
   }
 
   function stop() {
     generation++;
-    opening = false;
+    animating = false;
     cancelAnimationFrame(frame);
     frame = 0;
   }
@@ -90,21 +91,23 @@
   }
 
   function fallback() {
-    opening = false;
+    animating = false;
     displayStill();
     slider.disabled = true;
     if (document.activeElement === slider) closer.focus({ preventScroll: true });
     status.textContent = "Layer images unavailable. Showing the separated board.";
   }
 
-  function playOpen() {
+  function playTo(target) {
+    animating = true;
     const start = performance.now();
     const from = position;
+    const duration = target === 0 ? 400 : 760;
     function tick(now) {
-      const t = Math.max(0, Math.min((now - start) / 760, 1));
-      setPosition(from + (100 - from) * t * t * (3 - 2 * t));
+      const t = Math.max(0, Math.min((now - start) / duration, 1));
+      setPosition(from + (target - from) * t * t * (3 - 2 * t));
       if (t < 1) frame = requestAnimationFrame(tick);
-      else { frame = 0; opening = false; }
+      else { frame = 0; animating = false; }
     }
     frame = requestAnimationFrame(tick);
   }
@@ -125,17 +128,17 @@
       else displayStill();
       return;
     }
-    opening = true;
+    animating = true;
     loadLayers().then(() => {
       if (request !== generation || scope?.signal.aborted) return;
       displayLayers();
-      playOpen();
+      playTo(100);
     }).catch(() => { if (request === generation) fallback(); });
   }
 
   function scrub(value) {
     pending = Math.max(0, Math.min(100, value));
-    if (opening) stop();
+    if (animating) stop();
     if (!layers.length) {
       const request = ++generation;
       if (pending === 0) { displayLayers(); setPosition(0); return; }
@@ -178,7 +181,8 @@
     opened = false;
     stage.removeAttribute("data-open");
     displayLayers();
-    setPosition(0);
+    if (position && layers.length && !motion.matches) playTo(0);
+    else setPosition(0);
     controls.hidden = true;
     opener.hidden = false;
     opener.setAttribute("aria-expanded", "false");
@@ -187,13 +191,14 @@
   }, listeners);
   figure.addEventListener("pcb:detail", () => {
     stop();
-    if (opened) setPosition(position);
+    setPosition(opened ? position : 0);
   }, listeners);
   figure.addEventListener("pcb:layers", () => { openLayers(false, false); }, listeners);
   motion.addEventListener("change", event => {
-    if (event.matches && opening) {
+    if (event.matches && animating) {
       stop();
-      if (layers.length) { displayLayers(); setPosition(100); }
+      if (!opened) setPosition(0);
+      else if (layers.length) { displayLayers(); setPosition(100); }
       else displayStill();
     }
   }, listeners);

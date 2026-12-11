@@ -23,6 +23,20 @@ test("PCB layers load on demand, open smoothly, and follow the slider and direct
   const last = await board.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42);
   expect(last).toBeLessThan(0);
 
+  await slider.fill("76");
+  const labels = stage.locator("[data-pcb-labels]");
+  await expect(labels).toHaveCSS("opacity", "1");
+  const centers = await labels.evaluate(group => {
+    const frame = group.getBoundingClientRect();
+    return Array.from(group.children, label => {
+      const box = label.getBoundingClientRect();
+      return (box.top + box.height / 2 - frame.top) / frame.height;
+    });
+  });
+  const travel = [-0.197665, -0.083756, 0.003350, 0.090457, 0.177564];
+  expect(centers).toHaveLength(travel.length);
+  centers.forEach((center, i) => expect(center).toBeCloseTo(0.561425 + 0.76 * travel[i], 3));
+
   await slider.fill("58");
   await expect(slider).toHaveAttribute("aria-valuetext", "58%");
   await expect.poll(() => board.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42 / el.clientHeight))
