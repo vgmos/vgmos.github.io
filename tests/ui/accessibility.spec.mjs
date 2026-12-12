@@ -99,11 +99,10 @@ test.describe("keyboard and assistive-technology contracts", () => {
     await expect(skipLink).toBeFocused();
     await expect(skipLink).toBeVisible();
 
-    const projects = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Projects" });
+    const home = page.getByRole("banner").getByRole("link", { name: "Vasu Gupta" });
     await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
-    await expect(projects).toBeFocused();
-    const treatment = await projects.evaluate((element) => {
+    await expect(home).toBeFocused();
+    const treatment = await home.evaluate((element) => {
       const style = getComputedStyle(element);
       return {
         outlineStyle: style.outlineStyle,
@@ -114,7 +113,7 @@ test.describe("keyboard and assistive-technology contracts", () => {
     const hasVisibleFocus = (
       treatment.outlineStyle !== "none" && treatment.outlineWidth >= 1
     ) || treatment.boxShadow !== "none";
-    expect(hasVisibleFocus, `Projects link focus style: ${JSON.stringify(treatment)}`).toBe(true);
+    expect(hasVisibleFocus, `Home link focus style: ${JSON.stringify(treatment)}`).toBe(true);
   });
 
   test("the converter animation is silent and its waveform probe is keyboard operable", async ({ page }) => {

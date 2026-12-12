@@ -302,11 +302,10 @@ stylesheets:
 
   <section class="post-content project-body">
     <h2>Follow the current</h2>
-    <p>Watch the inductor current <var>i</var><sub>L</sub> as the switch node jumps from ground to <var>V</var><sub>IN</sub>. The current can’t jump with it. The high-side switch S<sub>H</sub> takes over the current the low-side switch S<sub>L</sub> was carrying.</p>
-    <p>With S<sub>H</sub> on, the voltage across the inductor is <span class="math-inline"><var>V</var><sub>IN</sub> − <var>V</var><sub>OUT</sub></span> and the current rises. When S<sub>L</sub> takes over, the voltage drops to <span class="math-inline">−<var>V</var><sub>OUT</sub></span> and the current falls.</p>
-    <p>Why does the output voltage keep rising after the current peaks? The load draws <var>I</var><sub>O</sub>. As long as <var>i</var><sub>L</sub> exceeds <var>I</var><sub>O</sub>, the difference charges <var>C</var><sub>O</sub>. With zero ESR, the voltage peaks when <var>i</var><sub>L</sub> falls back to <var>I</var><sub>O</sub>. Below that, the capacitor supplies the difference.</p>
+    <p>In continuous conduction mode (CCM), the high-side switch S<sub>H</sub> takes over the inductor current from the low-side switch S<sub>L</sub>. The switch-node voltage jumps to <var>V</var><sub>IN</sub> while the inductor current remains continuous.</p>
+    <p>The current rises while S<sub>H</sub> conducts and falls while S<sub>L</sub> conducts. Even after the current peaks, it continues to charge the output capacitor until it falls to the load current. With zero ESR, that’s when the output voltage peaks.</p>
     <h2>Steady-state balance and <span class="technical-term">DCM</span></h2>
-    <p>In continuous conduction mode (CCM), the current rises and falls by the same amount each cycle. Treating the output voltage as constant gives the inductor’s volt-second balance.</p>
+    <p>In steady state, the current rises and falls by the same amount each cycle. Treating the output voltage as constant gives the inductor’s volt-second balance.</p>
     <div class="bc-equation">
       <math display="block">
         <mo>(</mo><msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">IN</mi></msub><mo>−</mo><msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">OUT</mi></msub><mo>)</mo>
@@ -350,7 +349,7 @@ stylesheets:
         </mtable>
       </math>
     </div>
-    <p>Halve the inductance and the ripple doubles. Halve the load current in CCM and the whole triangle moves down by half the original load current. Its height stays the same.</p>
+    <p>In CCM, keep the voltages and switching frequency fixed. Halving the inductance doubles the ripple. Reducing the load shifts the current triangle down without changing its height.</p>
     <p>At <span class="math-inline"><var>I</var><sub>O</sub> = Δ<var>i</var><sub>L</sub>/2</span>, the valley reaches zero. Reduce the load further and forced CCM lets the current reverse. In discontinuous conduction mode (DCM) with ideal diode emulation, S<sub>L</sub> opens at zero current. Both switches stay off while <var>C</var><sub>O</sub> supplies the load. At fixed frequency the controller shortens the high-side pulse.</p>
     <p>The model assumes ideal switches and zero dead time. Output capacitor ESR adds <span class="math-inline">(<var>i</var><sub>L</sub> − <var>I</var><sub>O</sub>)<var>R</var><sub>ESR</sub></span> to the capacitor voltage. Increase ESR and the output ripple starts to look like the current triangle.</p>
   </section>

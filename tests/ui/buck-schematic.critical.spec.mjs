@@ -128,8 +128,8 @@ test("play, pause and keyboard inspection share one cycle position", async ({
   expect(cursors).toHaveLength(3);
   for (const x of cursors)
     expect(x).toBeCloseTo(8 + (+paused / 100 / 3) * (680 - 8 - 76), 0);
-  await page.getByRole("link", { name: "About", exact: true }).click();
-  await expect(page).toHaveURL(/\/about\/$/);
+  await page.getByRole("link", { name: "Vasu Gupta", exact: true }).click();
+  await expect(page).toHaveURL("/");
   await settlePage(page);
   await page.goBack();
   await expect(page).toHaveURL(/\/tools\/buck-converter\//);

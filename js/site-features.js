@@ -620,7 +620,7 @@
     if (!nav) return;
     var details = nav.querySelector("details");
     var notes = nav.closest(".project-notes");
-    var disclosure = notes || main.querySelector(".project-settings");
+    var settings = main.querySelector(".project-settings");
     var links = Array.from(nav.querySelectorAll("a[href^='#']"));
     var headings = links.map(function (link) {
       var heading = document.getElementById(link.getAttribute("href").slice(1));
@@ -668,22 +668,28 @@
     }
 
     function readFragment() {
-      if (disclosure && window.location.hash === "#" + disclosure.id) disclosure.open = true;
+      var target = document.getElementById(window.location.hash.slice(1));
+      // A fragment may point into a table inside the design notes.
+      if (target && notes?.contains(target)) notes.open = true;
+      if (target && settings?.contains(target)) settings.open = true;
       requested = links.find(function (link) { return link.hash === window.location.hash; });
       scheduleUpdate();
     }
 
-    if (disclosure) {
+    function remember(disclosure, key) {
+      if (!disclosure) return;
       // Back restores the reader’s place. A new visit starts with the short version.
-      if (history.state?.expandedSection === disclosure.id) disclosure.open = true;
+      if (history.state?.[key] === disclosure.id) disclosure.open = true;
       disclosure.addEventListener("toggle", function () {
         scheduleUpdate();
         try {
-          var state = Object.assign({}, history.state, { expandedSection: disclosure.open ? disclosure.id : null });
+          var state = Object.assign({}, history.state, { [key]: disclosure.open ? disclosure.id : null });
           history.replaceState(state, "");
         } catch (error) {}
       }, { signal: signal });
     }
+    remember(notes, "expandedSection");
+    remember(settings, "expandedSettings");
     syncDisclosure();
     readFragment();
     nav.addEventListener("click", function (event) {

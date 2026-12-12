@@ -1,11 +1,5 @@
 <header class="site-header" role="banner">
   <div class="wrapper">
     <a class="site-title" rel="author" href="{{ "/" | relative_url }}">{{ site.title | escape }}</a>
-    <nav class="site-nav" aria-label="Primary">
-      <a class="page-link page-link--projects{% if nav_section == 'projects' %} page-link--active{% endif %}"
-        href="{{ '/#projects' | relative_url }}" data-scroll{% if nav_section == 'projects' %} aria-current="location"{% endif %}>Projects</a>
-      <a class="page-link page-link--about{% if nav_section == 'about' %} page-link--active{% endif %}"
-        href="{{ '/about/' | relative_url }}"{% if nav_section == 'about' %} aria-current="page"{% endif %}>About</a>
-    </nav>
   </div>
 </header>

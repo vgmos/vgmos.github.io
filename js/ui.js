@@ -2,7 +2,6 @@
 (function () {
   "use strict";
 
-  var root = document.documentElement;
   var motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   var reduce = motionPreference.matches;
   var navInFlight = false;
@@ -90,11 +89,7 @@
   }
 
   function scheduleScrollSave() {
-    if (navInFlight) return;
-    if (scrollSaveTimer) {
-      if (!sectionSelection || !sectionSelection.scrolling) return;
-      window.clearTimeout(scrollSaveTimer);
-    }
+    if (navInFlight || scrollSaveTimer) return;
     scrollSaveTimer = window.setTimeout(finishScroll, scrollSaveDelayMs);
   }
 
@@ -108,15 +103,10 @@
 
   function finishScroll() {
     if (navInFlight) return;
-    if (sectionSelection && sectionSelection.scrolling) {
-      sectionSelection.scrolling = false;
-      syncCurrentFromScroll();
-    }
     flushScrollSave();
   }
 
-  var entryScroll = scrollFromState(history.state);
-  var initialScroll = reduce ? null : entryScroll;
+  var initialScroll = reduce ? null : scrollFromState(history.state);
   if (initialScroll) scrollToPosition(initialScroll);
 
   if ("onscrollend" in window) {
@@ -138,76 +128,10 @@
     if (document.visibilityState === "hidden") saveDocumentScroll();
   });
 
-  // Current navigation section
-  var nav = document.querySelector(".site-nav");
-  var header = nav && nav.closest(".site-header");
-  var navLinks = nav ? Array.prototype.slice.call(nav.querySelectorAll(".page-link")) : [];
-  var projectsLink = nav && nav.querySelector(".page-link--projects");
-  var current = nav && nav.querySelector("[aria-current]");
-  var projectIndex = null;
-  var sectionSelection = null;
-  var sectionFrame = 0;
-  var nativeProjectFocusKey = "vgmos-projects-keyboard";
-
-  function setCurrent(link) {
-    if (link === current) return;
-    current = link;
-    navLinks.forEach(function (a) {
-      var isCurrent = a === link;
-      a.classList.toggle("page-link--active", isCurrent);
-      if (isCurrent) a.setAttribute("aria-current", a === projectsLink ? "location" : "page");
-      else a.removeAttribute("aria-current");
-    });
-  }
-
-  function cleanPath(pathname) {
-    return pathname.replace(/\/index\.html$/, "/");
-  }
-
   function hashTarget(hash) {
     var id = (hash || "").replace(/^#/, "");
     try { id = decodeURIComponent(id); } catch (error) {}
     return id ? document.getElementById(id) : null;
-  }
-
-  function projectTargetForHash(hash) {
-    var target = hashTarget(hash);
-    return projectIndex && projectIndex.contains(target) ? target : null;
-  }
-
-  function pageScrollPadding() {
-    return parseFloat(window.getComputedStyle(root).scrollPaddingTop) || 0;
-  }
-
-  function sectionScrollPosition(target) {
-    var scrollRoot = document.scrollingElement;
-    var margin = parseFloat(window.getComputedStyle(target).scrollMarginTop) || 0;
-    var top = target.getBoundingClientRect().top + scrollRoot.scrollTop - pageScrollPadding() - margin;
-    return Math.max(0, Math.min(top, scrollRoot.scrollHeight - scrollRoot.clientHeight));
-  }
-
-  function selectProjectIndex(target, position, scrolling) {
-    sectionSelection = { target: target, position: position, scrolling: scrolling };
-    setCurrent(projectsLink);
-  }
-
-  function syncCurrentFromLocation(restoreScroll) {
-    if (projectIndex) {
-      var target = projectTargetForHash(window.location.hash);
-      var position = currentScrollPosition().y;
-      if (target && (!restoreScroll || Math.abs(position - sectionScrollPosition(target)) <= 1)) {
-        selectProjectIndex(target, position, false);
-      } else {
-        syncCurrentFromScroll();
-      }
-      return;
-    }
-
-    var main = document.querySelector("main[data-nav-section]");
-    var active = main && navLinks.find(function (a) {
-      return a.classList.contains("page-link--" + main.dataset.navSection);
-    });
-    setCurrent(active || null);
   }
 
   function scrollToHash(hash) {
@@ -221,105 +145,11 @@
     return true;
   }
 
-  function preserveHashInAddress(a, position) {
-    if (!history.pushState) return;
-    var next;
-    try {
-      next = new URL(a.href, window.location.href);
-    } catch (error) {
-      return;
-    }
-    if (!next.hash || next.hash === window.location.hash) return;
-    flushScrollSave();
-    history.pushState(
-      makeHistoryState(null, { x: currentScrollPosition().x, y: position }),
-      "",
-      next.pathname + next.search + next.hash
-    );
-  }
-
   function followsInSameTab(a, event) {
     return a && !event.defaultPrevented && event.button === 0 &&
       !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&
       !a.hasAttribute("download") && (!a.target || a.target === "_self");
   }
-
-  function focusFirstProjectLink() {
-    var link = projectIndex && projectIndex.querySelector(".list-item--project h3 a");
-    if (!link) return false;
-    link.focus({ preventScroll: true });
-    return true;
-  }
-
-  function rememberNativeProjectFocus(keyboard) {
-    try {
-      if (keyboard) {
-        var source = new URL(window.location.href);
-        source.hash = "";
-        window.sessionStorage.setItem(nativeProjectFocusKey, source.href);
-      } else {
-        window.sessionStorage.removeItem(nativeProjectFocusKey);
-      }
-    } catch (error) {}
-  }
-
-  function consumeNativeProjectFocus() {
-    try {
-      var source = window.sessionStorage.getItem(nativeProjectFocusKey);
-      if (!source) return false;
-      window.sessionStorage.removeItem(nativeProjectFocusKey);
-      var entry = window.performance.getEntriesByType("navigation")[0];
-      return source === document.referrer && (!entry || entry.type === "navigate");
-    } catch (error) {
-      return false;
-    }
-  }
-
-  function focusNativeProjectIndex() {
-    window.addEventListener("pageshow", function (event) {
-      if (event.persisted) return;
-      window.requestAnimationFrame(function () {
-        // Native fragment placement resets focus before pageshow.
-        if (window.location.hash === "#projects" &&
-            (document.activeElement === document.body || document.activeElement === projectIndex)) {
-          focusFirstProjectLink();
-        }
-      });
-    }, { once: true });
-  }
-
-  function yieldNavigationToProjects() {
-    cancelPageEntryMotion();
-    if (!activeNavigation) return;
-    pendingNavigation = null;
-    if (!activeNavigation.committed) {
-      activeNavigation.cancel();
-      return;
-    }
-    // Home can already be mounted while its hydration promise is resolving.
-    activeNavigation.projectsSelected = true;
-    var main = projectIndex.closest("main.page-content");
-    main.inert = false;
-    main.removeAttribute("inert");
-  }
-
-  document.addEventListener("click", function (event) {
-    var a = event.target && event.target.closest ? event.target.closest("a[data-scroll]") : null;
-    if (!followsInSameTab(a, event) || a.origin !== window.location.origin ||
-        cleanPath(a.pathname) !== cleanPath(window.location.pathname)) return;
-
-    var target = projectTargetForHash(a.hash);
-    if (!target) return;
-
-    event.preventDefault();
-    yieldNavigationToProjects();
-    var position = sectionScrollPosition(target);
-    var smooth = !reduce && Math.abs(currentScrollPosition().y - position) > 1;
-    preserveHashInAddress(a, position);
-    selectProjectIndex(target, position, smooth);
-    if (event.detail === 0) focusFirstProjectLink();
-    window.scrollTo({ top: position, behavior: smooth ? "smooth" : "auto" });
-  });
 
   // Same-origin page navigation
   function transitionableLink(a, event) {
@@ -590,46 +420,6 @@
     }, 0);
   }
 
-  function setupScrollSpy() {
-    sectionSelection = null;
-    projectIndex = projectsLink && document.querySelector(".home-shell > section#projects");
-  }
-
-  function syncCurrentFromScroll() {
-    var scrollRoot = document.scrollingElement;
-    var position = scrollRoot.scrollTop;
-    if (sectionSelection) {
-      if (sectionSelection.scrolling || Math.abs(position - sectionSelection.position) <= 1) return;
-      // Loading the article fonts or rotating a phone can move a selected anchor.
-      if (Math.abs(position - sectionScrollPosition(sectionSelection.target)) <= 1) {
-        sectionSelection.position = position;
-        return;
-      }
-      sectionSelection = null;
-    }
-
-    if (!projectIndex || position <= 0) {
-      setCurrent(null);
-      return;
-    }
-    var readingLine = Math.max(pageScrollPadding(), header.getBoundingClientRect().bottom) + 1;
-    var top = projectIndex.getBoundingClientRect().top;
-    // On a tall viewport the index can be visible before it can reach the header.
-    var atBottom = position >= scrollRoot.scrollHeight - scrollRoot.clientHeight - 1;
-    setCurrent(top <= readingLine || (atBottom && top < scrollRoot.clientHeight) ? projectsLink : null);
-  }
-
-  function queueCurrentFromScroll() {
-    if (!projectIndex || sectionFrame || navInFlight) return;
-    sectionFrame = window.requestAnimationFrame(function () {
-      sectionFrame = 0;
-      if (projectIndex && !navInFlight) syncCurrentFromScroll();
-    });
-  }
-
-  window.addEventListener("scroll", queueCurrentFromScroll, { passive: true });
-  window.addEventListener("resize", queueCurrentFromScroll, { passive: true });
-
   function completeNavigation(
     url,
     doc,
@@ -667,13 +457,11 @@
     pageController = startPage(replacementMain);
     document.dispatchEvent(new CustomEvent("vgmos:mainchange", { detail: { main: replacementMain } }));
 
-    setupScrollSpy();
     if (restoreScroll) {
       scrollToPosition(restoreScroll);
     } else if (!scrollToHash(url.hash)) {
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     }
-    syncCurrentFromLocation(restoreScroll);
     saveCurrentScroll();
     return replacementMain;
   }
@@ -690,7 +478,6 @@
 
     return {
       committed: false,
-      projectsSelected: false,
       cancel: function () {
         if (cancelled) return;
         cancelled = true;
@@ -717,11 +504,6 @@
       return;
     }
     cancelPageEntryMotion();
-    var interruptedSectionScroll = sectionSelection && sectionSelection.scrolling;
-    if (interruptedSectionScroll) {
-      sectionSelection.scrolling = false;
-      scrollToPosition(currentScrollPosition());
-    }
     if (replaceHistory) {
       if (scrollSaveTimer) {
         window.clearTimeout(scrollSaveTimer);
@@ -737,8 +519,7 @@
         restoreScroll: restoreScroll,
         destinationState: options.destinationState,
         hasDestinationState: !!options.hasDestinationState,
-        freshReplace: !!options.freshReplace,
-        focusProjects: !!options.focusProjects
+        freshReplace: !!options.freshReplace
       };
       // The address bar changes before popstate fires. Do not leave a Back or
       // Forward destination queued behind an earlier page's fetch or hydration:
@@ -758,7 +539,7 @@
     var committedHistoryEntryId = null;
     var fallbackStarted = false;
     var departingMain = document.querySelector("main.page-content");
-    var keepHomeInteractive = projectIndex && departingMain && departingMain.contains(projectIndex);
+    var keepHomeInteractive = departingMain && departingMain.querySelector(".home-shell");
 
     function unmountDepartingMain() {
       pageController.abort();
@@ -806,37 +587,27 @@
           committedHistoryEntryId = history.state && history.state.softEntryId;
         }
 
-        var hydrated = runMainScripts(main);
-        if (restoreScroll && interruptedSectionScroll && !document.hidden) {
-          // Let the interrupted smooth scroll's last frame finish before restoring history.
-          hydrated = hydrated.then(function () {
-            return new Promise(function (resolve) { window.requestAnimationFrame(resolve); });
-          });
-        }
-        return navigation.race(hydrated).then(function () {
+        return navigation.race(runMainScripts(main)).then(function () {
           finalizePageStyles(expectedPageStyles);
-          if (restoreScroll && !navigation.projectsSelected) {
+          if (restoreScroll) {
             scrollToPosition(restoreScroll);
-            syncCurrentFromLocation(restoreScroll);
             saveCurrentScroll();
           }
           if (!pendingNavigation && main && main.isConnected) {
             main.inert = false;
             main.removeAttribute("inert");
-            if (!navigation.projectsSelected) {
-              // Figure scripts can change the height above a linked passage.
-              var target = !restoreScroll && hashTarget(url.hash);
-              if (target && main.contains(target) && !projectTargetForHash(url.hash)) {
-                scrollToHash(url.hash);
-                saveCurrentScroll();
-              }
-              if (target && main.contains(target) && target.hasAttribute("tabindex")) {
-                target.focus({ preventScroll: true });
-              } else if (!options.focusProjects || !focusFirstProjectLink()) {
-                focusMain(main);
-              }
-              playPageEntryMotion(main, !!(restoreScroll || url.hash));
+            // Figure scripts can change the height above a linked passage.
+            var target = !restoreScroll && hashTarget(url.hash);
+            if (target && main.contains(target)) {
+              scrollToHash(url.hash);
+              saveCurrentScroll();
             }
+            if (target && main.contains(target) && target.hasAttribute("tabindex")) {
+              target.focus({ preventScroll: true });
+            } else {
+              focusMain(main);
+            }
+            playPageEntryMotion(main, !!(restoreScroll || url.hash));
           }
         });
       });
@@ -925,10 +696,6 @@
       flushScrollSave();
       return; // Native fragment navigation also sets the keyboard reading position.
     }
-    if (reduce && a === projectsLink && followsInSameTab(a, event)) {
-      rememberNativeProjectFocus(event.detail === 0);
-      return;
-    }
     var url = transitionableLink(a, event);
     if (!url) return;
 
@@ -938,7 +705,7 @@
       return;
     }
     flushScrollSave();
-    softNavigate(url, false, null, { focusProjects: a === projectsLink && event.detail === 0 });
+    softNavigate(url, false, null);
   });
 
   function prefetchFromEvent(event) {
@@ -967,9 +734,9 @@
     );
   });
 
-  setupScrollSpy();
-  if (!reduce && !initialScroll && projectTargetForHash(window.location.hash)) scrollToHash(window.location.hash);
-  syncCurrentFromLocation(entryScroll);
-  if (consumeNativeProjectFocus() && window.location.hash === "#projects") focusNativeProjectIndex();
+  // Keep old bookmarks into the home page index aligned below the sticky header.
+  if (!reduce && !initialScroll && window.location.hash && document.querySelector(".home-shell")) {
+    scrollToHash(window.location.hash);
+  }
   if (!reduce) saveCurrentScroll();
 })();

@@ -7,16 +7,9 @@
 
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
-    {%- assign nav_section = "" -%}
-    {%- if page.url == "/about/" -%}
-      {%- assign nav_section = "about" -%}
-    {%- elsif page.collection == "projects" or page.collection == "posts" or page.url contains "/tools/" -%}
-      {%- assign nav_section = "projects" -%}
-    {%- endif -%}
-
     {%- include header.html -%}
 
-    <main id="main-content" class="page-content" tabindex="-1" aria-label="Content"{% unless nav_section == "" %} data-nav-section="{{ nav_section }}"{% endunless %}>
+    <main id="main-content" class="page-content" tabindex="-1" aria-label="Content">
       <div class="wrapper">
         {{ content }}
       </div>

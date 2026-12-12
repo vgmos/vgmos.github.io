@@ -13,7 +13,6 @@ import {
 
 const pages = [
   ["home", "/"],
-  ["about", "/about/"],
   ["project", "/projects/georgia-tech-noise-shaping-sar-adc/"],
   ["led", "/projects/georgia-tech-led-driver-dimming/"],
   ["y-flash", "/projects/technion-y-flash/"],
@@ -27,7 +26,7 @@ const pages = [
 const editorialFamily = /^"?ET Book"?(?:,|$)/;
 const uprightHeadingTerms = {
   project: [
-    ["why-noise-shape-a-sar", ["SAR"]],
+    ["what-i-modeled", ["SAR"]],
     ["why-sensitivity-beats-peak-sqnr", ["SQNR"]],
   ],
   "lt83402": [
@@ -142,7 +141,7 @@ const marginPlots = [
     route: "/projects/technion-y-flash/",
     asset: "y-flash-dac-output.png",
     originalWidth: 1956,
-    explanation: /My simulated DAC response, before and after training.*uniform 4-bit staircase/,
+    explanation: /Simulated output before and after training.*red staircase.*ideal peripheral circuits/,
   },
 ];
 
@@ -226,25 +225,25 @@ for (const [width, desktop] of [[1440, true], [390, false]]) {
     await expect(contents).toHaveAttribute("open", "");
 
     const current = navigation.locator("[aria-current='location']");
-    const model = page.getByRole("heading", { level: 2, name: "What I modeled" });
-    await navigation.getByRole("link", { name: "What I modeled" }).press("Enter");
+    const model = page.getByRole("heading", { level: 2, name: "Modeling the SAR loop" });
+    await navigation.getByRole("link", { name: "Modeling the SAR loop" }).press("Enter");
     await expect(page).toHaveURL(/#what-i-modeled$/);
     await expect(model).toBeInViewport();
     await expect(model).toBeFocused();
     await expect.poll(() => model.evaluate(heading => {
       return heading.getBoundingClientRect().top - document.querySelector(".site-header").getBoundingClientRect().bottom;
     })).toBeGreaterThanOrEqual(0);
-    await expect(current).toHaveText("What I modeled");
+    await expect(current).toHaveText("Modeling the SAR loop");
     expect(await initialMain.evaluate(element => element.isConnected)).toBe(true);
 
     if (desktop) {
       const stickyTop = await navigation.evaluate(element => element.getBoundingClientRect().top);
-      const sensitivity = page.getByRole("heading", { level: 2, name: "Why sensitivity beats peak SQNR" });
+      const sensitivity = page.getByRole("heading", { level: 2, name: "Feedback gain and SQNR" });
       await sensitivity.evaluate(heading => {
         const headerEnd = document.querySelector(".site-header").getBoundingClientRect().bottom;
         window.scrollBy({ top: heading.getBoundingClientRect().top - headerEnd + 1, behavior: "instant" });
       });
-      await expect(current).toHaveText("Why sensitivity beats peak SQNR");
+      await expect(current).toHaveText("Feedback gain and SQNR");
       await expect(page).toHaveURL(/#what-i-modeled$/);
       const scrolledTop = await navigation.evaluate(element => element.getBoundingClientRect().top);
       expect(scrolledTop).toBeCloseTo(stickyTop, 0);
@@ -333,6 +332,7 @@ test.describe("project articles without JavaScript", () => {
         expect(await equation.evaluate(element => element.scrollWidth - element.clientWidth), route).toBeGreaterThan(1);
       }
       if (name === "led") {
+        await article.locator("#driver-details > summary").press("Enter");
         for (const [asset, number] of [["power-stage", 1], ["luminous-efficiency", 2],
           ["power-loss-breakdown", 3], ["comparison-table", 6]]) {
           const figure = article.locator(`figure:has(img[src$="/${asset}.png"])`);
@@ -343,9 +343,9 @@ test.describe("project articles without JavaScript", () => {
         await expect(page.getByRole("button", { name: /^Inspect figure/ })).toHaveCount(0);
       }
       if (name === "project") {
-        await entries.filter({ hasText: "What I modeled" }).press("Enter");
+        await entries.filter({ hasText: "Modeling the SAR loop" }).press("Enter");
         await expect(page).toHaveURL(/#what-i-modeled$/);
-        await expect(article.getByRole("heading", { level: 2, name: "What I modeled" })).toBeInViewport();
+        await expect(article.getByRole("heading", { level: 2, name: "Modeling the SAR loop" })).toBeInViewport();
       }
     }
   });
@@ -430,7 +430,10 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
       });
       for (const [name, route] of pages) {
         await page.goto(route);
-        if (route === LT83402_PROJECT_ROUTE) await openDesignNotes(page);
+        if (route === LT83402_PROJECT_ROUTE) {
+          await openDesignNotes(page);
+          await page.locator("#noise-data > summary").press("Enter");
+        }
         await settleVisualPage(page);
         await expect(page.locator("html")).toHaveCSS("color-scheme", /^(only light|light( only)?)$/);
         if (name === "converter") {
@@ -441,10 +444,10 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
         if (name === "op-amp") {
           await expect(page.locator("h1")).toHaveText("gm/ID Op-Amp Sizing");
           await expect(page.locator("h1 var")).toHaveCount(2);
-          await expect(page.locator(".project-body")).toContainText("sized a single-stage OTA");
+          await expect(page.locator(".project-dek")).toContainText("single-stage amplifier in 45nm CMOS");
         }
         if (name === "project") {
-          const emphasis = page.locator(".project-body em").filter({ hasText: /^up$/ });
+          const emphasis = page.locator(".project-body em").filter({ hasText: /^upper$/ });
           const strong = page.locator(".project-body strong").filter({ hasText: /^conversion residue$/ });
           await expect(emphasis).toHaveCSS("font-family", editorialFamily);
           await expect(emphasis).toHaveCSS("font-style", "italic");
@@ -478,7 +481,7 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
           return {
             heading: style(document.querySelector("h1")),
             sectionHeadings: visible(".post-content > h2").map(style),
-            navigation: visible(".site-nav .page-link").map(style),
+            siteTitle: style(document.querySelector(".site-title")),
             entries: visible("#projects .list-item h3").map(style),
             intro: visible(".hero-lede").map(style),
             reading: visible(".post-content").map(style),
@@ -520,10 +523,6 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
         expect(parseFloat(styles.heading.line), `${name} heading leading`).toBeCloseTo(pageTitleSize * 1.08, 1);
         expect(styles.textFaces, `${name} loaded ET Book roman`).toContain("normal 400");
         if (name === "project") expect(styles.textFaces).toEqual(expect.arrayContaining(["italic 400", "normal 700"]));
-        if (name === "about") {
-          expect(styles.sectionHeadings, "the short bio reads as one passage").toHaveLength(0);
-          await expect(page.locator("#contact a")).toHaveAttribute("href", /^mailto:/);
-        }
         if (route.startsWith("/projects/")) {
           expect(styles.sectionHeadings.length, `${name} narrative section headings`).toBeGreaterThan(0);
           for (const section of styles.sectionHeadings) {
@@ -535,10 +534,8 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
             });
           }
         }
-        for (const s of styles.navigation) {
-          expect(s.family).toContain("Inter");
-          expect(s.size).toBe("13.5px");
-        }
+        expect(styles.siteTitle.family).toMatch(editorialFamily);
+        expect(styles.siteTitle.size).toBe("22px");
         if (name === "home") expect(styles.entries).toHaveLength(7);
         for (const s of styles.entries) {
           const size = mobile ? 19 : 20;
@@ -716,27 +713,29 @@ test("the seven SAR results stay paired with their coefficients across Back", as
   const url = "/projects/georgia-tech-noise-shaping-sar-adc/";
   await page.goto(url);
   const results = page.getByRole("table", { name: "Peak simulated SQNR by oversampling ratio" });
-  const settings = page.locator(".project-settings");
-  await expect(settings.locator("summary")).toHaveText("Loop coefficients at peak SQNR");
-  await expect(settings.locator("dl")).toBeHidden();
+  const settings = page.locator("#loop-coefficients");
+  const coefficients = settings.locator("dl:not([aria-label])");
+  await expect(settings.locator("summary")).toHaveText("Simulated results and loop coefficients");
+  await expect(page.locator("#results")).toBeHidden();
+  await expect(coefficients).toBeHidden();
   await settings.locator("summary").press("Enter");
   const names = await results.getByRole("rowheader").allTextContents();
   expect(names).toHaveLength(7);
-  await expect(settings.locator("dt")).toHaveText(names);
-  await expect(settings.locator("dd").nth(4)).toContainText("1.5265 / 1.8688");
+  await expect(coefficients.locator("dt")).toHaveText(names);
+  await expect(coefficients.locator("dd").nth(4)).toContainText("1.5265 / 1.8688");
   await expect(results.getByRole("row", { name: "4th-order 2EF–2EF 87.70dB 115.23dB" })).toBeVisible();
-  await settings.locator("dd").last().scrollIntoViewIfNeeded();
+  await coefficients.locator("dd").last().scrollIntoViewIfNeeded();
   const saved = await page.evaluate(() => scrollY);
   // Locator.click scrolls the sticky link toward the viewport center before pointerdown.
-  const about = await page.getByRole("link", { name: "About", exact: true }).boundingBox();
-  await page.mouse.click(about.x + about.width / 2, about.y + about.height / 2);
-  await expect(page.locator("h1")).toHaveText("About");
+  const home = await page.locator(".site-title").boundingBox();
+  await page.mouse.click(home.x + home.width / 2, home.y + home.height / 2);
+  await expect(page.locator("h1")).toHaveText("Analog and power IC design");
   await page.goBack();
-  await expect(settings.locator("dd").last()).toBeInViewport();
+  await expect(coefficients.locator("dd").last()).toBeInViewport();
   await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), saved)).toBeLessThanOrEqual(2);
-  await page.goto("/about/");
+  await page.goto("/");
   await page.goto(url);
-  await expect(settings.locator("dl")).toBeHidden();
+  await expect(coefficients).toBeHidden();
 });
 
 test("both numeric columns fit a phone, with keyboard scrolling for enlarged text", async ({ page }) => {
@@ -746,6 +745,7 @@ test("both numeric columns fit a phone, with keyboard scrolling for enlarged tex
       await page.goto(route);
       if (route === LT83402_PROJECT_ROUTE) await openDesignNotes(page);
       await settleVisualPage(page);
+      await page.locator(".project-settings > summary").press("Enter");
       // A non-overlay scrollbar reproduces the CI runner's reserved gutter.
       await page.addStyleTag({ content: ".project-table::-webkit-scrollbar { width: 15px; height: 15px; }" });
       const table = page.locator(".project-table[role='region']");
@@ -778,10 +778,10 @@ test("forced colors retain visible controls, content and keyboard focus", async 
   for (const route of ["/", "/tools/buck-converter/", ...(LOSS_TOOL_SERVED ? [BUCK_LOSS_V2_ROUTE] : [])]) {
     await page.goto(route);
     await settleVisualPage(page);
-    const projects = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Projects" });
-    await projects.focus();
+    const home = page.getByRole("banner").getByRole("link", { name: "Vasu Gupta" });
+    await home.focus();
     expect(
-      await projects.evaluate((el) => getComputedStyle(el).outlineStyle),
+      await home.evaluate((el) => getComputedStyle(el).outlineStyle),
     ).not.toBe("none");
     await expect(page.locator("h1")).toBeVisible();
     expect((await pageOverflow(page)).scrollWidth).toBeLessThanOrEqual(391);

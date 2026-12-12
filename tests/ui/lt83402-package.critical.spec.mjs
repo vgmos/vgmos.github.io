@@ -19,18 +19,18 @@ test("the letter loads figure code only when a reader opens the notes", async ({
   expect(figures).toHaveLength(3);
 });
 
-test("the board link from About focuses the input loops, including on a second visit", async ({ page }) => {
+test("a deep link focuses the input loops, including on a second visit", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/about/");
+  await page.goto("/");
   for (let visit = 0; visit < 2; visit++) {
-    await page.locator('a[href$="#pcb-input-loops"]').press("Enter");
+    await page.evaluate(url => window.vgmosNavigation.navigate(url), LT83402_PROJECT_ROUTE + "#pcb-input-loops");
     const panel = page.locator("[data-bypass-panel]");
     await expect(panel).toBeVisible();
     await expect(panel).toBeFocused();
     await expect(panel.locator("#bypass-title")).toBeInViewport();
     await expect(panel.locator("[data-bypass-stage]")).toHaveAttribute("data-loop", "input-loops");
     await page.goBack();
-    await expect(page.locator("h1")).toHaveText("About");
+    await expect(page.locator("h1")).toHaveText("Analog and power IC design");
   }
 });
 

@@ -15,7 +15,6 @@ function served(route) {
 
 export const HTML_ROUTES = [
   "/",
-  "/about/",
   LT83402_PROJECT_ROUTE,
   "/projects/bits-ceeri-image-processing/",
   "/projects/bits-gmid-op-amp/",
@@ -95,13 +94,16 @@ export async function settlePage(page) {
 
 export async function settleVisualPage(page) {
   await settlePage(page);
-  const images = page.locator("img");
+  // A visual baseline captures the current reading state. The route audit
+  // expands the supplementary material and checks every lazy image there.
+  const images = page.locator("img:not(details:not([open]) img)");
   for (let index = 0; index < await images.count(); index += 1) {
     await images.nth(index).scrollIntoViewIfNeeded();
   }
-  await page.waitForFunction(() => [...document.images].every((image) => image.complete && image.naturalWidth > 0));
+  await page.waitForFunction(() => [...document.images].every((image) =>
+    image.closest("details:not([open])") || (image.complete && image.naturalWidth > 0)));
+  await images.evaluateAll((nodes) => Promise.all(nodes.map((image) => image.decode?.().catch(() => {}))));
   await page.evaluate(async () => {
-    await Promise.all([...document.images].map((image) => image.decode?.().catch(() => {})));
     window.scrollTo(0, 0);
     if (document.fonts?.ready) await document.fonts.ready;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));

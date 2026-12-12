@@ -4,11 +4,16 @@ import { BUCK_LOSS_V2_ROUTE, LT83402_PROJECT_ROUTE, observeRuntimeIssues, pageOv
 const GMID_PROJECT_ROUTE = "/projects/bits-gmid-op-amp/";
 const SAR_PROJECT_ROUTE = "/projects/georgia-tech-noise-shaping-sar-adc/";
 
+const LED_PROJECT_ROUTE = "/projects/georgia-tech-led-driver-dimming/";
+const ledLink = page => page.locator(`#projects a[href="${LED_PROJECT_ROUTE}"]`);
+const homeLink = page => page.getByRole("banner").getByRole("link", { name: "Vasu Gupta" });
+
 test.describe("global navigation", () => {
   test("the LT83402 example carries the operating point from prose to waveforms", async ({ page }) => {
     const example = "/tools/buck-converter/?preset=lt83402";
-    await page.goto("/about/");
-    await page.locator(`a[href="${example}"]`).click({ timeout: 3000 });
+    const note = LT83402_PROJECT_ROUTE + "#switch-rising-edges";
+    await page.goto(note);
+    await page.locator(`.project-body a[href="${example}"]`).click();
     await expect(page).toHaveURL(example);
     await expect(page.locator(".bc-dek")).toContainText("LT83402");
     for (const [key, value] of Object.entries({vin:12, vout:3.3, iload:2.5, fsw:2000, l:2.2, c:88})) {
@@ -23,30 +28,29 @@ test.describe("global navigation", () => {
     await expect(page.locator("#out-ipk")).toHaveText("1.77A / 1.23A");
     await expect(page.locator("#bc-anim-cap")).toContainText("1.23A");
     await page.goBack();
-    await expect(page).toHaveURL("/about/");
+    await expect(page).toHaveURL(note);
     await page.goForward();
     await expect(page.locator("#out-ipk")).toHaveText("1.77A / 1.23A");
-    await page.goto(LT83402_PROJECT_ROUTE + "#switch-rising-edges");
-    await page.locator(`.project-body a[href="${example}"]`).click();
-    await expect(page.locator("#out-ipk")).toHaveText("2.77A / 2.23A");
     await page.goto("/tools/buck-converter/");
     await expect(page.locator(".bc-dek")).not.toContainText("LT83402");
     await expect(page.locator("#out-ipk")).toHaveText("2.27A / 1.73A");
   });
 
-  test("a link from About opens the right design note and Back restores the article", async ({ page }) => {
+  test("the contents link focuses the right design note and Back restores the article", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/about/");
+    await page.goto(LT83402_PROJECT_ROUTE);
+    await page.locator("#design-notes > summary").press("Enter");
+    await page.locator(".project-contents summary").press("Enter");
     const target = "#switch-rising-edges";
-    await page.locator(`a[href="${LT83402_PROJECT_ROUTE}${target}"]`).press("Enter");
+    await page.locator(`.project-contents a[href="${target}"]`).press("Enter");
     await expect(page.locator(target)).toBeFocused();
     await expect(page.locator(target)).toBeInViewport();
     await expect(page.locator("#design-notes")).toHaveAttribute("open", "");
     await expect.poll(() => page.locator(target).evaluate(el =>
       el.getBoundingClientRect().top - document.querySelector(".site-header").getBoundingClientRect().bottom
     )).toBeGreaterThanOrEqual(0);
-    await page.getByRole("link", { name: "About", exact: true }).click();
-    await expect(page.locator("h1")).toHaveText("About");
+    await homeLink(page).click();
+    await expect(page).toHaveURL("/");
     await page.goBack();
     await expect(page.locator(target)).toBeInViewport();
   });
@@ -61,9 +65,9 @@ test.describe("global navigation", () => {
     await page.evaluate(() => document.fonts.ready);
     await heading.scrollIntoViewIfNeeded();
     const oldTop = (await heading.boundingBox()).y;
-    const about = await page.locator(".page-link--about").boundingBox();
-    await page.mouse.click(about.x + about.width / 2, about.y + about.height / 2);
-    await expect(page.locator("h1")).toHaveText("About");
+    const home = await homeLink(page).boundingBox();
+    await page.mouse.click(home.x + home.width / 2, home.y + home.height / 2);
+    await expect(page).toHaveURL("/");
     await page.goBack();
     await expect(board).toBeVisible();
     await expect(page.locator("main")).not.toHaveAttribute("inert");
@@ -75,26 +79,21 @@ test.describe("global navigation", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePage(page);
 
-    await page.locator(".site-nav .page-link--about").click();
-    await expect(page).toHaveURL(/\/about\/$/);
+    await ledLink(page).click();
+    await expect(page).toHaveURL(LED_PROJECT_ROUTE);
     await expect(page.locator("body > main.page-content")).toBeFocused();
-    await expect(page).toHaveTitle(/About/);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/about\/$/);
-    await expect(page.locator(".site-nav .page-link--about")).toHaveAttribute("aria-current", "page");
-    await page.waitForTimeout(400);
+    await expect(page).toHaveTitle(/Analog and PWM Dimming of LEDs/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new URL(LED_PROJECT_ROUTE, "https://vgmos.github.io").href);
 
     await page.goBack();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Analog and power IC design" })).toBeVisible();
+    await expect(page).toHaveURL("/");
+    await expect(page.locator("h1")).toHaveText("Analog and power IC design");
     await expect(page.locator("body > main.page-content")).toBeFocused();
-    await expect(page.locator(".site-nav [aria-current]")).toHaveCount(0);
-    await page.waitForTimeout(400);
 
     await page.goForward();
-    await expect(page).toHaveURL(/\/about\/$/);
-    await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+    await expect(page).toHaveURL(LED_PROJECT_ROUTE);
+    await expect(page.locator("h1")).toHaveText("Analog and PWM Dimming of LEDs");
     await expect(page.locator("body > main.page-content")).toBeFocused();
-    await expect(page.locator(".site-nav .page-link--about")).toHaveAttribute("aria-current", "page");
   });
 
   test("page motion leaves focus immediate and cancels for Back and reduced motion", async ({ page }) => {
@@ -116,8 +115,8 @@ test.describe("global navigation", () => {
     });
 
     await page.goto("/");
-    await page.getByRole("link", { name: "About", exact: true }).click();
-    await expect(page).toHaveURL(/\/about\/$/);
+    await ledLink(page).click();
+    await expect(page).toHaveURL(LED_PROJECT_ROUTE);
     await expect.poll(() => page.evaluate(() => window.pageEntryAnimations.length)).toBe(1);
     const entry = await page.evaluate(() => {
       const { animation, interactive } = window.pageEntryAnimations[0];
@@ -131,7 +130,7 @@ test.describe("global navigation", () => {
     expect(entry.interactive).toBe(true);
     expect(entry.startsInView).toBe(true);
     expect(entry.translation).toMatch(/translateY/);
-    await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Analog and PWM Dimming of LEDs" })).toBeVisible();
 
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
@@ -145,95 +144,55 @@ test.describe("global navigation", () => {
     await expect.poll(() => page.evaluate(() => history.scrollRestoration)).toBe("manual");
   });
 
-  test("header selection stays on the text and keeps stable target widths", async ({ page }) => {
-    await page.goto("/");
-    await settlePage(page);
-    const links = page.getByRole("navigation", { name: "Primary" }).getByRole("link");
-    const originalWidths = await links.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width));
-    for (const [label, current] of [["Projects", "location"], ["About", "page"]]) {
-      const link = links.filter({ hasText: label });
-      await link.hover();
-      await page.mouse.down();
-      try {
-        await expect(link).not.toHaveCSS("transform", "none");
-      } finally {
-        await page.mouse.up();
-      }
-      await expect(link).toHaveAttribute("aria-current", current);
-      await expect(link).toHaveCSS("font-weight", "500");
-      await expect(link).toHaveCSS("text-decoration-line", "none");
-      await expect(link).toHaveCSS("box-shadow", "none");
-      expect(await links.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width))).toEqual(originalWidths);
-    }
-  });
-
   for (const motion of ["no-preference", "reduce"]) {
-    test(`keyboard Projects lands on the first visible link across pages with ${motion} motion`, async ({ page }) => {
+    test(`the author link returns to the article list with ${motion} motion`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.emulateMedia({ reducedMotion: motion });
-      await page.goto("/about/");
-      const projects = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Projects" });
-      const firstProject = page.locator("#projects .list-item--project h3 a").first();
-      await projects.press("Enter");
-      await expect(page).toHaveURL(/\/#projects$/);
-      await expect(firstProject).toBeFocused();
-      await expect(firstProject).toBeInViewport();
-      await expect(projects).toHaveAttribute("aria-current", "location");
-
+      await page.goto(LED_PROJECT_ROUTE);
+      await homeLink(page).press("Enter");
+      await expect(page).toHaveURL("/");
+      await expect(page.locator("#projects .list-item--project h3 a")).toHaveCount(6);
+      await expect(page.locator("#projects .list-item--project h3 a").first()).toBeInViewport();
       await page.goBack();
-      await expect(page).toHaveURL(/\/about\/$/);
-      await expect(page.getByRole("heading", { name: "About", level: 1 })).toBeVisible();
-      await projects.click();
-      await expect(page).toHaveURL(/\/#projects$/);
-      await settlePage(page);
-      await expect(firstProject).not.toBeFocused();
+      await expect(page).toHaveURL(LED_PROJECT_ROUTE);
+      await expect(page.locator("h1")).toHaveText("Analog and PWM Dimming of LEDs");
     });
   }
 
   test.describe("touch navigation", () => {
     test.use({ hasTouch: true });
 
-    test("Projects supersedes an About request while it is still loading", async ({ page }) => {
+    test("a second article tap takes priority while the first is loading", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       let noteRequest;
-      let releaseAbout;
+      let releaseFirst;
       const requested = new Promise(resolve => { noteRequest = resolve; });
-      const held = new Promise(resolve => { releaseAbout = resolve; });
-      await page.route("**/about/", async route => {
+      const held = new Promise(resolve => { releaseFirst = resolve; });
+      await page.route(LED_PROJECT_ROUTE, async route => {
         noteRequest();
         await held;
         await route.continue();
       });
-
       await page.goto("/");
       await settlePage(page);
-      const main = page.locator("main.page-content");
-      const originalMain = await main.elementHandle();
-      const nav = page.getByRole("navigation", { name: "Primary" });
-      const projects = nav.getByRole("link", { name: "Projects", exact: true });
       try {
-        await nav.getByRole("link", { name: "About", exact: true }).tap();
+        await ledLink(page).tap();
         await requested;
-        await expect(main).not.toHaveAttribute("inert");
-        await projects.tap();
-        await expect(page).toHaveURL(/\/#projects$/);
-        await expect(projects).toHaveAttribute("aria-current", "location");
-        expect(await originalMain.evaluate(element => element.isConnected && !element.inert)).toBe(true);
-
-        const response = page.waitForResponse(url => url.url().endsWith("/about/"));
-        releaseAbout();
+        await expect(page.locator("main.page-content")).not.toHaveAttribute("inert");
+        await page.locator(`#projects a[href="${GMID_PROJECT_ROUTE}"]`).tap();
+        await expect(page).toHaveURL(GMID_PROJECT_ROUTE);
+        const response = page.waitForResponse(LED_PROJECT_ROUTE);
+        releaseFirst();
         await (await response).finished();
         await settlePage(page);
-        await expect(page).toHaveURL(/\/#projects$/);
-        await expect(page.locator("#projects .list-item--project h3 a").first()).not.toBeFocused();
-
+        await expect(page).toHaveURL(GMID_PROJECT_ROUTE);
+        await expect(page.locator("h1")).toContainText("Op-Amp Sizing");
         await page.goBack();
-        await expect(page).toHaveURL(/\/$/);
+        await expect(page).toHaveURL("/");
         await page.goForward();
-        await expect(page).toHaveURL(/\/#projects$/);
-        await expect(projects).toHaveAttribute("aria-current", "location");
+        await expect(page).toHaveURL(GMID_PROJECT_ROUTE);
       } finally {
-        releaseAbout();
+        releaseFirst();
       }
     });
 
@@ -264,7 +223,7 @@ test.describe("global navigation", () => {
     });
   });
 
-  test("selecting Projects during home hydration keeps the first project focused", async ({ page }) => {
+  test("the article list accepts keyboard navigation after home scripts load", async ({ page }) => {
     let noteModule;
     let releaseModule;
     const requested = new Promise(resolve => { noteModule = resolve; });
@@ -280,23 +239,20 @@ test.describe("global navigation", () => {
       await route.fulfill({ response, body: html.replace("</main>", '<script type="module" src="/nav-test-module.js"></script></main>') });
     });
 
-    await page.goto("/about/");
+    await page.goto(LED_PROJECT_ROUTE);
     try {
-      await page.getByRole("link", { name: "Vasu Gupta", exact: true }).click();
+      await homeLink(page).click();
       await requested;
-      await expect(page).toHaveURL(/\/$/);
+      await expect(page).toHaveURL("/");
       const main = page.locator("main.page-content");
       await expect(main).toHaveAttribute("inert", "");
-      const projects = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Projects" });
-      const firstProject = page.locator("#projects .list-item--project h3 a").first();
-      await projects.press("Enter");
-      await expect(firstProject).toBeFocused();
-      const response = page.waitForResponse("**/nav-test-module.js");
       releaseModule();
-      await (await response).finished();
-      await settlePage(page);
-      await expect(page).toHaveURL(/\/#projects$/);
-      await expect(firstProject).toBeFocused();
+      await expect(main).toBeFocused();
+      await expect(main).not.toHaveAttribute("inert");
+      const firstProject = page.locator("#projects .list-item--project h3 a").first();
+      await firstProject.press("Enter");
+      await expect(page).toHaveURL(LT83402_PROJECT_ROUTE);
+      await expect(page.locator("h1")).toContainText("LT83402");
     } finally {
       releaseModule();
     }
@@ -314,7 +270,6 @@ test.describe("global navigation", () => {
     expect(await page.evaluate(() => window.__documentBoundaryMarker)).toBe("home");
     await expect(page).toHaveTitle(/Buck Converter Tool/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/tools\/buck-converter\/$/);
-    await expect(page.locator(".site-nav .page-link--projects")).toHaveAttribute("aria-current", "location");
     await expect(page.locator("#out-d")).not.toHaveText("—");
 
     await page.locator("#num-vin").fill("24");
@@ -344,7 +299,6 @@ test.describe("global navigation", () => {
     await expect(page).toHaveURL(/\/tools\/buck-converter\/$/);
     await expect(page.locator("#num-vin")).toHaveValue("24");
     await settlePage(page);
-    await expect(page.locator(".site-nav .page-link--projects")).toHaveAttribute("aria-current", "location");
 
     await page.goForward();
     await expect(page).toHaveURL(/\/tools\/buck-losses\/$/);
@@ -496,11 +450,11 @@ test.describe("global navigation", () => {
     // transition to finish, especially in WebKit under parallel load.
     await page.evaluate(() => {
       document.querySelector('a[href="/tools/buck-converter/"]')?.click();
-      document.querySelector(".site-nav .page-link--about")?.click();
+      document.querySelector('#projects a[href="/projects/georgia-tech-led-driver-dimming/"]')?.click();
     });
-    await expect(page).toHaveURL(/\/about\/$/);
+    await expect(page).toHaveURL(LED_PROJECT_ROUTE);
     await settlePage(page);
-    await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Analog and PWM Dimming of LEDs" })).toBeVisible();
     expect(await page.evaluate(() => window.__documentBoundaryMarker)).toBe("home");
 
     await page.goBack();
@@ -518,34 +472,34 @@ test.describe("global navigation", () => {
     await settlePage(page);
     await page.evaluate(() => { window.__documentBoundaryMarker = "home"; });
 
-    const entryIds = await page.evaluate((projectRoute) => new Promise((resolve, reject) => {
+    const entryIds = await page.evaluate(([ledRoute, projectRoute]) => new Promise((resolve, reject) => {
       let stage = 0;
-      let aboutEntryId;
+      let ledEntryId;
       const timeout = setTimeout(() => { document.removeEventListener("vgmos:mainchange", advance); reject(new Error("Chained navigation did not commit")); }, 4000);
       // Queue each click after history commits but before hydration settles.
       const advance = () => {
-        if (stage === 0 && location.pathname === "/about/") {
-          aboutEntryId = history.state?.softEntryId;
+        if (stage === 0 && location.pathname === ledRoute) {
+          ledEntryId = history.state?.softEntryId;
           stage = 1;
           window.vgmosNavigation.navigate(projectRoute);
         } else if (stage === 1 && location.pathname === projectRoute) {
           const projectEntryId = history.state?.softEntryId;
           document.removeEventListener("vgmos:mainchange", advance);
           clearTimeout(timeout);
-          window.vgmosNavigation.navigate("/about/");
-          resolve({aboutEntryId, projectEntryId});
+          window.vgmosNavigation.navigate(ledRoute);
+          resolve({ledEntryId, projectEntryId});
         }
       };
       document.addEventListener("vgmos:mainchange", advance);
-      window.vgmosNavigation.navigate("/about/");
-    }), GMID_PROJECT_ROUTE);
+      window.vgmosNavigation.navigate(ledRoute);
+    }), [LED_PROJECT_ROUTE, GMID_PROJECT_ROUTE]);
 
-    expect(entryIds.aboutEntryId).toBeTruthy();
+    expect(entryIds.ledEntryId).toBeTruthy();
     expect(entryIds.projectEntryId).toBeTruthy();
-    expect(entryIds.projectEntryId).not.toBe(entryIds.aboutEntryId);
-    await expect(page).toHaveURL(/\/about\/$/);
+    expect(entryIds.projectEntryId).not.toBe(entryIds.ledEntryId);
+    await expect(page).toHaveURL(LED_PROJECT_ROUTE);
     await settlePage(page);
-    await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Analog and PWM Dimming of LEDs" })).toBeVisible();
     expect(await page.evaluate(() => window.__documentBoundaryMarker)).toBe("home");
 
     await page.goBack();
@@ -557,7 +511,7 @@ test.describe("global navigation", () => {
 
   test("Back cancels a navigation whose inline module never finishes hydrating", async ({ page }) => {
     const issues = observeRuntimeIssues(page);
-    await page.route("**/about/", async (route) => {
+    await page.route(LED_PROJECT_ROUTE, async (route) => {
       const response = await route.fetch();
       const html = await response.text();
       const stalledHtml = html.replace(
@@ -569,10 +523,10 @@ test.describe("global navigation", () => {
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePage(page);
-    await page.locator(".site-nav .page-link--about").click();
-    await expect(page).toHaveURL(/\/about\/$/);
+    await ledLink(page).click();
+    await expect(page).toHaveURL(LED_PROJECT_ROUTE);
 
-    // The About URL is committed, but hydration cannot reach the router's
+    // The article URL is committed, but hydration cannot reach the router's
     // 15-second module timeout. Back must cancel that wait and render Home.
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
@@ -650,8 +604,8 @@ test.describe("global navigation", () => {
     await settlePage(page);
     await page.evaluate(() => { window.__documentBoundaryMarker = "home"; });
 
-    await page.locator(".site-nav .page-link--about").click();
-    await expect(page).toHaveURL(/\/about\/$/);
+    await ledLink(page).click();
+    await expect(page).toHaveURL(LED_PROJECT_ROUTE);
 
     // The router sees Back first; a click in the same popstate task replaces
     // the queued destination before its cancellation work finishes.
@@ -676,29 +630,6 @@ test.describe("global navigation", () => {
     expect(issues).toEqual([]);
   });
 
-  for (const viewport of [{ width: 1365, height: 850 }, { width: 390, height: 844 }]) {
-    test(`the Projects link follows the home index at ${viewport.width}px`, async ({ page }) => {
-      await page.setViewportSize(viewport);
-      await page.goto("/", { waitUntil: "domcontentloaded" });
-      await settlePage(page);
-      const current = page.locator(".site-nav .page-link--active, .site-nav [aria-current]");
-      await expect(current).toHaveCount(0);
-
-      await page.evaluate(() => window.scrollTo(0, 32));
-      await settlePage(page);
-      expect(await page.evaluate(() => window.scrollY)).toBe(32);
-      await expect(current).toHaveCount(0);
-
-      await page.locator("#projects").evaluate((index) => index.scrollIntoView({ block: "start" }));
-      await expect(current).toHaveText("Projects");
-      await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
-      await expect(current).toHaveText("Projects");
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await expect(current).toHaveCount(0);
-      await expect(page).toHaveURL(/\/$/);
-    });
-  }
-
   for (const fragment of ["tools", "projects", "technical", "notebook", "writing"]) {
     test(`direct #${fragment} links reach visible content within Projects`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -712,111 +643,38 @@ test.describe("global navigation", () => {
       await expect.poll(() => visibleLink.evaluate((title) => {
         return title.getBoundingClientRect().top - document.querySelector(".site-header").getBoundingClientRect().bottom;
       })).toBeGreaterThanOrEqual(0);
-      const current = page.locator(".site-nav .page-link--active");
-      await expect(current).toHaveText("Projects");
-      await expect(current).toHaveAttribute("aria-current", "location");
     });
   }
 
-  test("home section keyboard links and Back/Forward follow the saved scroll position", async ({ page }) => {
+  test("Back and Forward retain a bookmarked index and its reading position", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/#projects");
     await settlePage(page);
-    const nav = page.getByRole("navigation", { name: "Primary" });
-    const current = nav.locator(".page-link--active, [aria-current]");
-    const firstProject = page.locator("#projects .list-item--project h3 a").first();
-    await nav.getByRole("link", { name: "Projects" }).press("Enter");
-    await expect(page).toHaveURL(/\/#projects$/);
-    await expect(firstProject).toBeFocused();
-    await expect(firstProject).toBeInViewport();
-    await expect(current).toHaveText("Projects");
-
+    await expect(ledLink(page)).toBeInViewport();
+    const offset = await page.evaluate(() => window.scrollY);
+    await ledLink(page).press("Enter");
+    await expect(page).toHaveURL(LED_PROJECT_ROUTE);
     await page.goBack();
-    await expect(page).toHaveURL(/\/$/);
-    await settlePage(page);
-    await expect(current).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page).toHaveURL("/#projects");
+    await expect(ledLink(page)).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(offset, 0);
     await page.goForward();
-    await expect(page).toHaveURL(/\/#projects$/);
-    await settlePage(page);
-    await expect(current).toHaveText("Projects");
-
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(current).toHaveCount(0);
-    await nav.getByRole("link", { name: "About" }).click();
-    await expect(page).toHaveURL(/\/about\/$/);
-    await expect(current).toHaveText("About");
-    await page.goBack();
-    await expect(page).toHaveURL(/\/#projects$/);
-    await settlePage(page);
-    await expect(current).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page).toHaveURL(LED_PROJECT_ROUTE);
+    await expect(page.locator("h1")).toHaveText("Analog and PWM Dimming of LEDs");
   });
 
-  test("a home section link stays selected when its destination is clamped", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await settlePage(page);
-    const height = await page.evaluate(() => document.scrollingElement.scrollHeight - 60);
-    await page.setViewportSize({ width: 1440, height });
-    const nav = page.getByRole("navigation", { name: "Primary" });
-    const current = nav.locator(".page-link--active, [aria-current]");
-    await expect(current).toHaveCount(0);
-    await nav.getByRole("link", { name: "Projects" }).click();
-    await expect(page).toHaveURL(/\/#projects$/);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(59);
-    await expect(current).toHaveText("Projects");
-
-    // Use the visible sticky link without scrolling it into view first.
-    const about = await nav.getByRole("link", { name: "About" }).boundingBox();
-    await page.mouse.click(about.x + about.width / 2, about.y + about.height / 2);
-    await expect(page).toHaveURL(/\/about\/$/);
-    await expect(current).toHaveText("About");
-    await page.goBack();
-    await expect(page).toHaveURL(/\/#projects$/);
-    await settlePage(page);
-    await expect(current).toHaveText("Projects");
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(59);
-  });
-
-  test("the 320px header keeps the name and navigation together on one row", async ({ page }) => {
+  test("the narrow header contains one accessible link home", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto(GMID_PROJECT_ROUTE);
     await settlePage(page);
-
-    await expect(page.locator(".site-title")).toBeVisible();
-    await expect(page.locator(".site-header button")).toHaveCount(0);
-    const links = page.getByRole("navigation", { name: "Primary" }).getByRole("link");
-    await expect(links).toHaveText(["Projects", "About"]);
-    for (const link of await links.all()) await expect(link).toBeVisible();
-    const headerGeometry = await page.locator(".site-header a").evaluateAll((elements) => {
-      const boxes = elements.map((element) => ({
-        label: element.textContent?.trim() || element.getAttribute("aria-label"),
-        href: element.getAttribute("href"),
-        rect: element.getBoundingClientRect().toJSON()
-      }));
-      const overlaps = [];
-      for (let left = 0; left < boxes.length; left += 1) {
-        for (let right = left + 1; right < boxes.length; right += 1) {
-          const a = boxes[left].rect;
-          const b = boxes[right].rect;
-          if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) {
-            overlaps.push([boxes[left].label, boxes[right].label]);
-          }
-        }
-      }
-      return { boxes, overlaps, viewportWidth: window.innerWidth };
-    });
-    expect(headerGeometry.boxes.map((box) => box.href)).toEqual(["/", "/#projects", "/about/"]);
-    expect(headerGeometry.overlaps).toEqual([]);
-    const { top, height } = headerGeometry.boxes[0].rect;
-    for (const box of headerGeometry.boxes) {
-      expect.soft(box.rect.left, `${box.label} starts outside the viewport`).toBeGreaterThanOrEqual(0);
-      expect.soft(box.rect.right, `${box.label} ends outside the viewport`).toBeLessThanOrEqual(headerGeometry.viewportWidth);
-      expect(box.rect.width).toBeGreaterThanOrEqual(44);
-      expect(box.rect.height).toBeGreaterThanOrEqual(44);
-      expect(box.rect.top + box.rect.height / 2).toBeCloseTo(top + height / 2, 0);
-    }
+    const header = page.getByRole("banner");
+    await expect(header.locator("a, button")).toHaveText(["Vasu Gupta"]);
+    await expect(homeLink(page)).toHaveAttribute("href", "/");
+    const box = await homeLink(page).boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
 
     const overflow = await pageOverflow(page);
     expect(overflow.scrollWidth, JSON.stringify(overflow.offenders)).toBeLessThanOrEqual(overflow.clientWidth + 1);

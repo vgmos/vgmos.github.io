@@ -103,8 +103,8 @@ test("soft navigation releases the moving board and remounts the article in its 
   const stack = stackFigure(page);
   const opener = stack.getByRole("button", { name: "Explore PCB" });
   await opener.click();
-  await page.getByRole("link", { name: "About", exact: true }).click();
-  await expect(page).toHaveURL(/\/about\/$/);
+  await page.getByRole("link", { name: "Vasu Gupta", exact: true }).click();
+  await expect(page).toHaveURL("/");
   await expect(stack).toHaveCount(0);
   await page.goBack();
   await expect(opener).toBeVisible();

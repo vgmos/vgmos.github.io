@@ -1,26 +1,41 @@
 ---
-title: FPGA and GPGPU Image Processing
+title: Video Processing on a GPU and an FPGA
 institution: BITS Pilani / CSIR-CEERI
 period: 2017
-role: Practice School-I researcher
+role: Video tracking in OpenCV and CUDA, Sobel filter in Vivado HLS
 date: 2017-07-12
-summary: I copied an entire mask back from the GPU to find two numbers, the x and y coordinates of a red object.
-description: Streaming Sobel filters on a Zynq ZC702 FPGA and tracking a red object with OpenCV and CUDA on a Jetson TX1 at CSIR-CEERI.
+summary: To plot a red object’s path, I needed two coordinates per frame. I downloaded an entire edge map from the GPU.
+description: Timing mask cleanup and Canny edge detection on a Jetson TX1, with an interactive illustration of a streaming Sobel filter on a Zynq FPGA.
+stylesheets:
+  - /css/figures/video-processing.css
 ---
 
-During my first Practice School term at BITS Pilani, I worked on two video applications at CSIR-CEERI. On the FPGA, I could process a pixel as soon as its neighbors arrived. In the tracker, I had to move an entire mask between the CPU and GPU twice per frame.
+## Tracking a red object {#two-hardware-paths}
 
-## Two hardware paths
+On a Jetson TX1, I used OpenCV to mark the red pixels in each frame. The GPU removed specks, filled holes in the mask and ran the Canny edge detector. The CPU calculated the centroid of the resulting outline.
 
-On a **Zynq ZC702 FPGA**, I used Vivado HLS 2014.4 to turn C++ into hardware for video pass-through, binarization and Sobel edge detection. A Sobel filter needs a 3×3 window. As each pixel arrives, line buffers supply the pixels from the previous two rows. The filter can move on to the next window without waiting for a full frame.
+<figure class="stage-times" id="the-system-lesson">
+  <dl>
+    <dt>Mask cleanup</dt>
+    <dd><span>CPU</span> <i style="--time: 36.2" aria-hidden="true"></i>36.2ms</dd>
+    <dd><span>GPU</span> <i style="--time: 8.1" aria-hidden="true"></i>8.1ms</dd>
+    <dt>Canny edge detection</dt>
+    <dd><span>CPU</span> <i style="--time: 9" aria-hidden="true"></i>9ms</dd>
+    <dd><span>GPU</span> <i style="--time: 10" aria-hidden="true"></i>10ms</dd>
+  </dl>
+  <figcaption>Average processing time on the Jetson TX1. The GPU was faster at cleaning up the mask and slightly slower at edge detection.</figcaption>
+</figure>
 
-On the **Jetson TX1**, I used OpenCV and CUDA to track the object in real time. The CPU converted the frame to HSV and selected the red pixels. The GPU eroded and dilated the mask, then ran Canny edge detection. Back on the CPU, I calculated the centroid and drew the trajectory.
+I excluded the mask upload and edge map download from the GPU timings. To include both transfers, I’d time each frame from capture to plotted point. Then I’d repeat the test with the GPU returning only the centroid.
 
-## Timing a frame {#the-system-lesson}
+## Detecting edges on the FPGA {#streaming-sobel-filter}
 
-For the tracker, I’d start the timer when a frame arrives and stop it when the trajectory is drawn. That includes both copies, the wait for the GPU and the work on either side. It also suggests the next experiment. If I calculate the centroid on the GPU, can I send back just two coordinates?
+On the Zynq ZC702, I implemented a streaming Sobel filter. It computes each output pixel from a 3 × 3 window of input pixels.
 
-## Further reading
+{% include sobel-scan.html %}
 
-- Kari Pulli, Anatoly Baksheev, Kirill Kornyakov, and Victor Eruhimov, ["Real-Time Computer Vision with OpenCV,"](https://doi.org/10.1145/2184319.2184337) Communications of the ACM, vol. 55, no. 6, pp. 61–69, June 2012.
-- Xilinx, ["Vivado Design Suite User Guide: High-Level Synthesis,"](https://docs.amd.com/v/u/2014.3-English/ug902-vivado-high-level-synthesis) UG902, v2014.3, September 30, 2014.
+Two line buffers hold the preceding rows, so the filter can start detecting edges as the third row arrives.
+
+### Further reading
+
+[Real-Time Computer Vision with OpenCV](https://doi.org/10.1145/2184319.2184337) · [Vivado High-Level Synthesis](https://docs.amd.com/v/u/2014.3-English/ug902-vivado-high-level-synthesis)

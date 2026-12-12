@@ -89,8 +89,8 @@ test.describe("immediately visible homepage", () => {
         return style.visibility === "visible" && style.opacity === "1" && style.transform === "none";
       }))).toBe(true);
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
-      await page.getByRole("link", {name: "About", exact: true}).click();
-      await expect(page).toHaveURL(/\/about\/$/);
+      await page.locator(`#projects a[href="${LT83402_PROJECT_ROUTE}"]`).click();
+      await expect(page).toHaveURL(LT83402_PROJECT_ROUTE);
       await settlePage(page);
       await page.goBack();
       await settlePage(page);
@@ -266,8 +266,8 @@ test.describe("homepage board rotation", () => {
         await expect(video).toHaveJSProperty("ended", true);
       }
       const firstVideo = await video.elementHandle();
-      await page.getByRole("link", { name: "About", exact: true }).click();
-      await expect(page).toHaveURL(/\/about\/$/);
+      await page.locator(`#projects a[href="${LT83402_PROJECT_ROUTE}"]`).click();
+      await expect(page).toHaveURL(LT83402_PROJECT_ROUTE);
       expect(await firstVideo.evaluate(el => [el.isConnected, el.paused, el.hasAttribute("src")])).toEqual([false, true, false]);
       const requestsBeforeBack = videoRequests;
       await page.goBack();
@@ -434,8 +434,8 @@ test.describe("released PCB copper layers", () => {
     await expect(video).not.toHaveAttribute("src");
 
     await page.evaluate(() => { window.copperVisitMarker = true; });
-    await page.getByRole("link", { name: "About", exact: true }).click();
-    await expect(page).toHaveURL(/\/about\/$/);
+    await page.locator(`#projects a[href="${LT83402_PROJECT_ROUTE}"]`).click();
+    await expect(page).toHaveURL(LT83402_PROJECT_ROUTE);
     expect(await page.evaluate(() => window.copperVisitMarker)).toBe(true);
     await page.goBack();
     await expect(page).toHaveURL(url => url.pathname === "/");
@@ -742,8 +742,8 @@ test.describe("LT83402 noise traces", () => {
 
       await page.evaluate(() => window.scrollTo(0, 0));
       await expect(figure).not.toBeInViewport();
-      await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "About" }).tap();
-      await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+      await page.getByRole("link", { name: "Vasu Gupta", exact: true }).tap();
+      await expect(page.getByRole("heading", { level: 1, name: "Analog and power IC design" })).toBeVisible();
       await expect(figure).toHaveCount(0);
       await page.goBack();
       await expect(selected).toHaveAttribute("aria-pressed", "true");
@@ -752,10 +752,9 @@ test.describe("LT83402 noise traces", () => {
       await figure.locator("img").scrollIntoViewIfNeeded();
       await expect(figure.locator("canvas")).toBeVisible();
       await page.goForward();
-      await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Analog and power IC design" })).toBeVisible();
       await expect(figure).toHaveCount(0);
 
-      await page.getByRole("link", { name: "Vasu Gupta", exact: true }).tap();
       await page.getByRole("link", { name: "LT83402: 42V Low-Noise Buck Regulator", exact: true }).tap();
       await openDesignNotes(page);
       await expect(selected).toHaveAttribute("aria-pressed", "false");
@@ -841,6 +840,9 @@ test.describe("project figure inspector", () => {
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://vgmos.github.io/assets/projects/lt83402/lt83402-package.png");
       const triggers = page.locator("[data-figure-inspect]");
       await expect(triggers).toHaveCount(5);
+      const extraPlots = page.locator("#noise-data");
+      if ((await extraPlots.getAttribute("open")) === null) await extraPlots.locator("summary").press("Enter");
+      await expect(extraPlots).toHaveAttribute("open", "");
       const figureSources = [
         ...[38, 11, 16].map(number => `https://www.analog.com/media/en/technical-documentation/data-sheets/lt83401-lt83402.pdf#page=${number}`),
         "https://www.analog.com/media/en/technical-documentation/data-sheets/lt83203-lt83205.pdf#page=11",
@@ -911,7 +913,7 @@ test.describe("project figure inspector", () => {
     const scrollBefore = await page.evaluate(() => window.scrollY);
 
     await expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
-    await expect(trigger).toHaveAccessibleName("Inspect figure: Third-order EF loop model in Simulink");
+    await expect(trigger).toHaveAccessibleName("Inspect figure: Gain tolerance");
     await trigger.focus();
     await page.keyboard.press("Enter");
 
@@ -924,7 +926,7 @@ test.describe("project figure inspector", () => {
     await expect(close).toBeFocused();
     await expect(dialog.locator("[data-figure-inspector-image]")).toHaveAttribute("alt", sourceAlt);
     await expect(dialog.locator("[data-figure-inspector-image]")).toHaveAttribute("src", sourceSrc);
-    await expect(dialog.locator("[data-figure-inspector-caption]")).toContainText("Third-order EF loop model in Simulink");
+    await expect(dialog.locator("[data-figure-inspector-caption]")).toContainText("Gain tolerance");
     await expect(dialog).toHaveAttribute("data-figure-inspector-state", "open");
 
     for (let index = 0; index < 3; index += 1) {
@@ -957,7 +959,8 @@ test.describe("project figure inspector", () => {
       await page.goto("/projects/georgia-tech-led-driver-dimming/", { waitUntil: "domcontentloaded" });
       await settlePage(page);
 
-      const trigger = page.getByRole("button", { name: /Inspect figure: Fig\. 13\. Power-loss breakdown/ });
+      await page.locator("#driver-details > summary").tap();
+      const trigger = page.getByRole("button", { name: /Inspect figure: Fig\. 13\. Power loss at equal light output/ });
       const figure = page.locator("figure.source-figure").filter({ has: trigger });
       const source = figure.getByRole("link", { name: "IECON 2021", exact: true });
       const sourceUrl = await source.getAttribute("href");

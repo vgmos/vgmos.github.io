@@ -23,6 +23,11 @@ test.describe("route inventory and smoke coverage", () => {
     expect(sitemapRoutes).toEqual([...HTML_ROUTES].sort());
   });
 
+  test("the retired About page is no longer published", async ({ request }) => {
+    const response = await request.get("/about/", { maxRedirects: 0 });
+    expect(response.status()).toBe(404);
+  });
+
   test("retired writing links reach the project index without JavaScript", async ({ browser, request }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL: SITE_URL });
     const page = await context.newPage();
@@ -87,7 +92,11 @@ test.describe("route inventory and smoke coverage", () => {
       await expect(page.locator("body > main.page-content")).toBeVisible();
       await expect(page.locator("body > main.page-content h1")).toHaveCount(1);
       await expect(page.locator("body > main.page-content h1")).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link")).toHaveText(["Projects", "About"]);
+      const header = page.getByRole("banner");
+      await expect(header.getByRole("link")).toHaveText(["Vasu Gupta"]);
+      await expect(header.getByRole("link")).toHaveAttribute("href", "/");
+      await expect(header.locator("nav, button")).toHaveCount(0);
+      await expect(page.locator('a[href="/about/"]')).toHaveCount(0);
       await expect(page.getByRole("contentinfo").getByRole("link")).toHaveText(["LinkedIn", "Google Scholar", "Email"]);
       await expect(page.getByRole("contentinfo")).not.toContainText("©");
       await expect(page.getByRole("navigation", { name: /^(post|project) navigation$/i })).toHaveCount(0);
@@ -98,6 +107,8 @@ test.describe("route inventory and smoke coverage", () => {
 
       const notes = page.locator(".project-notes:not([open]) > summary");
       if (await notes.count()) await notes.click();
+      const settings = page.locator(".project-settings:not([open]) > summary");
+      if (await settings.count()) await settings.click();
       const images = page.locator("img");
       for (let index = 0; index < await images.count(); index += 1) {
         await images.nth(index).scrollIntoViewIfNeeded();
