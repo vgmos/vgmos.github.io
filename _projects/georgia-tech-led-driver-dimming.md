@@ -1,82 +1,74 @@
 ---
 title: Dimming DC-DC LED Driver
+display_title: 'Dimming <span class="title-compound">DC-DC</span> LED Driver'
 institution: Georgia Tech
 period: 2020–2021
-publication: MS thesis, IECON 2021
 papers:
   - venue: IEEE IECON
     full_venue: Annual Conference of the IEEE Industrial Electronics Society
     month: "2021-10"
     doi: 10.1109/IECON48115.2021.9589840
 role: MS thesis researcher, first author
-kind: project
-featured: true
-topics:
-  - power IC
-  - LED drivers
-  - switched-inductor converters
-  - dimming
-status: MS thesis and IECON 2021 paper
 date: 2021-12-10
-summary: Which dimming method gives the most light per input watt? An analytical loss model of a 12V buck-boost LED driver, checked against SPICE.
-description: MS thesis on dimming DC-DC LED drivers under Gabriel Rincón-Mora, comparing analog, shutdown PWM, shunt-switched PWM, and series-switched PWM by luminous efficiency, power loss, and dimming range.
+summary: Four LEDs can deliver 180lm with a steady 160mA or with short 1A pulses. Which draws less power from a 12V battery?
+description: My Georgia Tech MS thesis compared the input power, light output and dimming range of four ways to dim a 12V buck-boost LED driver.
 ---
 
-There are two standard ways to dim an LED string: reduce its DC forward current (**analog dimming**) or chop a fixed peak current into pulses (**PWM dimming**). One might expect both methods to draw the same input power at the same average current. They do not, for two physical reasons. First, LEDs exhibit **efficacy droop**: as forward current climbs, light output grows sublinearly while forward voltage rises, so every electrical watt yields *fewer* lumens at high current. Second, interrupting current in a switched-inductor stage forces a choice about where stored magnetic and capacitive energy go on every PWM edge.
+At 180lm, my model gives about **1.94W** with analog dimming and **3.05W** with pulse-width modulation (PWM). Most of the difference comes from the LEDs.
 
-For my MS thesis with Prof. Gabriel Rincón-Mora at Georgia Tech, I built an analytical loss model linking LED electro-optical droop to converter losses across four dimming schemes, and validated it in SPICE.
+For my MS thesis with Prof. Gabriel Rincón-Mora at Georgia Tech, I modeled the losses in the driver and the LED string, then checked the model in SPICE.
 
-## Measure light per input watt, not converter efficiency alone
+## Light per input watt {#measure-light-per-input-watt-not-converter-efficiency-alone}
 
-Comparing drivers at equal average current hides the LED's own nonlinearity. The system-level figure of merit is **luminous efficiency** (<var>η</var><sub>L</sub>), the lumens delivered per watt drawn from the supply, evaluated at equal luminous flux. That single ratio captures both LED efficacy droop and every loss mechanism in the power stage: switch conduction, gate drive, inductor resistance, output capacitor ESR, and controller overhead.
+As I raise the forward current, the voltage across each LED rises. The light output also rises, but each additional milliamp buys less light. Even a lossless converter would draw more power to produce 180lm with 1A pulses.
 
-<figure class="source-figure source-figure--wide">
-  <div class="source-figure__frame">
-    <img src="{{ '/assets/projects/led-driver-dimming/power-stage.png' | relative_url }}" alt="Original IECON schematic of the switched-inductor buck-boost LED driver power stage feeding four LEDs." width="1846" height="336" loading="lazy" decoding="async">
-  </div>
-  <figcaption><strong>Fig. 2. Power stage.</strong> The four-switch non-inverting synchronous buck-boost LED driver (<span class="math-inline"><var>L</var><sub>X</sub> = 4.7µH</span>, <span class="math-inline"><var>C</var><sub>O</sub> = 10µF</span>) supplying four series LEDs. Source: <a href="https://rincon-mora.gatech.edu/publicat/cnfs/iecon21dim.pdf#page=1">IECON 2021</a>.</figcaption>
-</figure>
-
-To ground the comparison in an automotive rail, I modeled a 12V four-switch non-inverting synchronous buck-boost stage supplying up to 1A into four series CREE XP-E2-class LEDs. The string's forward voltage is close to the nominal 12V battery voltage, so the stage must both step down and step up. The model pairs measured LED light-vs.-current and voltage-vs.-current curves with the converter's switching, conduction, and quiescent losses.
-
-## Where energy goes in each dimming method
-
-**Analog dimming** lowers the regulated DC current through the string. LED efficacy is higher at lower current, so the string produces the same light with less electrical power. The <span class="math-inline"><var>i</var><sup>2</sup><var>R</var></span> conduction loss in the inductor and switches also falls quadratically.
-
-**PWM dimming** instead holds the on-state current at 1A and varies the duty cycle. Whenever the LEDs conduct, the string and the power stage both operate at 1A, where LED efficacy is lower and conduction loss is higher. In addition, gating a switched-inductor output introduces transient and energy-disposal tradeoffs that differ across the three PWM topologies:
-
-- **Shutdown PWM** disables the converter during the off interval. Leftover inductor current decays and the output capacitor continues discharging into the LEDs, which slows turn-off and turn-on (<span class="math-inline"><var>t</var><sub>R</sub> + <var>t</var><sub>F</sub> ≤ 100µs</span>) and limits dimming range to 1–100%, with no added power switch.
-- **Shunt-switched PWM** closes an auxiliary switch in parallel with the LED string to turn the light off quickly. Turn-off is fast, but shorting the output dumps <var>C</var><sub>O</sub>'s stored charge to ground. On every turn-on, the converter must rebuild the output voltage from zero, which adds capacitor-recharge power loss (<var>P</var><sub>C</sub>) and slows turn-on (<span class="math-inline"><var>t</var><sub>R</sub> + <var>t</var><sub>F</sub> ≤ 120µs</span>, dimming range 1.2–100%).
-- **Series-switched PWM** opens a switch in series with the LEDs, cutting string current in <span class="math-inline">≤ 10ns</span> (extending dimming range to ≈ 0–100%). <var>C</var><sub>O</sub> stays charged near the string's forward voltage, so no energy is spent on recharge. The cost moves to continuous conduction loss in the series switch (<var>P</var><sub>R</sub>), gate drive (<var>P</var><sub>G</sub>), and managing leftover inductor energy (<var>P</var><sub>L</sub>).
-
-<figure class="source-figure source-figure--wide">
-  <div class="source-figure__frame">
-    <img src="{{ '/assets/projects/led-driver-dimming/power-loss-breakdown.png' | relative_url }}" alt="Original IECON power-loss breakdown plot comparing analog and PWM dimming losses across luminous flux." width="1726" height="546" loading="lazy" decoding="async">
-  </div>
-  <figcaption><strong>Fig. 13. Power-loss breakdown.</strong> The PWM penalty (<span class="math-inline">Δ<var>P</var><sub>PWM</sub></span>, peaking at 2.2W) is the extra power needed to run the LEDs at 1A instead of dimming continuously, while <var>P</var><sub>SL(PWM)</sub> exceeds <var>P</var><sub>SL(A)</sub> through higher pulsed conduction loss; added shunt and series switch losses (<span class="math-inline">Δ<var>P</var><sub>SH</sub></span>, <span class="math-inline">Δ<var>P</var><sub>SE</sub></span>) remain far smaller. Source: <a href="https://rincon-mora.gatech.edu/publicat/cnfs/iecon21dim.pdf#page=3">IECON 2021</a>.</figcaption>
-</figure>
-
-## Analog vs. <span class="technical-term">PWM</span> across the dimming range
-
-Across nearly the entire brightness range, analog dimming is more efficient than PWM dimming at 1A. Analog dimming peaks at **93lm/W** (near 180lm, or ~0.16A), up to **57% higher** luminous efficiency than PWM's nearly flat **59lm/W**. The analytical model matches SPICE within 1%. PWM's curve stays flat because light output and average input power scale proportionally with duty cycle at the fixed 1A operating point.
-
-At low regulated current, the converter enters **discontinuous conduction mode (DCM)**: each switching cycle transfers a smaller magnetic packet, inductor current returns to zero, and the stage idles while <var>C</var><sub>O</sub> sustains the string. Extending that idle interval gives the analytical model a 0–100% analog dimming range; in hardware, current-sense offset, noise, and the LED's minimum emission threshold bound the dim end.
+I compared the four methods at equal light output. Dividing the light in lumens by the power drawn from the battery gives the **luminous efficiency** of the whole circuit.
 
 <figure class="source-figure source-figure--wide source-figure--margin-caption">
   <div class="source-figure__frame">
     <img src="{{ '/assets/projects/led-driver-dimming/luminous-efficiency.png' | relative_url }}" alt="Original IECON luminous-efficiency plot showing analog dimming peaking near 93 lumens per watt and PWM near 59 lumens per watt." width="1656" height="670" loading="lazy" decoding="async">
   </div>
-  <figcaption><strong>Fig. 9. Luminous efficiency.</strong> Analog dimming climbs into the LED's higher-efficacy region (peaking at 93lm/W near 180lm) before fixed converter overhead pulls it down at very low flux; PWM remains flat near 59lm/W, and model error stays under 1%. Source: <a href="https://rincon-mora.gatech.edu/publicat/cnfs/iecon21dim.pdf#page=2">IECON 2021</a>.</figcaption>
+  <figcaption><strong>Fig. 9. Luminous efficiency.</strong> At 180lm, analog dimming gives 93lm/W and PWM about 59lm/W. Dividing 180lm by each value gives the input powers above. <a href="https://rincon-mora.gatech.edu/publicat/cnfs/iecon21dim.pdf#page=2">IECON 2021</a>.</figcaption>
 </figure>
+
+In the paper we reported up to **57% more light per watt**. For the battery, the useful number is the saving at a fixed brightness. At 180lm, analog dimming draws about **37% less power**.
+
+## Where energy goes in each dimming method
+
+The forward voltage of four series Cree XP-E2 LEDs can fall above or below the 12V supply, so I used a buck-boost converter. For **analog dimming**, I simply reduced the regulated current.
+
+<figure class="source-figure source-figure--wide">
+  <div class="source-figure__frame">
+    <img src="{{ '/assets/projects/led-driver-dimming/power-stage.png' | relative_url }}" alt="Original IECON schematic of the switched-inductor buck-boost LED driver power stage feeding four LEDs." width="1846" height="336" loading="lazy" decoding="async">
+  </div>
+  <figcaption><strong>Fig. 2. Power stage.</strong> When the LEDs turn off, the 4.7µH inductor still carries current and the 10µF capacitor still holds charge. <a href="https://rincon-mora.gatech.edu/publicat/cnfs/iecon21dim.pdf#page=1">IECON 2021</a>.</figcaption>
+</figure>
+
+For **PWM**, I kept the on-state current at 1A and varied the pulse width. At 100Hz, each period lasts 10ms. A 1% duty cycle leaves just 100µs to turn the LEDs on and off.
+
+- **Shutdown.** Disable the converter. The inductor and output capacitor keep feeding the LEDs as the current decays. The two transitions together can take 100µs.
+- **Shunt switch.** Short the LED string. The light goes out quickly, but the switch also discharges the output capacitor. Charging it again stretches the combined transition time to as much as 120µs.
+- **Series switch.** Disconnect the string and leave the capacitor charged. The two transitions take at most 10ns in the model. The extra switch dissipates power while it conducts, and the inductor current still needs a path.
+
+<figure class="source-figure source-figure--wide">
+  <div class="source-figure__frame">
+    <img src="{{ '/assets/projects/led-driver-dimming/power-loss-breakdown.png' | relative_url }}" alt="Original IECON power-loss breakdown plot comparing analog and PWM dimming losses across luminous flux." width="1726" height="546" loading="lazy" decoding="async">
+  </div>
+  <figcaption><strong>Fig. 13. Power-loss breakdown.</strong> Pulsing the LEDs at 1A adds up to 2.2W at equal light output. The shunt and series switches account for much less. <a href="https://rincon-mora.gatech.edu/publicat/cnfs/iecon21dim.pdf#page=3">IECON 2021</a>.</figcaption>
+</figure>
+
+## Analog vs. <span class="technical-term">PWM</span> across the dimming range
+
+Why does the analog curve in Figure&nbsp;9 turn down at the dim end? The inductor current falls to zero each cycle and stays there longer as I reduce the load. The controller still draws power. Eventually those losses outweigh the gain in LED efficacy, and PWM draws less input power for the same light.
 
 <figure class="source-figure source-figure--table">
   <div class="source-figure__frame">
     <img src="{{ '/assets/projects/led-driver-dimming/comparison-table.png' | relative_url }}" alt="Original IECON comparison table for analog, shutdown PWM, shunt-switched PWM, and series-switched PWM dimming." width="1766" height="786" loading="lazy" decoding="async">
   </div>
-  <figcaption><strong>Table I. Method comparison.</strong> Modeled luminous efficiency, switch overhead, rise-plus-fall transition time, dimming range, and added loss terms across the four schemes. Source: <a href="https://rincon-mora.gatech.edu/publicat/cnfs/iecon21dim.pdf#page=6">IECON 2021</a>.</figcaption>
+  <figcaption><strong>Table I. Dimming range at 100Hz.</strong> The modeled lower limits are 1% for shutdown PWM and 1.2% for shunt PWM. The series switch gets much closer to zero. <a href="https://rincon-mora.gatech.edu/publicat/cnfs/iecon21dim.pdf#page=6">IECON 2021</a>.</figcaption>
 </figure>
 
-At very low brightness, the ranking reverses. As optical output approaches zero, fixed controller and switching overhead dominates the input power, and analog luminous efficiency falls toward 45lm/W. PWM is then more efficient. Even at mid-brightness, PWM remains the right engineering choice whenever tight chromaticity stability (since LED color coordinates shift slightly with forward current) or extreme contrast ratio outweighs battery life. All values above come from analytical modeling and SPICE simulation of this 12V, four-LED stage.
+I’d use analog dimming over most of this range to save battery power. If the LED color has to stay constant, holding the on-state current fixed with PWM can matter more. At the dim end, sense offset and noise also limit how little DC current the driver can regulate.
 
 ## Published work
 

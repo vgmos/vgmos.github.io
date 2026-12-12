@@ -848,6 +848,9 @@
   font: 400 var(--type-small)/var(--leading-small) var(--font-ui);
 }
 
+.bc-workbench[hidden] {
+  display: none;
+}
 .bc-workbench {
   display: grid;
   align-items: start;

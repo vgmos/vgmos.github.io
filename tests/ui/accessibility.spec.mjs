@@ -4,6 +4,7 @@ import {
   AUDIT_ROUTES,
   BUCK_LOSS_V2_ROUTE,
   CRITICAL_VISUAL_ROUTES,
+  LT83402_PROJECT_ROUTE,
   pageOverflow,
   settlePage,
   LOSS_TOOL_SERVED,
@@ -34,7 +35,7 @@ async function auditRoute(page, route, testInfo) {
 }
 
 test.describe("automated accessibility", () => {
-  for (const route of AUDIT_ROUTES) {
+  for (const route of [...AUDIT_ROUTES, LT83402_PROJECT_ROUTE + "#design-notes"]) {
     test(`${route} has no serious or critical WCAG violations`, async ({ page }, testInfo) => {
       await auditRoute(page, route, testInfo);
     });

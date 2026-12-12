@@ -5,10 +5,6 @@
   var root = document.documentElement;
   var motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   var reduce = motionPreference.matches;
-  var mathDelimiters = [
-    { left: "$$", right: "$$", display: true },
-    { left: "\\(", right: "\\)", display: false }
-  ];
   var navInFlight = false;
   var pendingNavigation = null;
   var activeNavigation = null;
@@ -21,14 +17,8 @@
   var fallbackNavigationUrl = null;
   var scrollSaveTimer = 0;
   var scrollSaveDelayMs = 250;
-  var pageScopes = new WeakMap();
-  var activePageScope = null;
   var scriptHydrationSequence = 0;
-  var lifecycleBootstrap = window.vgmosPageLifecycle;
-  var queuedPageCleanups = lifecycleBootstrap && Array.isArray(lifecycleBootstrap.queue)
-    ? lifecycleBootstrap.queue.slice()
-    : [];
-  root.classList.add("js-on");
+  var pageController = startPage(document.querySelector("main.page-content"));
 
   var syncMotionPreference = function (event) {
     reduce = event.matches;
@@ -38,88 +28,12 @@
   if (motionPreference.addEventListener) motionPreference.addEventListener("change", syncMotionPreference);
   else if (motionPreference.addListener) motionPreference.addListener(syncMotionPreference);
 
-  // swapped-page lifecycle
-  function mainForOwner(owner) {
-    if (owner && owner.nodeType === 1) {
-      if (owner.matches && owner.matches("main.page-content")) return owner;
-      if (owner.closest) {
-        var parentMain = owner.closest("main.page-content");
-        if (parentMain) return parentMain;
-      }
-    }
-    return activePageScope && activePageScope.main && activePageScope.main.isConnected
-      ? activePageScope.main
-      : document.querySelector("main.page-content");
-  }
-
-  function makePageScope(main) {
+  // Each <main> owns its listeners and in-flight work. Deferred page modules
+  // read its signal at startup, before any asynchronous initialization.
+  function startPage(main) {
     var controller = new AbortController();
-    var cleanups = [];
-    var destroyed = false;
-    var scope = {
-      main: main,
-      signal: controller.signal,
-      onCleanup: function (cleanup) {
-        if (typeof cleanup !== "function") return function () {};
-        if (destroyed || controller.signal.aborted) {
-          try { cleanup(); } catch (error) {}
-          return function () {};
-        }
-        cleanups.push(cleanup);
-        return function () {
-          var index = cleanups.indexOf(cleanup);
-          if (index >= 0) cleanups.splice(index, 1);
-        };
-      },
-      destroy: function () {
-        if (destroyed) return;
-        destroyed = true;
-        controller.abort();
-        cleanups.slice().reverse().forEach(function (cleanup) {
-          try { cleanup(); } catch (error) {}
-        });
-        cleanups = [];
-        if (activePageScope === scope) activePageScope = null;
-      }
-    };
-    pageScopes.set(main, scope);
-    return scope;
-  }
-
-  function pageScopeFor(owner) {
-    var main = mainForOwner(owner);
-    if (!main) return null;
-    var scope = pageScopes.get(main);
-    if (!scope) {
-      if (!main.isConnected) return null;
-      scope = makePageScope(main);
-    }
-    if (main.isConnected && !scope.signal.aborted) activePageScope = scope;
-    return scope;
-  }
-
-  function registerPageCleanup(cleanup, owner) {
-    var scope = pageScopeFor(owner);
-    if (scope) return scope.onCleanup(cleanup);
-    if (typeof cleanup === "function") {
-      try { cleanup(); } catch (error) {}
-    }
-    return function () {};
-  }
-
-  window.vgmosPageLifecycle = {
-    scope: pageScopeFor,
-    register: registerPageCleanup
-  };
-
-  pageScopeFor(document.querySelector("main.page-content"));
-  queuedPageCleanups.forEach(function (entry) {
-    if (!entry || entry.cancelled) return;
-    entry.unregister = registerPageCleanup(entry.cleanup, entry.owner);
-  });
-  queuedPageCleanups.length = 0;
-  if (lifecycleBootstrap && Array.isArray(lifecycleBootstrap.queue)) {
-    lifecycleBootstrap.queue.length = 0;
+    main.vgmosSignal = controller.signal;
+    return controller;
   }
 
   function setScrollRestoration() {
@@ -134,17 +48,8 @@
     };
   }
 
-  function copyState(state) {
-    var next = {};
-    if (!state || typeof state !== "object") return next;
-    Object.keys(state).forEach(function (key) {
-      next[key] = state[key];
-    });
-    return next;
-  }
-
   function makeHistoryState(state, scroll) {
-    var next = copyState(state);
+    var next = Object.assign({}, state);
     next.soft = true;
     next.scroll = scroll || { x: 0, y: 0 };
     return next;
@@ -308,7 +213,11 @@
   function scrollToHash(hash) {
     var target = hashTarget(hash);
     if (!target) return false;
-    target.scrollIntoView({ behavior: "auto", block: "start" });
+    // pushState skips the browser's native fragment reveal for closed disclosures.
+    for (var parent = target; parent; parent = parent.parentElement) {
+      if (parent.matches("details")) parent.open = true;
+    }
+    target.scrollIntoView({ behavior: "instant", block: "start" });
     return true;
   }
 
@@ -454,28 +363,8 @@
     return prefetched[key];
   }
 
-  function pageNeedsNormalLoad(doc) {
-    if (!doc || !doc.querySelector("main.page-content")) return true;
-    return false;
-  }
-
-  function hasHeadAsset(tag, attr, value) {
-    return Array.prototype.slice.call(document.head.querySelectorAll(tag)).some(function (node) {
-      return node[attr] === value;
-    });
-  }
-
-  function copyAttributes(from, to, skip) {
-    Array.prototype.slice.call(from.attributes || []).forEach(function (attr) {
-      if (!skip || skip.indexOf(attr.name) === -1) to.setAttribute(attr.name, attr.value);
-    });
-  }
-
-  function ensureStylesheet(link) {
-    if (!link || !link.href || hasHeadAsset("link", "href", link.href)) return;
-    var next = document.createElement("link");
-    copyAttributes(link, next);
-    document.head.appendChild(next);
+  function copyAttributes(from, to) {
+    for (const attr of from.attributes) to.setAttribute(attr.name, attr.value);
   }
 
   function pageStyleHrefs(doc) {
@@ -581,81 +470,8 @@
       });
   }
 
-  function ensureScript(script) {
-    if (!script || !script.src || hasHeadAsset("script", "src", script.src)) return Promise.resolve();
-    return new Promise(function (resolve, reject) {
-      var next = document.createElement("script");
-      copyAttributes(script, next, ["onload"]);
-      next.async = false;
-      next.onload = resolve;
-      next.onerror = reject;
-      document.head.appendChild(next);
-    });
-  }
-
-  function waitForMathReady() {
-    if (typeof window.renderMathInElement === "function") return Promise.resolve();
-    return new Promise(function (resolve) {
-      var tries = 0;
-      var timer = window.setInterval(function () {
-        tries += 1;
-        if (typeof window.renderMathInElement === "function" || tries >= 40) {
-          window.clearInterval(timer);
-          resolve();
-        }
-      }, 50);
-    });
-  }
-
-  function ensureMathAssets(doc) {
-    if (!doc || !doc.querySelector("link[href*='katex'], script[src*='katex']")) {
-      return Promise.resolve();
-    }
-
-    Array.prototype.slice.call(doc.querySelectorAll("link[href*='katex']")).forEach(ensureStylesheet);
-
-    return Array.prototype.slice.call(doc.querySelectorAll("script[src*='katex'], script[src*='auto-render']"))
-      .reduce(function (ready, script) {
-        return ready.then(function () { return ensureScript(script); });
-      }, Promise.resolve())
-      .then(waitForMathReady);
-  }
-
-  var mathResizeBound = false;
-
-  function updateMathOverflow(scope) {
-    var container = scope && scope.querySelectorAll ? scope : document;
-    Array.prototype.slice.call(container.querySelectorAll(".katex-display")).forEach(function (display) {
-      if (display.scrollWidth > display.clientWidth + 1) display.tabIndex = 0;
-      else display.removeAttribute("tabindex");
-    });
-  }
-
-  function renderMath(main) {
-    if (typeof window.renderMathInElement === "function") {
-      try {
-        window.renderMathInElement(main || document.body, {
-          delimiters: mathDelimiters,
-          throwOnError: false
-        });
-      } catch (error) {}
-    }
-
-    var update = function () { updateMathOverflow(main || document); };
-    window.requestAnimationFrame(update);
-    window.setTimeout(update, 250);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
-    if (!mathResizeBound) {
-      mathResizeBound = true;
-      window.addEventListener("resize", function () {
-        updateMathOverflow(document.querySelector("main.page-content") || document);
-      }, { passive: true });
-    }
-  }
-
   function runMainScripts(main) {
-    if (!main) return Promise.resolve();
-    return Array.prototype.slice.call(main.querySelectorAll("script")).reduce(function (ready, oldScript) {
+    return Array.from(main.querySelectorAll('script:not([type]), script[type="module"], script[type="text/javascript"]')).reduce(function (ready, oldScript) {
       return ready.then(function () {
         return new Promise(function (resolve, reject) {
           var next = document.createElement("script");
@@ -703,22 +519,6 @@
         });
       });
     }, Promise.resolve());
-  }
-
-  function hydratePage(doc, main) {
-    return runMainScripts(main).then(function () {
-      return ensureMathAssets(doc).catch(function () {});
-    }).then(function () {
-      renderMath(main);
-    });
-  }
-
-  function dispatchMainLifecycle(name, main) {
-    try {
-      document.dispatchEvent(new CustomEvent(name, {
-        detail: { main: main || null }
-      }));
-    } catch (error) {}
   }
 
   function syncHead(doc) {
@@ -864,8 +664,8 @@
       pushedState.softEntryId = nextSoftEntryId();
       history.pushState(pushedState, "", historyUrl);
     }
-    activePageScope = pageScopeFor(replacementMain);
-    dispatchMainLifecycle("vgmos:mainchange", replacementMain);
+    pageController = startPage(replacementMain);
+    document.dispatchEvent(new CustomEvent("vgmos:mainchange", { detail: { main: replacementMain } }));
 
     setupScrollSpy();
     if (restoreScroll) {
@@ -961,8 +761,7 @@
     var keepHomeInteractive = projectIndex && departingMain && departingMain.contains(projectIndex);
 
     function unmountDepartingMain() {
-      dispatchMainLifecycle("vgmos:beforemainchange", departingMain);
-      if (activePageScope) activePageScope.destroy();
+      pageController.abort();
       if (departingMain) {
         departingMain.setAttribute("inert", "");
         departingMain.inert = true;
@@ -975,7 +774,7 @@
 
     navigation.race(fetchDocument(url)).then(function (doc) {
       if (pendingNavigation) return Promise.reject(navigationSuperseded);
-      if (pageNeedsNormalLoad(doc)) {
+      if (!doc.querySelector("main.page-content")) {
         fallbackStarted = true;
         fallbackNavigate(url, !replaceHistory);
         return Promise.reject(navigationFallback);
@@ -1007,7 +806,7 @@
           committedHistoryEntryId = history.state && history.state.softEntryId;
         }
 
-        var hydrated = hydratePage(doc, main);
+        var hydrated = runMainScripts(main);
         if (restoreScroll && interruptedSectionScroll && !document.hidden) {
           // Let the interrupted smooth scroll's last frame finish before restoring history.
           hydrated = hydrated.then(function () {
@@ -1025,7 +824,17 @@
             main.inert = false;
             main.removeAttribute("inert");
             if (!navigation.projectsSelected) {
-              if (!options.focusProjects || !focusFirstProjectLink()) focusMain(main);
+              // Figure scripts can change the height above a linked passage.
+              var target = !restoreScroll && hashTarget(url.hash);
+              if (target && main.contains(target) && !projectTargetForHash(url.hash)) {
+                scrollToHash(url.hash);
+                saveCurrentScroll();
+              }
+              if (target && main.contains(target) && target.hasAttribute("tabindex")) {
+                target.focus({ preventScroll: true });
+              } else if (!options.focusProjects || !focusFirstProjectLink()) {
+                focusMain(main);
+              }
               playPageEntryMotion(main, !!(restoreScroll || url.hash));
             }
           }
@@ -1132,21 +941,16 @@
     softNavigate(url, false, null, { focusProjects: a === projectsLink && event.detail === 0 });
   });
 
-  document.addEventListener("pointerenter", function (event) {
-    var a = event.target && event.target.closest ? event.target.closest("a[href]") : null;
-    if (a) prefetchLink(a, event);
-  }, true);
-  document.addEventListener("focusin", function (event) {
-    var a = event.target && event.target.closest ? event.target.closest("a[href]") : null;
-    if (a) prefetchLink(a, { defaultPrevented: false, button: 0 });
-  });
-  document.addEventListener("touchstart", function (event) {
-    var a = event.target && event.target.closest ? event.target.closest("a[href]") : null;
-    if (a) prefetchLink(a, { defaultPrevented: false, button: 0 });
-  }, { passive: true });
+  function prefetchFromEvent(event) {
+    var link = event.target.closest?.("a[href]");
+    if (link) prefetchLink(link);
+  }
+  document.addEventListener("pointerenter", prefetchFromEvent, true);
+  document.addEventListener("focusin", prefetchFromEvent);
+  document.addEventListener("touchstart", prefetchFromEvent, { passive: true });
 
   window.addEventListener("popstate", function (event) {
-    var destinationState = copyState(event.state);
+    var destinationState = Object.assign({}, event.state);
     var destination = new URL(window.location.href);
     var scroll = scrollFromState(destinationState);
     // Article section history shares one document, including the entry with no fragment.

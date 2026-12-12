@@ -1,6 +1,74 @@
 import { test, expect } from "./fixtures.mjs";
 import { LT83402_PROJECT_ROUTE } from "./site.mjs";
 
+test("the letter loads figure code only when a reader opens the notes", async ({ page }) => {
+  const figures = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/js/figures/lt83402-")) figures.push(path);
+  });
+  await page.goto(LT83402_PROJECT_ROUTE);
+  expect(figures).toEqual([]);
+  const toggle = page.locator("#design-notes > summary");
+  await toggle.press("Enter");
+  await expect(page.locator("[data-package-stage]")).toBeVisible();
+  await expect(page.locator("[data-bypass-open]")).toBeVisible();
+  await toggle.press("Enter");
+  await toggle.press("Enter");
+  await expect(page.locator("[data-package-stage]")).toBeVisible();
+  expect(figures).toHaveLength(3);
+});
+
+test("the board link from About focuses the input loops, including on a second visit", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/about/");
+  for (let visit = 0; visit < 2; visit++) {
+    await page.locator('a[href$="#pcb-input-loops"]').press("Enter");
+    const panel = page.locator("[data-bypass-panel]");
+    await expect(panel).toBeVisible();
+    await expect(panel).toBeFocused();
+    await expect(panel.locator("#bypass-title")).toBeInViewport();
+    await expect(panel.locator("[data-bypass-stage]")).toHaveAttribute("data-loop", "input-loops");
+    await page.goBack();
+    await expect(page.locator("h1")).toHaveText("About");
+  }
+});
+
+test("shared links land below the header after fonts and figures load", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const id of ["pcb-input-loops", "before-dropping-the-ldo", "switch-rising-edges"]) {
+    await page.goto("about:blank");
+    await page.goto(LT83402_PROJECT_ROUTE + "#" + id);
+    await expect(page.locator("[data-package-stage]")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const target = page.locator(id === "pcb-input-loops" ? "#bypass-title" : "#" + id);
+    await expect.poll(() => target.evaluate(node => {
+      const top = node.getBoundingClientRect().top;
+      return top >= document.querySelector(".site-header").getBoundingClientRect().bottom && top < innerHeight / 2;
+    }), { message: id }).toBe(true);
+  }
+});
+
+test("the letter stands alone and its package link reveals the design notes", async ({ page }) => {
+  await page.goto(LT83402_PROJECT_ROUTE);
+  const letter = page.locator(".project-letter");
+  const notes = page.locator("#design-notes");
+  await expect(letter).toBeVisible();
+  await expect(letter).toContainText("first chip release");
+  await expect(letter.locator("p").last()).toHaveText("Vasu");
+  await expect(notes).not.toHaveAttribute("open", "");
+  await expect(notes.locator("#package")).toBeHidden();
+  await letter.locator('a[href="#package"]').press("Enter");
+  await expect(page.locator("#package")).toBeInViewport();
+  await expect(notes).toHaveAttribute("open", "");
+  const toggle = notes.locator(":scope > summary");
+  await toggle.press("Enter");
+  await expect(notes).not.toHaveAttribute("open", "");
+  await expect(letter).toBeVisible();
+  await toggle.press("Space");
+  await expect(notes.locator("#package")).toBeVisible();
+});
+
 const bottomPins = {
   1: [0.91, 0.06],
   2: [0.94, 0.375],

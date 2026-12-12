@@ -5,6 +5,7 @@ import { test, expect } from "./fixtures.mjs";
 import {
   BUCK_LOSS_V2_ROUTE,
   LT83402_PROJECT_ROUTE,
+  openDesignNotes,
   pageOverflow,
   settleVisualPage,
   LOSS_TOOL_SERVED,
@@ -57,7 +58,7 @@ test("the reading index keeps titles, institutions and papers together at every 
     "Ideal-component model",
   ]);
 
-  for (const width of [1440, 768, 390, 320]) {
+  for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const layout = await index.evaluate((section) => {
       const hero = document.querySelector(".home-hero").getBoundingClientRect();
@@ -66,17 +67,25 @@ test("the reading index keeps titles, institutions and papers together at every 
       return {
         firstRowGap: rows[0].getBoundingClientRect().top - hero.bottom,
         listBorder: getComputedStyle(list).borderTopWidth,
+        lastBottom: rows.at(-1).getBoundingClientRect().bottom,
         titlesLead: rows.every((row) => {
           const heading = row.querySelector("h3");
           const title = heading.getBoundingClientRect();
           const affiliation = row.querySelector(".item-meta").getBoundingClientRect();
-          return heading === row.firstElementChild && affiliation.top >= title.bottom &&
-            Math.abs(affiliation.left - title.left) < 1;
+          if (heading !== row.firstElementChild || Math.abs(title.left - hero.left) >= 1) return false;
+          if (innerWidth >= 1024) {
+            return affiliation.left > title.right && affiliation.top < title.bottom;
+          }
+          return affiliation.top >= title.bottom && Math.abs(affiliation.left - title.left) < 1;
         }),
         papersGrouped: [...list.querySelectorAll(".project-publications")].every((papers) => {
           const affiliation = papers.previousElementSibling.getBoundingClientRect();
           const first = papers.querySelector("a").getBoundingClientRect();
-          return first.left >= affiliation.right && first.top < affiliation.bottom;
+          return first.left >= affiliation.right && first.top < affiliation.bottom &&
+            [...papers.querySelectorAll("a")].every(link => {
+              const box = link.getBoundingClientRect();
+              return box.top < first.bottom || Math.abs(box.left - first.left) < 1;
+            });
         }),
       };
     });
@@ -84,6 +93,7 @@ test("the reading index keeps titles, institutions and papers together at every 
     expect(layout.listBorder).toBe("0px");
     expect(layout.titlesLead, `${width}px title and affiliation order`).toBe(true);
     expect(layout.papersGrouped, `${width}px institution and first publication`).toBe(true);
+    if (width >= 1024) expect(layout.lastBottom, "the entire index fits on a laptop").toBeLessThanOrEqual(900);
   }
 
   await page.addStyleTag({ content: "html { font-size: 200%; }" });
@@ -245,6 +255,16 @@ for (const [width, desktop] of [[1440, true], [390, false]]) {
 test.describe("project articles without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
+  test("the buck tool shows a worked example when its controls cannot run", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/tools/buck-converter/?preset=lt83402");
+    await expect(page.locator(".bc-dek")).toContainText("2.23A to 2.77A");
+    await expect(page.locator(".bc-workbench")).toBeHidden();
+    await expect(page.locator(".bc-equation math")).toHaveCount(3);
+    await expect(page.locator(".bc-equation math").last()).toBeVisible();
+    expect((await pageOverflow(page)).scrollWidth).toBeLessThanOrEqual(321);
+  });
+
   test("selected figures retain their margin captions and original images without JavaScript", async ({ page }) => {
     for (const plot of marginPlots) {
       await page.setViewportSize({ width: 1440, height: 930 });
@@ -270,6 +290,7 @@ test.describe("project articles without JavaScript", () => {
     for (const [name, route] of pages.filter(([, url]) => url.startsWith("/projects/"))) {
       await page.goto(route);
       await page.evaluate(() => document.fonts.ready);
+      if (route === LT83402_PROJECT_ROUTE) await openDesignNotes(page);
       const article = page.locator("article.project-page");
       const heading = article.getByRole("heading", { level: 1 });
       const prose = article.locator(".project-body");
@@ -312,9 +333,13 @@ test.describe("project articles without JavaScript", () => {
         expect(await equation.evaluate(element => element.scrollWidth - element.clientWidth), route).toBeGreaterThan(1);
       }
       if (name === "led") {
-        const figure = article.locator("figure.source-figure").first();
-        await expect(figure.getByRole("img")).toHaveAccessibleName(/\S/);
-        await expect(figure.getByRole("link", { name: "IECON 2021" })).toHaveAttribute("href", /iecon21dim\.pdf#page=1$/);
+        for (const [asset, number] of [["power-stage", 1], ["luminous-efficiency", 2],
+          ["power-loss-breakdown", 3], ["comparison-table", 6]]) {
+          const figure = article.locator(`figure:has(img[src$="/${asset}.png"])`);
+          await expect(figure.getByRole("img")).toHaveAccessibleName(/\S/);
+          await expect(figure.getByRole("link", { name: "IECON 2021" })).toHaveAttribute("href",
+            `https://rincon-mora.gatech.edu/publicat/cnfs/iecon21dim.pdf#page=${number}`);
+        }
         await expect(page.getByRole("button", { name: /^Inspect figure/ })).toHaveCount(0);
       }
       if (name === "project") {
@@ -405,6 +430,7 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
       });
       for (const [name, route] of pages) {
         await page.goto(route);
+        if (route === LT83402_PROJECT_ROUTE) await openDesignNotes(page);
         await settleVisualPage(page);
         await expect(page.locator("html")).toHaveCSS("color-scheme", /^(only light|light( only)?)$/);
         if (name === "converter") {
@@ -494,7 +520,11 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
         expect(parseFloat(styles.heading.line), `${name} heading leading`).toBeCloseTo(pageTitleSize * 1.08, 1);
         expect(styles.textFaces, `${name} loaded ET Book roman`).toContain("normal 400");
         if (name === "project") expect(styles.textFaces).toEqual(expect.arrayContaining(["italic 400", "normal 700"]));
-        if (name === "about" || route.startsWith("/projects/")) {
+        if (name === "about") {
+          expect(styles.sectionHeadings, "the short bio reads as one passage").toHaveLength(0);
+          await expect(page.locator("#contact a")).toHaveAttribute("href", /^mailto:/);
+        }
+        if (route.startsWith("/projects/")) {
           expect(styles.sectionHeadings.length, `${name} narrative section headings`).toBeGreaterThan(0);
           for (const section of styles.sectionHeadings) {
             expect(section).toMatchObject({
@@ -681,11 +711,40 @@ test("the homepage and calculator keep their light appearance with a saved dark 
   }
 });
 
-test("classic scrollbars do not reserve inline space in article tables", async ({ page }) => {
-  for (const width of [1440, 390]) {
+test("the seven SAR results stay paired with their coefficients across Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const url = "/projects/georgia-tech-noise-shaping-sar-adc/";
+  await page.goto(url);
+  const results = page.getByRole("table", { name: "Peak simulated SQNR by oversampling ratio" });
+  const settings = page.locator(".project-settings");
+  await expect(settings.locator("summary")).toHaveText("Loop coefficients at peak SQNR");
+  await expect(settings.locator("dl")).toBeHidden();
+  await settings.locator("summary").press("Enter");
+  const names = await results.getByRole("rowheader").allTextContents();
+  expect(names).toHaveLength(7);
+  await expect(settings.locator("dt")).toHaveText(names);
+  await expect(settings.locator("dd").nth(4)).toContainText("1.5265 / 1.8688");
+  await expect(results.getByRole("row", { name: "4th-order 2EF–2EF 87.70dB 115.23dB" })).toBeVisible();
+  await settings.locator("dd").last().scrollIntoViewIfNeeded();
+  const saved = await page.evaluate(() => scrollY);
+  // Locator.click scrolls the sticky link toward the viewport center before pointerdown.
+  const about = await page.getByRole("link", { name: "About", exact: true }).boundingBox();
+  await page.mouse.click(about.x + about.width / 2, about.y + about.height / 2);
+  await expect(page.locator("h1")).toHaveText("About");
+  await page.goBack();
+  await expect(settings.locator("dd").last()).toBeInViewport();
+  await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), saved)).toBeLessThanOrEqual(2);
+  await page.goto("/about/");
+  await page.goto(url);
+  await expect(settings.locator("dl")).toBeHidden();
+});
+
+test("both numeric columns fit a phone, with keyboard scrolling for enlarged text", async ({ page }) => {
+  for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of ["/projects/georgia-tech-noise-shaping-sar-adc/", LT83402_PROJECT_ROUTE]) {
       await page.goto(route);
+      if (route === LT83402_PROJECT_ROUTE) await openDesignNotes(page);
       await settleVisualPage(page);
       // A non-overlay scrollbar reproduces the CI runner's reserved gutter.
       await page.addStyleTag({ content: ".project-table::-webkit-scrollbar { width: 15px; height: 15px; }" });
@@ -697,7 +756,11 @@ test("classic scrollbars do not reserve inline space in article tables", async (
         content: el.scrollWidth,
       }));
       expect(size.available).toBeCloseTo(size.width, 0);
-      if (size.content > size.available + 1) {
+      expect(size.content, `${route} at ${width}px`).toBeLessThanOrEqual(size.available + 1);
+      await expect(table.getByRole("columnheader")).toHaveCount(3);
+      if (width === 320) {
+        await page.addStyleTag({ content: "html { font-size: 200%; }" });
+        await expect(page.locator(".project-table__hint")).toBeVisible();
         await table.focus();
         await table.press("ArrowRight");
         await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);

@@ -2,26 +2,19 @@
 layout: default
 ---
 
-<article class="project-page">
+<article class="project-page{% if page.design_notes %} project-page--letter{% endif %}">
   <header class="project-header">
     <div class="project-intro">
       <p class="eyebrow">{{ page.institution }} · {{ page.period }}{% if page.board_figure and page.role %} · {{ page.role }}{% endif %}</p>
       <h1>{{ page.display_title | default: page.title }}</h1>
       {% if page.summary %}<p class="project-dek">{{ page.summary }}</p>{% endif %}
-      {% if page.specifications %}
-        <dl class="project-specs">
-          {% for spec in page.specifications %}
-            <div><dt>{{ spec.label }}</dt><dd>{{ spec.value }}</dd></div>
-          {% endfor %}
-        </dl>
-      {% endif %}
     </div>
     {% if page.board_figure %}
       <figure class="project-board">
         <img src="{{ page.board_figure.src | relative_url }}" width="960" height="640" alt="{{ page.board_figure.alt | escape }}">
         <figcaption><a href="{{ page.board_figure.url }}">{{ page.board_figure.caption }}</a></figcaption>
       </figure>
-    {% elsif page.role or page.papers or page.publication %}
+    {% elsif page.role or page.papers %}
       <dl class="project-credits">
         {% if page.role %}<div><dt>Contribution</dt><dd>{{ page.role }}</dd></div>{% endif %}
         {% if page.papers %}
@@ -29,15 +22,21 @@ layout: default
             <dt>{% if page.papers.size == 1 %}Publication{% else %}Publications{% endif %}</dt>
             {% for paper in page.papers %}<dd>{% include paper-link.html paper=paper %}</dd>{% endfor %}
           </div>
-        {% elsif page.publication %}
-          <div><dt>Publication</dt><dd>{{ page.publication }}</dd></div>
         {% endif %}
       </dl>
     {% endif %}
+    {% if page.design_notes %}<div class="post-content project-letter">{{ content }}</div>{% endif %}
   </header>
 
+  {% assign project_body = content %}
+  {% if page.design_notes %}
+    {% capture notes %}{% include {{ page.design_notes }} %}{% endcapture %}
+    {% assign project_body = notes | markdownify %}
+    <details class="project-notes" id="design-notes">
+      <summary>Explore the circuit, package and board</summary>
+  {% endif %}
   {% comment %}Use Kramdown's rendered heading IDs, including its handling of inline mathematical notation.{% endcomment %}
-  {% assign sections = content | split: '<h2 id="' %}
+  {% assign sections = project_body | split: '<h2 id="' %}
   <div class="project-reading-layout">
     {% if sections.size > 1 %}
       <nav class="project-contents" aria-label="Article contents">
@@ -53,33 +52,14 @@ layout: default
         </details>
       </nav>
     {% endif %}
-    <div class="project-reading-column">
-      {% assign project_updated = page.last_updated | default: page.updated %}
-      {% if project_updated %}
-        <dl class="project-facts">
-          <div><dt>Last updated</dt><dd>{{ project_updated | date: "%B %-d, %Y" }}</dd></div>
-        </dl>
-      {% endif %}
-
-      {% if page.links %}
-        <section class="project-links" aria-label="Project links">
-          <h2>Links</h2>
-          <ul>
-            {% for link in page.links %}
-              <li><a href="{{ link.url }}">{{ link.label }}</a></li>
-            {% endfor %}
-          </ul>
-        </section>
-      {% endif %}
-
-      <div class="post-content project-body">
-        {{ content }}
-      </div>
+    <div class="post-content project-body">
+      {{ project_body }}
     </div>
   </div>
+  {% if page.design_notes %}</details>{% endif %}
 </article>
 
-{% if content contains 'source-figure__frame' %}
+{% if project_body contains 'source-figure__frame' %}
 <template data-figure-inspector-template>
   <dialog
     class="figure-inspector"

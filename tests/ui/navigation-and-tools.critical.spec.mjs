@@ -1,10 +1,76 @@
 import { test, expect } from "./fixtures.mjs";
-import { BUCK_LOSS_V2_ROUTE, observeRuntimeIssues, pageOverflow, settlePage, LOSS_TOOL_SERVED, LOSS_TOOL_SKIP } from "./site.mjs";
+import { BUCK_LOSS_V2_ROUTE, LT83402_PROJECT_ROUTE, observeRuntimeIssues, pageOverflow, settlePage, LOSS_TOOL_SERVED, LOSS_TOOL_SKIP } from "./site.mjs";
 
 const GMID_PROJECT_ROUTE = "/projects/bits-gmid-op-amp/";
 const SAR_PROJECT_ROUTE = "/projects/georgia-tech-noise-shaping-sar-adc/";
 
 test.describe("global navigation", () => {
+  test("the LT83402 example carries the operating point from prose to waveforms", async ({ page }) => {
+    const example = "/tools/buck-converter/?preset=lt83402";
+    await page.goto("/about/");
+    await page.locator(`a[href="${example}"]`).click({ timeout: 3000 });
+    await expect(page).toHaveURL(example);
+    await expect(page.locator(".bc-dek")).toContainText("LT83402");
+    for (const [key, value] of Object.entries({vin:12, vout:3.3, iload:2.5, fsw:2000, l:2.2, c:88})) {
+      await expect.poll(() => page.locator(`#num-${key}`).evaluate(input => input.valueAsNumber)).toBe(value);
+    }
+    await expect(page.locator("#out-ipk")).toHaveText("2.77A / 2.23A");
+    await expect(page.locator("#bc-anim-position")).toHaveValue("0");
+    await expect(page.locator("#bc-anim-cap")).toContainText("2.23A");
+    await expect(page.locator("#bc-anim-schematic")).toHaveAttribute("data-high-closed", "true");
+    await page.locator("#num-iload").fill("1.5");
+    await page.locator("#num-iload").press("Tab");
+    await expect(page.locator("#out-ipk")).toHaveText("1.77A / 1.23A");
+    await expect(page.locator("#bc-anim-cap")).toContainText("1.23A");
+    await page.goBack();
+    await expect(page).toHaveURL("/about/");
+    await page.goForward();
+    await expect(page.locator("#out-ipk")).toHaveText("1.77A / 1.23A");
+    await page.goto(LT83402_PROJECT_ROUTE + "#switch-rising-edges");
+    await page.locator(`.project-body a[href="${example}"]`).click();
+    await expect(page.locator("#out-ipk")).toHaveText("2.77A / 2.23A");
+    await page.goto("/tools/buck-converter/");
+    await expect(page.locator(".bc-dek")).not.toContainText("LT83402");
+    await expect(page.locator("#out-ipk")).toHaveText("2.27A / 1.73A");
+  });
+
+  test("a link from About opens the right design note and Back restores the article", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/about/");
+    const target = "#switch-rising-edges";
+    await page.locator(`a[href="${LT83402_PROJECT_ROUTE}${target}"]`).press("Enter");
+    await expect(page.locator(target)).toBeFocused();
+    await expect(page.locator(target)).toBeInViewport();
+    await expect(page.locator("#design-notes")).toHaveAttribute("open", "");
+    await expect.poll(() => page.locator(target).evaluate(el =>
+      el.getBoundingClientRect().top - document.querySelector(".site-header").getBoundingClientRect().bottom
+    )).toBeGreaterThanOrEqual(0);
+    await page.getByRole("link", { name: "About", exact: true }).click();
+    await expect(page.locator("h1")).toHaveText("About");
+    await page.goBack();
+    await expect(page.locator(target)).toBeInViewport();
+  });
+
+  test("Back keeps the same reading position below the interactive board", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(LT83402_PROJECT_ROUTE);
+    await page.locator("#design-notes > summary").press("Enter");
+    const board = page.locator("[data-package-stage]");
+    const heading = page.locator("#before-dropping-the-ldo");
+    await expect(board).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await heading.scrollIntoViewIfNeeded();
+    const oldTop = (await heading.boundingBox()).y;
+    const about = await page.locator(".page-link--about").boundingBox();
+    await page.mouse.click(about.x + about.width / 2, about.y + about.height / 2);
+    await expect(page.locator("h1")).toHaveText("About");
+    await page.goBack();
+    await expect(board).toBeVisible();
+    await expect(page.locator("main")).not.toHaveAttribute("inert");
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(async () => Math.abs((await heading.boundingBox()).y - oldTop)).toBeLessThanOrEqual(2);
+  });
+
   test("soft navigation keeps metadata, focus, and history coherent", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePage(page);

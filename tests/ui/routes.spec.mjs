@@ -96,6 +96,8 @@ test.describe("route inventory and smoke coverage", () => {
       expect(canonical, "each route should publish a canonical URL").toBeTruthy();
       expect(normalizePath(canonical)).toBe(normalizePath(route));
 
+      const notes = page.locator(".project-notes:not([open]) > summary");
+      if (await notes.count()) await notes.click();
       const images = page.locator("img");
       for (let index = 0; index < await images.count(); index += 1) {
         await images.nth(index).scrollIntoViewIfNeeded();

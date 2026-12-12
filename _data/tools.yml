@@ -1,4 +1,3 @@
 - title: Buck Converter Tool
   url: /tools/buck-converter/
   meta: Ideal-component model
-  summary: Enable DCM and reduce load current until the inductor current reaches zero. At fixed load, increase output capacitance to reduce voltage ripple.

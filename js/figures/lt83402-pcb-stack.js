@@ -1,10 +1,7 @@
-(() => {
-  "use strict";
-
-  const figure = document.getElementById("pcb-stack");
+export default function enableStack(notes, signal) {
+  const figure = notes.querySelector("#pcb-stack");
   if (!figure) return;
-  const scope = window.vgmosPageLifecycle?.scope?.(figure);
-  const listeners = { signal: scope?.signal };
+  const listeners = { signal };
   const overview = figure.querySelector("[data-pcb-overview]");
   const stage = overview.querySelector("[data-pcb-stage]");
   const assembly = stage.querySelector("[data-pcb-assembly]");
@@ -80,7 +77,7 @@
     const fragment = document.importNode(stage.querySelector("[data-pcb-sheets-template]").content, true);
     const images = [...fragment.children];
     loading = Promise.all(images.map(image => image.decode())).then(() => {
-      if (scope?.signal.aborted) return;
+      if (signal?.aborted) return;
       layers = images.map(image => ({ image, travel: Number(image.dataset.travel) }));
       sheets.replaceChildren(fragment);
     }).catch(error => {
@@ -130,7 +127,7 @@
     }
     animating = true;
     loadLayers().then(() => {
-      if (request !== generation || scope?.signal.aborted) return;
+      if (request !== generation || signal?.aborted) return;
       displayLayers();
       playTo(100);
     }).catch(() => { if (request === generation) fallback(); });
@@ -144,7 +141,7 @@
       if (pending === 0) { displayLayers(); setPosition(0); return; }
       if (pending === 100) { displayStill(); return; }
       loadLayers().then(() => {
-        if (request !== generation || scope?.signal.aborted) return;
+        if (request !== generation || signal?.aborted) return;
         displayLayers();
         setPosition(pending);
       }).catch(() => { if (request === generation) fallback(); });
@@ -202,6 +199,6 @@
       else displayStill();
     }
   }, listeners);
-  scope?.onCleanup(stop);
+  signal?.addEventListener("abort", stop, { once: true });
   opener.hidden = false;
-})();
+}

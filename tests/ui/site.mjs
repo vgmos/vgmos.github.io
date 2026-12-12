@@ -64,6 +64,12 @@ export function htmlRoutesFromSitemap(xml) {
     .sort();
 }
 
+export async function openDesignNotes(page) {
+  // Reloading the same page can restore the reader's expanded notes.
+  const notes = page.locator("#design-notes");
+  if ((await notes.getAttribute("open")) === null) await notes.locator(":scope > summary").click();
+}
+
 export async function settlePage(page) {
   await page.locator("body > main.page-content").waitFor({ state: "visible" });
   // A Back/Forward URL can change while the departing main is still present.

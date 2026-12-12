@@ -3,12 +3,11 @@
   "use strict";
 
   var root = document.documentElement;
-  var activeMount = null;
   var boardAtRest = false;
   var pcbVisible = false;
   var copperLayerIndex = 0;
 
-  function enhanceBoardTurntable(main, mount) {
+  function enhanceBoardTurntable(main, signal) {
     var figure = main.querySelector("[data-board-turntable]");
     if (!figure) return;
 
@@ -25,7 +24,6 @@
     var copper = figure.querySelector("[data-board-copper]");
     var status = figure.querySelector("[data-board-pcb-status]");
     var canPlay = Boolean(video.canPlayType("video/mp4"));
-    var signal = mount.controller.signal;
     var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     var observer = null;
     var inView = !window.IntersectionObserver;
@@ -290,14 +288,17 @@
     return label.replace(/\s+/g, " ").replace(/[.\s]+$/, "");
   }
 
-  function enhanceFigures(main, mount) {
+  function enhanceFigures(main, signal) {
     var frames = Array.prototype.slice.call(
       main.querySelectorAll(".project-body .source-figure > .source-figure__frame")
     );
     if (!frames.length) return;
-    var inspector = createInspectorController(main, mount.controller.signal);
+    var inspector = createInspectorController(main, signal);
     if (!inspector) return;
-    mount.inspector = inspector;
+    signal.addEventListener("abort", function () {
+      inspector.close(false);
+      inspector.dialog.remove();
+    }, { once: true });
 
     frames.forEach(function (frame) {
       if (frame.hasAttribute("data-figure-inspector-ready")) return;
@@ -338,7 +339,7 @@
       if (!trigger || !main.contains(trigger) || event.defaultPrevented || event.button !== 0 ||
           event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (inspector.open(trigger)) event.preventDefault();
-    }, { signal: mount.controller.signal });
+    }, { signal: signal });
   }
 
   function createInspectorController(main, signal) {
@@ -614,10 +615,12 @@
     }, { once: true });
   }
 
-  function enhanceProjectContents(main, mount) {
+  function enhanceProjectContents(main, signal) {
     var nav = main.querySelector(".project-contents");
     if (!nav) return;
     var details = nav.querySelector("details");
+    var notes = nav.closest(".project-notes");
+    var disclosure = notes || main.querySelector(".project-settings");
     var links = Array.from(nav.querySelectorAll("a[href^='#']"));
     var headings = links.map(function (link) {
       var heading = document.getElementById(link.getAttribute("href").slice(1));
@@ -625,7 +628,6 @@
       return heading;
     });
     var wide = window.matchMedia("(min-width: 961px)");
-    var signal = mount.controller.signal;
     var current = null;
     var requested = null;
     var frame = 0;
@@ -662,14 +664,26 @@
     }
 
     function scheduleUpdate() {
-      if (details.open && !frame) frame = requestAnimationFrame(markSection);
+      if (details.open && (!notes || notes.open) && !frame) frame = requestAnimationFrame(markSection);
     }
 
     function readFragment() {
+      if (disclosure && window.location.hash === "#" + disclosure.id) disclosure.open = true;
       requested = links.find(function (link) { return link.hash === window.location.hash; });
       scheduleUpdate();
     }
 
+    if (disclosure) {
+      // Back restores the reader’s place. A new visit starts with the short version.
+      if (history.state?.expandedSection === disclosure.id) disclosure.open = true;
+      disclosure.addEventListener("toggle", function () {
+        scheduleUpdate();
+        try {
+          var state = Object.assign({}, history.state, { expandedSection: disclosure.open ? disclosure.id : null });
+          history.replaceState(state, "");
+        } catch (error) {}
+      }, { signal: signal });
+    }
     syncDisclosure();
     readFragment();
     nav.addEventListener("click", function (event) {
@@ -686,29 +700,14 @@
     signal.addEventListener("abort", function () { cancelAnimationFrame(frame); }, { once: true });
   }
 
-  function unmountMain() {
-    if (!activeMount) return;
-    if (activeMount.inspector) {
-      activeMount.inspector.close(false);
-      activeMount.inspector.dialog.remove();
-    }
-    activeMount.controller.abort();
-    activeMount = null;
-  }
-
   function mountMain(main) {
     if (!main) return;
-    unmountMain();
-
-    var mount = {
-      controller: new AbortController(),
-      inspector: null
-    };
-    activeMount = mount;
-    enhanceProjectContents(main, mount);
-    enhanceBoardTurntable(main, mount);
-    enhanceFigures(main, mount);
-    enhanceNoiseFigure(main, mount.controller.signal);
+    // Navigation owns one lifetime for the page, including media and listeners.
+    var signal = main.vgmosSignal || new AbortController().signal;
+    enhanceProjectContents(main, signal);
+    enhanceBoardTurntable(main, signal);
+    enhanceFigures(main, signal);
+    enhanceNoiseFigure(main, signal);
     // WebKit does not consistently scroll a focused overflow region with arrow keys.
     main.addEventListener("keydown", function (event) {
       if (!event.target.matches(".project-table, .project-equation") || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -716,16 +715,11 @@
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       event.target.scrollLeft += event.key === "ArrowRight" ? 48 : -48;
-    }, { signal: mount.controller.signal });
+    }, { signal: signal });
   }
 
-  document.addEventListener("vgmos:beforemainchange", unmountMain);
-
   document.addEventListener("vgmos:mainchange", function (event) {
-    mountMain(event.detail && event.detail.main
-      ? event.detail.main
-      : document.querySelector("main.page-content"));
+    mountMain(event.detail.main);
   });
-
   mountMain(document.querySelector("main.page-content"));
 }());

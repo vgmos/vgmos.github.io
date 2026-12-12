@@ -7,7 +7,6 @@ tags:
   - craft
 scripts:
   - /js/figures/rc-step.js
-math: true
 ---
 
 This draft exists as a working pattern for future technical essays with small interactive figures.
@@ -17,11 +16,16 @@ This draft exists as a working pattern for future technical essays with small in
   <figcaption class="quiet-note">Interactive figure loading.</figcaption>
 </figure>
 
-For a first-order RC circuit, the capacitor voltage after a unit step is:
+With the capacitor initially discharged, a step to <var>V</var><sub>f</sub> gives
 
-$$
-v_C(t) = V_f \left(1 - e^{-t / RC}\right)
-$$
+<div class="project-equation" role="region" aria-label="RC step response" tabindex="0">
+  <math display="block">
+    <msub><mi mathvariant="normal">v</mi><mi mathvariant="normal">C</mi></msub><mo>(</mo><mi mathvariant="normal">t</mi><mo>)</mo><mo>=</mo>
+    <msub><mi mathvariant="normal">V</mi><mi mathvariant="normal">f</mi></msub>
+    <mo>(</mo><mn>1</mn><mo>−</mo>
+    <msup><mi mathvariant="normal">e</mi><mrow><mo>−</mo><mi mathvariant="normal">t</mi><mo>/</mo><mo>(</mo><mi mathvariant="normal">R</mi><mi mathvariant="normal">C</mi><mo>)</mo></mrow></msup><mo>)</mo>
+  </math>
+</div>
 
 The same idea can be sketched as a behavioral block:
 

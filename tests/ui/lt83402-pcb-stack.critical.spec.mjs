@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures.mjs";
-import { LT83402_PROJECT_ROUTE, settlePage } from "./site.mjs";
+import { LT83402_PROJECT_ROUTE, openDesignNotes, settlePage } from "./site.mjs";
 
 const sheetsPath = /\/lt83402-pcb-sheet-[\w-]+\.webp$/;
 const stackFigure = page => page.locator("#pcb-stack");
@@ -80,6 +80,7 @@ test("at 320px reduced motion uses a still until the reader scrubs the physical 
 test("a failed layer request falls back to the separated rendering and a later open retries", async ({ page }) => {
   await page.route(sheetsPath, route => route.abort());
   await page.goto(LT83402_PROJECT_ROUTE);
+  await openDesignNotes(page);
   const stack = stackFigure(page);
   const opener = stack.getByRole("button", { name: "Explore PCB" });
   await opener.click();
@@ -98,6 +99,7 @@ test("soft navigation releases the moving board and remounts the article in its 
   await page.goto("/");
   await settlePage(page);
   await page.getByRole("link", { name: "LT83402: 42V Low-Noise Buck Regulator", exact: true }).click();
+  await openDesignNotes(page);
   const stack = stackFigure(page);
   const opener = stack.getByRole("button", { name: "Explore PCB" });
   await opener.click();
@@ -113,6 +115,7 @@ test.describe("PCB stack without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("shows the board and exposes the static exploded view", async ({ page }) => {
     await page.goto(LT83402_PROJECT_ROUTE);
+    await openDesignNotes(page);
     const stack = stackFigure(page);
     await expect(stack.getByRole("img", { name: /populated EVAL-LT83402/ })).toBeVisible();
     await expect(stack.getByRole("button", { name: "Explore PCB" })).toHaveCount(0);

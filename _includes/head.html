@@ -8,26 +8,6 @@
   {%- else -%}
     {%- seo -%}
   {%- endif -%}
-  <script>
-    // Page scripts can register teardown before the deferred soft-navigation
-    // runtime has mounted the initial document. ui.js adopts this queue and
-    // replaces the bootstrap with an abortable scope for every swapped <main>.
-    window.vgmosPageLifecycle = window.vgmosPageLifecycle || {
-      queue: [],
-      register: function (cleanup, owner) {
-        if (typeof cleanup !== "function") return function () {};
-        var entry = { cleanup: cleanup, owner: owner || document.currentScript || null };
-        var queue = this.queue;
-        queue.push(entry);
-        return function () {
-          entry.cancelled = true;
-          if (typeof entry.unregister === "function") entry.unregister();
-          var index = queue.indexOf(entry);
-          if (index >= 0) queue.splice(index, 1);
-        };
-      }
-    };
-  </script>
   <link rel="icon" type="image/svg+xml" href="{{ "/favicon.svg" | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}">
   <link rel="apple-touch-icon" href="{{ "/assets/apple-touch-icon.png" | relative_url }}">
   {%- feed_meta -%}
@@ -39,15 +19,6 @@
   {%- for stylesheet in page.stylesheets -%}
     <link rel="stylesheet" href="{{ stylesheet | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}" data-vgmos-page-style>
   {%- endfor -%}
-  {%- if page.math == true -%}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
-    <script
-      defer
-      src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"
-      onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});(function(){var update=function(){document.querySelectorAll('.katex-display').forEach(function(el){var scrollable=el.scrollWidth>el.clientWidth+1;if(scrollable){el.tabIndex=0;}else{el.removeAttribute('tabindex');}});};requestAnimationFrame(update);setTimeout(update,250);if(document.fonts){document.fonts.ready.then(update);}window.addEventListener('resize',update,{passive:true});}());"></script>
-  {%- endif -%}
-
   <script defer src="{{ '/js/ui.js' | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}"></script>
   <script defer src="{{ '/js/site-features.js' | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}"></script>
 </head>

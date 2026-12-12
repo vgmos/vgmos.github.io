@@ -1,6 +1,6 @@
-const figure = document.getElementById("fig-rc-step");
-
-if (figure) {
+export default function mount(main) {
+  const figure = main.querySelector("#fig-rc-step");
+  if (!figure) return;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   figure.innerHTML = `
@@ -130,5 +130,6 @@ if (figure) {
 
   rInput.addEventListener("input", () => render());
   cInput.addEventListener("input", () => render());
+  main.vgmosSignal?.addEventListener("abort", () => cancelAnimationFrame(animationFrame), { once: true });
   render(true);
 }

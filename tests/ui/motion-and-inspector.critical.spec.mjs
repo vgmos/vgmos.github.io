@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./fixtures.mjs";
-import { LT83402_PROJECT_ROUTE, pageOverflow, settlePage } from "./site.mjs";
+import { LT83402_PROJECT_ROUTE, openDesignNotes, pageOverflow, settlePage } from "./site.mjs";
 
 const SAR_PROJECT = "/projects/georgia-tech-noise-shaping-sar-adc/";
 const BOARD_VIDEO = /lt83402-board-turntable\.mp4(?:\?v=[\da-f]+)?$/;
@@ -143,6 +143,7 @@ test.describe("without JavaScript", () => {
     await expect(page.locator(".source-figure img")).toHaveCount(2);
     await expect(page.locator(".source-figure img").first()).toBeVisible();
     await page.goto(LT83402_PROJECT_ROUTE);
+    await openDesignNotes(page);
     await expect(page.locator("[data-figure-inspect]")).toHaveCount(0);
     await expect(page.locator(".source-figure img")).toHaveCount(5);
     await expect(page.locator(".source-figure figcaption a")).toHaveCount(5);
@@ -658,6 +659,7 @@ test.describe("LT83402 noise traces", () => {
   test("selects the printed trace without changing the axes or the inspectable original", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(LT83402_PROJECT_ROUTE);
+    await openDesignNotes(page);
     const figure = page.locator(".noise-figure");
     const group = figure.getByRole("group", { name: "Integrated noise (10Hz–100kHz)" });
     const choices = measurements.map(name => group.getByRole("button", { name, exact: true }));
@@ -723,6 +725,7 @@ test.describe("LT83402 noise traces", () => {
     test("restores the selected trace on soft Back and keeps a fresh entry unfiltered", async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 780 });
       await page.goto(LT83402_PROJECT_ROUTE);
+      await openDesignNotes(page);
       const figure = page.locator(".noise-figure");
       const selected = figure.getByRole("button", { name: measurements[2] });
       await figure.locator("img").scrollIntoViewIfNeeded();
@@ -754,6 +757,7 @@ test.describe("LT83402 noise traces", () => {
 
       await page.getByRole("link", { name: "Vasu Gupta", exact: true }).tap();
       await page.getByRole("link", { name: "LT83402: 42V Low-Noise Buck Regulator", exact: true }).tap();
+      await openDesignNotes(page);
       await expect(selected).toHaveAttribute("aria-pressed", "false");
       await expect(figure.locator("canvas")).toHaveCount(0);
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -808,6 +812,7 @@ test.describe("LT83402 noise traces", () => {
       CanvasRenderingContext2D.prototype.getImageData = () => { throw new Error("Readback blocked"); };
     });
     await page.goto(LT83402_PROJECT_ROUTE);
+    await openDesignNotes(page);
     const figure = page.locator(".noise-figure");
     const choice = figure.getByRole("button", { name: measurements[0] });
     await figure.locator("img").scrollIntoViewIfNeeded();
@@ -830,6 +835,7 @@ test.describe("project figure inspector", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(LT83402_PROJECT_ROUTE);
       await settlePage(page);
+      await openDesignNotes(page);
       await expect(page.locator("h1")).toHaveText("LT83402: 42V Low-Noise Buck Regulator");
       await expect(page.locator(".project-facts")).toHaveCount(0);
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://vgmos.github.io/assets/projects/lt83402/lt83402-package.png");
@@ -844,6 +850,7 @@ test.describe("project figure inspector", () => {
         const trigger = triggers.nth(index);
         const source = await trigger.locator("img").getAttribute("src");
         await trigger.focus();
+        await expect(trigger).toBeFocused();
         await expect(trigger.locator(".figure-inspect__hint")).toHaveText("Inspect figure");
         const clearance = await trigger.evaluate(element => {
           const stage = element.querySelector(".figure-inspect__stage").getBoundingClientRect();
@@ -870,21 +877,22 @@ test.describe("project figure inspector", () => {
         "Noise at 0A 3.31µV RMS 4.42µV RMS",
         "Noise at 1A 3.32µV RMS 4.51µV RMS",
         "Noise at rated load 2.80µV RMS at 2.5A 5.64µV RMS at 5A",
-        "Input / output 12V / 3.3V 12V / 1V",
+        "Input voltage 12V 12V",
+        "Output voltage 3.3V 1V",
         "Switching frequency 2MHz 2MHz",
-        `Inductor / nominal output capacitance 2.2µH / ${lt83402OutputUF}µF 0.47µH / ${lt83205OutputUF}µF`,
+        "Inductance 2.2µH 0.47µH",
+        `Nominal output capacitance ${lt83402OutputUF}µF ${lt83205OutputUF}µF`,
         "SET capacitor 1µF 2.2µF",
+        "Compensation RC 1kΩ 1.82kΩ",
+        "Compensation CC 4.7nF 2.2nF",
       ]) await expect(comparison.getByRole("row", { name: row, exact: true })).toBeVisible();
       await expect(page.locator("#bench-comp-note")).toContainText(`${lt83205OutputUF}µF`);
       await expect(comparison).not.toContainText("1.93");
       await expect(comparison).not.toContainText("6MHz");
       await expect(page.locator(".project-body")).toContainText("Even at 1A, the two measurements compare a 3.3V output with a 1V output");
       await expect(page.locator(".project-body")).toContainText("neither figure specifies switching frequency");
-      if (width <= 390) {
-        await comparison.focus();
-        await comparison.press("ArrowRight");
-        await expect.poll(() => comparison.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
-      }
+      expect(await comparison.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      await expect(page.locator("#noise-comparison-hint")).toBeHidden();
       expect((await pageOverflow(page)).scrollWidth).toBeLessThanOrEqual(width + 1);
     }
   });
@@ -1006,6 +1014,7 @@ test.describe("project figure inspector", () => {
     await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(0);
     await page.getByRole("link", { name: "LT83402: 42V Low-Noise Buck Regulator", exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === LT83402_PROJECT_ROUTE);
+    await openDesignNotes(page);
 
     const triggers = page.locator("[data-figure-inspect]");
     await expect(triggers).toHaveCount(5);

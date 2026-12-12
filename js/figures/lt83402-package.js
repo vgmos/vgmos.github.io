@@ -1,7 +1,5 @@
-(() => {
-  "use strict";
-
-  const figure = document.getElementById("package");
+export default function enablePackage(notes, signal) {
+  const figure = notes.querySelector("#package");
   if (!figure || !CSS.supports("transform-style", "preserve-3d")) return;
 
   const ui = figure.querySelector("[data-package-interface]");
@@ -13,8 +11,7 @@
   const pins = JSON.parse(ui.querySelector("[data-package-pins]").textContent);
   const views = [...ui.querySelectorAll("[data-package-view]")];
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const scope = window.vgmosPageLifecycle?.scope?.(figure);
-  const listeners = { signal: scope?.signal };
+  const listeners = { signal };
   const poses = {
     top: new DOMMatrix().rotateAxisAngle(1, 0, 0, 34).rotateAxisAngle(0, 1, 0, 25).rotateAxisAngle(0, 0, 1, -30),
     bottom: new DOMMatrix().rotateAxisAngle(0, 1, 0, 180),
@@ -201,7 +198,7 @@
   }
   selector.addEventListener("change", () => inspect(selector.value), listeners);
 
-  const circuit = document.getElementById("lt83402-circuit");
+  const circuit = notes.querySelector("#lt83402-circuit");
   if (circuit) {
     const controls = circuit.querySelector(".lt-circuit__controls");
     const link = controls.querySelector("[data-circuit-pin]");
@@ -290,12 +287,12 @@
     draw(new DOMMatrix().rotate(step[0], step[1], 0).multiply(pose));
   }, listeners);
 
-  scope?.onCleanup(() => {
+  signal?.addEventListener("abort", () => {
     stopTurn();
     cancelAnimationFrame(frame);
-  });
+  }, { once: true });
   figure.querySelector("[data-package-fallback]").remove();
   draw(poses.top);
   markView("top");
   ui.hidden = false;
-})();
+}

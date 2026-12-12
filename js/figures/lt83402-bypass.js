@@ -1,15 +1,12 @@
-(() => {
-  "use strict";
-
-  const figure = document.getElementById("pcb-stack");
+export default function enableBypass(notes, signal) {
+  const figure = notes.querySelector("#pcb-stack");
   if (!figure) return;
-  const scope = window.vgmosPageLifecycle?.scope?.(figure);
-  const listeners = { signal: scope?.signal };
+  const listeners = { signal };
   const overview = figure.querySelector("[data-pcb-overview]");
   const panel = figure.querySelector("[data-bypass-panel]");
   const stage = panel.querySelector("[data-bypass-stage]");
-  const selector = document.getElementById("lt-package-pin");
-  const packageLink = document.querySelector("[data-bypass-to-board]");
+  const selector = notes.querySelector("#lt-package-pin");
+  const packageLink = notes.querySelector("[data-bypass-to-board]");
   const fromBoard = figure.querySelector("[data-bypass-open]");
   const locator = figure.querySelector("[data-bypass-locator]");
   const backToPackage = panel.querySelector("[data-bypass-to-package]");
@@ -129,11 +126,11 @@
     const loaded = photos.get(name);
     try {
       await loaded;
-      if (scope?.signal.aborted || request !== photoRequest) return;
+      if (signal?.aborted || request !== photoRequest) return;
       stage.dataset.photo = name;
     } catch {
       if (photos.get(name) === loaded) photos.delete(name);
-      if (scope?.signal.aborted || request !== photoRequest) return;
+      if (signal?.aborted || request !== photoRequest) return;
       error.hidden = false;
       surface = stage.dataset.photo || name;
     }
@@ -190,7 +187,7 @@
   window.addEventListener("hashchange", readFragment, listeners);
   // Native links preserve Back, modified clicks, and deep links. A repeat click
   // on the current fragment still needs to restore its previously selected view.
-  for (const link of [packageLink, fromBoard, locator, backToPackage, panel.querySelector("[data-bypass-back]"), document.querySelector("[data-circuit-pin]")].filter(Boolean)) {
+  for (const link of [packageLink, fromBoard, locator, backToPackage, panel.querySelector("[data-bypass-back]"), notes.querySelector("[data-circuit-pin]")].filter(Boolean)) {
     link.addEventListener("click", event => {
       if (!event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey &&
           link.hash === window.location.hash) readFragment();
@@ -201,4 +198,4 @@
   fromBoard.hidden = locator.hidden = false;
   selectTarget(selector?.value || both);
   readFragment();
-})();
+}
