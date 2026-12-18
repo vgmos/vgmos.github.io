@@ -119,8 +119,10 @@ export function observeRuntimeIssues(page) {
   page.on("requestfailed", (request) => {
     const failure = request.failure()?.errorText || "unknown failure";
     if (failure.includes("ERR_ABORTED") || failure.includes("NS_BINDING_ABORTED")) return;
-    // WebKit cancels an in-flight video range request when its page is replaced.
-    if (failure === "cancelled" && request.resourceType() === "media") return;
+    // releaseVideo() cancels the board's byte-range request on navigation.
+    // WebKit classifies it as "other", even when the response is a video.
+    if (failure === "cancelled" && request.headers().range &&
+        new URL(request.url()).pathname.endsWith("/lt83402-board-turntable.mp4")) return;
     issues.push(`requestfailed: ${request.method()} ${request.url()} (${failure})`);
   });
   return issues;

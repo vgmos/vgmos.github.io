@@ -87,7 +87,7 @@
 }
 
 .sar-transfer__scale input {
-  margin: 0 -8px;
+  margin: 0.75rem -8px 0.5rem;
   inline-size: calc(100% + 16px);
   min-block-size: 44px;
   accent-color: var(--accent);
