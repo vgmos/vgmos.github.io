@@ -1,9 +1,10 @@
 title: Vasu Gupta
+tagline: Analog and power IC design
 author: Vasu Gupta
 email: vasugupta711@gmail.com
 description: >-
-  Vasu Gupta's analog and power IC projects include the LT83402 buck regulator,
-  noise-shaping SAR ADC models, and a buck converter calculator.
+  Vasu Gupta led the design of the LT83402 buck regulator at Analog Devices.
+  His projects include LED drivers, data converters and an interactive buck converter calculator.
 url: "https://vgmos.github.io"
 baseurl: ""
 logo: /favicon.svg
@@ -20,6 +21,7 @@ plugins:
   - jekyll-sitemap
 
 exclude:
+  - README.md
   - Gemfile
   - Gemfile.lock
   - node_modules
@@ -44,7 +46,11 @@ defaults:
   - scope:
       path: ""
     values:
-      image: /assets/og-default.png
+      image:
+        path: /assets/analog-ic-design.png
+        width: 1200
+        height: 630
+        alt: Vasu Gupta, analog and power IC design, with the LT83402 evaluation board.
   - scope:
       path: ""
       type: posts

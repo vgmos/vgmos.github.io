@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./fixtures.mjs";
-import { LT83402_PROJECT_ROUTE, openDesignNotes, pageOverflow, settlePage } from "./site.mjs";
+import { INDEX_ROUTES, LT83402_PROJECT_ROUTE, openDesignNotes, pageOverflow, settlePage } from "./site.mjs";
 
 const SAR_PROJECT = "/projects/georgia-tech-noise-shaping-sar-adc/";
 const BOARD_VIDEO = /lt83402-board-turntable\.mp4(?:\?v=[\da-f]+)?$/;
@@ -14,16 +14,6 @@ const BOARD_STILL = `${BOARD_FRAME} picture img`;
 const PCB_ART = "[data-board-copper] img";
 const COPPER_ASSET = /lt83402-copper-(top|inner-2|inner-3|bottom)\.webp$/;
 const INSPECTOR_TEMPLATE = "template[data-figure-inspector-template]";
-
-const INDEX_TITLE_ROUTES = [
-  LT83402_PROJECT_ROUTE,
-  "/projects/georgia-tech-led-driver-dimming/",
-  SAR_PROJECT,
-  "/projects/technion-y-flash/",
-  "/projects/bits-gmid-op-amp/",
-  "/projects/bits-ceeri-image-processing/",
-  "/tools/buck-converter/",
-];
 
 const INDEX_PUBLICATIONS = [
   {
@@ -48,10 +38,11 @@ const INDEX_PUBLICATIONS = [
 
 async function expectHomepageIndexLinks(index) {
   const titleLinks = index.locator("h3 > a");
-  await expect(titleLinks).toHaveCount(7);
-  expect(await titleLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(INDEX_TITLE_ROUTES);
-  await expect(index.locator(".project-publications").getByRole("link")).toHaveCount(5);
-  await expect(index.getByRole("link")).toHaveCount(12);
+  await expect(titleLinks).toHaveCount(INDEX_ROUTES.length);
+  expect(await titleLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(INDEX_ROUTES);
+  const paperCount = INDEX_PUBLICATIONS.flatMap(({ papers }) => papers).length;
+  await expect(index.locator(".project-publications").getByRole("link")).toHaveCount(paperCount);
+  await expect(index.getByRole("link")).toHaveCount(INDEX_ROUTES.length + paperCount);
 
   for (const { project, papers } of INDEX_PUBLICATIONS) {
     const row = index.locator(`.list-item:has(> h3 > a[href="${project}"])`);
@@ -72,13 +63,13 @@ test.describe("immediately visible homepage", () => {
       await page.goto("/");
       await settlePage(page);
       await expect(page.locator(".home-title")).toHaveText("Analog and power IC design");
-      await expect(page.locator(".hero-lede")).toContainText("low-noise DC-DC buck converters");
+      await expect(page.locator(".hero-lede")).toContainText("low-noise buck converters");
       await expect(page.locator("[data-signal-path], [data-reveal], .page-exit-layer")).toHaveCount(0);
       await expect(page.locator("dialog[data-figure-inspector]")).toHaveCount(0);
       await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(0);
       const index = page.getByRole("region", { name: "Projects" });
       await expect(index.getByRole("list")).toHaveCount(1);
-      await expect(index.getByRole("listitem")).toHaveCount(7);
+      await expect(index.getByRole("listitem")).toHaveCount(INDEX_ROUTES.length);
       await expectHomepageIndexLinks(index);
       await expect(index.getByRole("link", { name: "A Working Notebook", exact: true })).toHaveCount(0);
       await expect(page.getByRole("main").getByRole("region")).toHaveCount(2);
@@ -94,7 +85,7 @@ test.describe("immediately visible homepage", () => {
       await settlePage(page);
       await page.goBack();
       await settlePage(page);
-      await expect(page.locator(".list-item")).toHaveCount(7);
+      await expect(page.locator(".list-item")).toHaveCount(INDEX_ROUTES.length);
       await expect(page.locator("dialog[data-figure-inspector]")).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
     });
@@ -197,7 +188,8 @@ test.describe("homepage board rotation", () => {
   test.use({ hasTouch: true });
 
   test("plays once in view, pauses offscreen, and leaves only PCB when it settles", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 540 });
+    // A landscape phone can scroll the board fully offscreen, even with a short index.
+    await page.setViewportSize({ width: 844, height: 390 });
     await page.goto("/");
     const video = page.locator(BOARD_SELECTOR);
     const pcb = page.getByRole("button", { name: "PCB", exact: true });
@@ -1002,7 +994,10 @@ test.describe("project figure inspector", () => {
 
   test("soft navigation keeps the LT83402 metadata and inspector with the article", async ({ page }) => {
     const readMetadata = () => page.evaluate(() => ({
+      title: document.title,
       structuredData: JSON.parse(document.querySelector("head script[type='application/ld+json']").textContent),
+      previewDetails: [...document.querySelectorAll("meta[property^='og:image:'], meta[name='twitter:image:alt']")]
+        .map(meta => meta.content),
       preview: document.querySelector("meta[property='og:image']").content,
       twitterImage: document.querySelector("meta[property='twitter:image']").content,
       published: document.querySelector("meta[property='article:published_time']")?.content ?? null
@@ -1012,6 +1007,10 @@ test.describe("project figure inspector", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await settlePage(page);
     const homeMetadata = await readMetadata();
+    expect(homeMetadata.title).toBe("Vasu Gupta | Analog and power IC design");
+    expect(homeMetadata.preview).toBe(homeMetadata.twitterImage);
+    expect(homeMetadata.previewDetails).toEqual(expect.arrayContaining(["1200", "630", expect.stringContaining("LT83402")]));
+    expect(articleMetadata.previewDetails).toEqual([]);
     const dialog = page.locator("dialog[data-figure-inspector]");
     await expect(dialog).toHaveCount(0);
     await expect(page.locator(INSPECTOR_TEMPLATE)).toHaveCount(0);

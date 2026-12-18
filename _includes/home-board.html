@@ -1,0 +1,37 @@
+<figure class="home-hero__figure" data-board-turntable>
+  <div class="home-hero__art">
+    <picture>
+      <source data-board-angle media="(scripting: enabled) and (prefers-reduced-motion: no-preference)"
+        srcset="{{ '/assets/projects/lt83402/lt83402-board-poster.webp' | relative_url }}">
+      <img src="{{ '/assets/projects/lt83402/lt83402-board-overhead.webp' | relative_url }}" width="960" height="640"
+        alt="LT83402 evaluation board with a green PCB, power inductor, and silver test turrets.">
+    </picture>
+    <video id="lt83402-board-turntable" aria-hidden="true" width="960" height="640"
+      muted playsinline preload="none" hidden
+      data-video-src="{{ '/assets/projects/lt83402/lt83402-board-turntable.mp4' | relative_url }}?v=728b9be8"></video>
+    <div id="lt83402-copper-view" class="home-hero__copper" data-board-copper aria-hidden="true"></div>
+  </div>
+  <a class="home-hero__board-link" href="https://www.analog.com/en/resources/evaluation-hardware-and-software/evaluation-boards-kits/eval-lt83401-az-eval-lt83402-az.html" data-board-link>
+    <span class="visually-hidden">View the LT83402 evaluation board at Analog Devices</span>
+  </a>
+  {% comment %}Explicit tab stops keep both board controls reachable in WebKit.{% endcomment %}
+  <div class="home-hero__pcb-controls">
+    <button type="button" tabindex="0" aria-controls="lt83402-copper-view" data-board-pcb hidden>PCB</button>
+    <div class="home-hero__copper-controls" data-board-copper-controls hidden>
+      <fieldset class="home-hero__layer-set" data-board-layers>
+        <legend class="visually-hidden">Copper layer</legend>
+        {% assign layers = "Top,Inner 2,Inner 3,Bottom" | split: "," %}
+        {% for layer in layers %}
+          {% assign layer_name = layer | slugify %}
+          <label>
+            <input type="radio" name="lt83402-copper-layer"
+              value="{{ '/assets/projects/lt83402/lt83402-copper-' | append: layer_name | append: '.webp' | relative_url }}"{% if forloop.first %} checked{% endif %}>
+            <span>{{ layer }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+      <button type="button" tabindex="0" data-board-return>Board</button>
+    </div>
+  </div>
+  <p class="home-hero__pcb-status" role="status" data-board-pcb-status></p>
+</figure>

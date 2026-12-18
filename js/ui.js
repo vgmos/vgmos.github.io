@@ -197,15 +197,8 @@
     for (const attr of from.attributes) to.setAttribute(attr.name, attr.value);
   }
 
-  function pageStyleHrefs(doc) {
-    return Array.prototype.slice.call(doc.querySelectorAll("link[data-vgmos-page-style][rel='stylesheet']"))
-      .map(function (link) { return link.href; })
-      .filter(function (href, index, hrefs) { return hrefs.indexOf(href) === index; });
-  }
-
-  function pageStyleNode(href) {
-    return Array.prototype.slice.call(document.head.querySelectorAll("link[data-vgmos-page-style][rel='stylesheet']"))
-      .filter(function (link) { return link.href === href; })[0] || null;
+  function pageStyleLinks(doc) {
+    return Array.from(doc.head.querySelectorAll("link[data-vgmos-page-style][rel='stylesheet'][href]"));
   }
 
   function pageStyleReady(link) {
@@ -220,7 +213,7 @@
 
   function waitForPageStyle(source) {
     var href = source.href;
-    var existing = pageStyleNode(href);
+    const existing = pageStyleLinks(document).find(link => link.href === href);
     var record = pageStyleLoads[href];
 
     if (record && (!record.node.isConnected || record.node !== existing)) {
@@ -277,27 +270,22 @@
     return record.promise;
   }
 
-  function preparePageStyles(doc) {
-    var expected = pageStyleHrefs(doc);
-    var loads = Array.prototype.slice.call(doc.querySelectorAll("link[data-vgmos-page-style][rel='stylesheet']"))
-      .filter(function (link) { return !!link.href; })
-      .map(waitForPageStyle);
-
-    return Promise.all(loads).then(function () { return expected; });
+  async function preparePageStyles(doc) {
+    const links = pageStyleLinks(doc);
+    await Promise.all(links.map(waitForPageStyle));
+    return new Set(links.map(link => link.href));
   }
 
-  function finalizePageStyles(expected) {
-    var keep = expected || [];
-    Array.prototype.slice.call(document.head.querySelectorAll("link[data-vgmos-page-style][rel='stylesheet']"))
-      .forEach(function (link) {
-        if (keep.indexOf(link.href) !== -1) return;
-        var record = pageStyleLoads[link.href];
-        if (record && record.node === link) {
-          delete pageStyleLoads[link.href];
-          if (record.status === "loading") record.reject();
-        }
-        if (link.parentNode) link.parentNode.removeChild(link);
-      });
+  function finalizePageStyles(keep) {
+    for (const link of pageStyleLinks(document)) {
+      if (keep.has(link.href)) continue;
+      const record = pageStyleLoads[link.href];
+      if (record && record.node === link) {
+        delete pageStyleLoads[link.href];
+        if (record.status === "loading") record.reject();
+      }
+      link.remove();
+    }
   }
 
   function runMainScripts(main) {
@@ -352,29 +340,23 @@
   }
 
   function syncHead(doc) {
-    var nextTitle = doc.querySelector("title");
-    if (nextTitle) document.title = nextTitle.textContent;
-
-    [
-      "meta[name='description']",
+    document.title = doc.title;
+    // Replace the page metadata as a set. A project can override the default
+    // preview image without providing its dimensions or alternative text.
+    const metadata = [
       "link[rel='canonical']",
-      "meta[property='og:title']",
-      "meta[property='og:description']",
-      "meta[property='og:url']",
-      "meta[property='og:type']",
-      "meta[property='og:image']",
-      "meta[property='article:published_time']",
-      "meta[name='twitter:card']",
-      "meta[property='twitter:title']",
-      "meta[property='twitter:image']",
+      "meta[name='description']",
+      "meta[property^='og:']",
+      "meta[property^='article:']",
+      "meta[name^='twitter:']",
+      "meta[property^='twitter:']",
       "script[type='application/ld+json']"
-    ].forEach(function (selector) {
-      var currentNode = document.head.querySelector(selector);
-      var nextNode = doc.head.querySelector(selector);
-      if (currentNode && nextNode) currentNode.replaceWith(nextNode.cloneNode(true));
-      else if (!currentNode && nextNode) document.head.appendChild(nextNode.cloneNode(true));
-      else if (currentNode && !nextNode) currentNode.remove();
-    });
+    ].join(", ");
+
+    document.head.querySelectorAll(metadata).forEach(node => node.remove());
+    for (const node of doc.head.querySelectorAll(metadata)) {
+      document.head.appendChild(node.cloneNode(true));
+    }
   }
 
   function focusMain(main) {
@@ -533,7 +515,6 @@
     var navigation = makeNavigationAttempt();
     activeNavigation = navigation;
 
-    var expectedPageStyles = [];
     var ownsTransientEntry = false;
     var committedHistoryUrl = null;
     var committedHistoryEntryId = null;
@@ -563,7 +544,6 @@
 
       return navigation.race(preparePageStyles(doc)).then(function (styles) {
         if (pendingNavigation) return Promise.reject(navigationSuperseded);
-        expectedPageStyles = styles;
         if (keepHomeInteractive) unmountDepartingMain();
 
         var main = completeNavigation(
@@ -588,7 +568,7 @@
         }
 
         return navigation.race(runMainScripts(main)).then(function () {
-          finalizePageStyles(expectedPageStyles);
+          finalizePageStyles(styles);
           if (restoreScroll) {
             scrollToPosition(restoreScroll);
             saveCurrentScroll();

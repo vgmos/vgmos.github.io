@@ -13,17 +13,16 @@ function served(route) {
   return LOSS_TOOL_SERVED || !route.startsWith("/tools/buck-losses/");
 }
 
-export const HTML_ROUTES = [
-  "/",
+// Public projects in homepage order. The calculator follows the project list.
+export const PROJECT_ROUTES = [
   LT83402_PROJECT_ROUTE,
-  "/projects/bits-ceeri-image-processing/",
-  "/projects/bits-gmid-op-amp/",
   "/projects/georgia-tech-led-driver-dimming/",
   "/projects/georgia-tech-noise-shaping-sar-adc/",
   "/projects/technion-y-flash/",
-  "/tools/buck-converter/",
-  "/tools/buck-losses/"
-].filter(served);
+  "/projects/bits-gmid-op-amp/"
+];
+export const INDEX_ROUTES = [...PROJECT_ROUTES, "/tools/buck-converter/"];
+export const HTML_ROUTES = ["/", ...INDEX_ROUTES, "/tools/buck-losses/"].filter(served);
 
 export const AUDIT_ROUTES = [
   ...HTML_ROUTES.filter((route) => route !== "/tools/buck-losses/"),

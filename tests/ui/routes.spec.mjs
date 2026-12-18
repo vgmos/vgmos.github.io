@@ -23,10 +23,12 @@ test.describe("route inventory and smoke coverage", () => {
     expect(sitemapRoutes).toEqual([...HTML_ROUTES].sort());
   });
 
-  test("the retired About page is no longer published", async ({ request }) => {
-    const response = await request.get("/about/", { maxRedirects: 0 });
-    expect(response.status()).toBe(404);
-  });
+  for (const route of ["/about/", "/projects/bits-ceeri-image-processing/"]) {
+    test(`retired page ${route} is no longer published`, async ({ request }) => {
+      const response = await request.get(route, { maxRedirects: 0 });
+      expect(response.status()).toBe(404);
+    });
+  }
 
   test("retired writing links reach the project index without JavaScript", async ({ browser, request }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL: SITE_URL });

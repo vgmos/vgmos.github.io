@@ -4,85 +4,43 @@ layout: default
 
 <section class="home-hero" aria-labelledby="home-title">
   <div class="home-hero__intro">
-    <h1 class="home-title" id="home-title">Analog and power IC design</h1>
-    <p class="hero-lede">I design low-noise DC-DC buck converters at Analog Devices.</p>
+    <h1 class="home-title" id="home-title">{{ site.tagline | escape }}</h1>
+    <p class="hero-lede">I design low-noise buck converters at Analog&nbsp;Devices.</p>
   </div>
-  <figure class="home-hero__figure" data-board-turntable>
-    <div class="home-hero__art">
-      <picture>
-        <source data-board-angle media="(scripting: enabled) and (prefers-reduced-motion: no-preference)"
-          srcset="{{ '/assets/projects/lt83402/lt83402-board-poster.webp' | relative_url }}">
-        <img src="{{ '/assets/projects/lt83402/lt83402-board-overhead.webp' | relative_url }}" width="960" height="640"
-          alt="LT83402 evaluation board with a green PCB, power inductor, and silver test turrets.">
-      </picture>
-      <video id="lt83402-board-turntable" aria-hidden="true" width="960" height="640"
-        muted playsinline preload="none" hidden
-        data-video-src="{{ '/assets/projects/lt83402/lt83402-board-turntable.mp4' | relative_url }}?v=728b9be8"></video>
-      <div id="lt83402-copper-view" class="home-hero__copper" data-board-copper aria-hidden="true"></div>
-    </div>
-    <a class="home-hero__board-link" href="https://www.analog.com/en/resources/evaluation-hardware-and-software/evaluation-boards-kits/eval-lt83401-az-eval-lt83402-az.html" data-board-link>
-      <span class="visually-hidden">View the LT83402 evaluation board at Analog Devices</span>
-    </a>
-    <div class="home-hero__pcb-controls">
-      <button type="button" tabindex="0" aria-controls="lt83402-copper-view" data-board-pcb hidden>PCB</button>
-      <div class="home-hero__copper-controls" data-board-copper-controls hidden>
-        <fieldset class="home-hero__layer-set" data-board-layers>
-          <legend class="visually-hidden">Copper layer</legend>
-          <label>
-            <input type="radio" name="lt83402-copper-layer" value="{{ '/assets/projects/lt83402/lt83402-copper-top.webp' | relative_url }}" checked>
-            <span>Top</span>
-          </label>
-          <label>
-            <input type="radio" name="lt83402-copper-layer" value="{{ '/assets/projects/lt83402/lt83402-copper-inner-2.webp' | relative_url }}">
-            <span>Inner 2</span>
-          </label>
-          <label>
-            <input type="radio" name="lt83402-copper-layer" value="{{ '/assets/projects/lt83402/lt83402-copper-inner-3.webp' | relative_url }}">
-            <span>Inner 3</span>
-          </label>
-          <label>
-            <input type="radio" name="lt83402-copper-layer" value="{{ '/assets/projects/lt83402/lt83402-copper-bottom.webp' | relative_url }}">
-            <span>Bottom</span>
-          </label>
-        </fieldset>
-        <button type="button" tabindex="0" data-board-return>Board</button>
-      </div>
-    </div>
-    <p class="home-hero__pcb-status" role="status" data-board-pcb-status></p>
-  </figure>
+  {% include home-board.html %}
 </section>
 
-<div class="home-shell">
-  <section id="projects" aria-labelledby="projects-title">
-    <div class="anchor-compat" id="technical" aria-hidden="true"></div>
-    <div class="anchor-compat" id="notebook" aria-hidden="true"></div>
-    <div class="anchor-compat" id="writing" aria-hidden="true"></div>
-    <h2 id="projects-title" class="visually-hidden">Projects</h2>
-    <ul class="item-list" role="list">
-      {% assign sorted_projects = site.projects | sort: "date" | reverse %}
-      {% for project in sorted_projects %}
-        <li class="list-item list-item--project">
-          <h3><a href="{{ project.url | relative_url }}">{{ project.display_title | default: project.title }}</a></h3>
-          <div class="index-meta">
-            <span class="item-meta">{{ project.institution }}</span>
-            {% if project.papers %}
-              <span class="project-publications">
-                {% for paper in project.papers %}
-                  {% include paper-link.html paper=paper separator=" ·" %}
-                {% endfor %}
-              </span>
-            {% endif %}
-          </div>
-        </li>
-      {% endfor %}
+<section class="home-shell" id="projects" aria-labelledby="projects-title">
+  <div class="anchor-compat" id="technical" aria-hidden="true"></div>
+  <div class="anchor-compat" id="notebook" aria-hidden="true"></div>
+  <div class="anchor-compat" id="writing" aria-hidden="true"></div>
+  <h2 id="projects-title" class="visually-hidden">Projects</h2>
+  <ul class="item-list" role="list">
+    {% assign sorted_projects = site.projects | sort: "date" | reverse %}
+    {% for project in sorted_projects %}
+      <li class="list-item list-item--project">
+        <h3><a href="{{ project.url | relative_url }}">{{ project.display_title | default: project.title }}</a></h3>
+        <div class="index-meta">
+          <span class="item-meta">{{ project.institution }}</span>
+          {% if project.show_role_on_index %}
+            <span class="project-role">{{ project.role }}</span>
+          {% endif %}
+          {% if project.papers %}
+            <span class="project-publications">
+              {% for paper in project.papers %}
+                {% include paper-link.html paper=paper separator=" ·" %}
+              {% endfor %}
+            </span>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
 
-      {% for tool in site.data.tools %}
-        <li class="list-item list-item--tool"{% if forloop.first %} id="tools"{% endif %}>
-          <h3><a href="{{ tool.url | relative_url }}">{{ tool.title }}</a></h3>
-          <div class="index-meta"><span class="item-meta">{{ tool.meta }}</span></div>
-        </li>
-      {% endfor %}
-
-    </ul>
-  </section>
-</div>
+    {% for tool in site.data.tools %}
+      <li class="list-item list-item--tool"{% if forloop.first %} id="tools"{% endif %}>
+        <h3><a href="{{ tool.url | relative_url }}">{{ tool.title }}</a></h3>
+        <div class="index-meta"><span class="item-meta">{{ tool.meta }}</span></div>
+      </li>
+    {% endfor %}
+  </ul>
+</section>

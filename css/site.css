@@ -325,6 +325,7 @@ p {
 
 .eyebrow,
 .item-meta,
+.project-role,
 .project-publications,
 .post-meta {
   color: var(--muted);
@@ -675,7 +676,7 @@ p {
 .project-publications {
   flex: 1 1 10rem;
 }
-.index-meta:has(.project-publications) .item-meta::after {
+.index-meta .item-meta:not(:only-child)::after {
   display: inline-block;
   height: 0.74em;
   margin-inline-start: 0.65rem;
@@ -708,7 +709,7 @@ p {
   .item-meta:only-child {
     grid-column: 1 / -1;
   }
-  .index-meta:has(.project-publications) .item-meta::after {
+  .index-meta .item-meta:not(:only-child)::after {
     content: none;
   }
 }

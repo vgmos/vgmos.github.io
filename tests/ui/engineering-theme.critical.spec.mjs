@@ -4,6 +4,7 @@ import { PNG } from "playwright-core/lib/utilsBundle";
 import { test, expect } from "./fixtures.mjs";
 import {
   BUCK_LOSS_V2_ROUTE,
+  INDEX_ROUTES,
   LT83402_PROJECT_ROUTE,
   openDesignNotes,
   pageOverflow,
@@ -17,7 +18,6 @@ const pages = [
   ["led", "/projects/georgia-tech-led-driver-dimming/"],
   ["y-flash", "/projects/technion-y-flash/"],
   ["op-amp", "/projects/bits-gmid-op-amp/"],
-  ["ceeri", "/projects/bits-ceeri-image-processing/"],
   ["lt83402", LT83402_PROJECT_ROUTE],
   ["converter", "/tools/buck-converter/"],
   ["loss-entry", "/tools/buck-losses/"],
@@ -47,13 +47,13 @@ test("the reading index keeps titles, institutions and papers together at every 
   const heading = index.getByRole("heading", { name: "Projects", exact: true });
   await expect(heading).toHaveCSS("position", "absolute");
   await expect(heading).toHaveCSS("height", "1px");
+  await expect(index.locator(".list-item").first().locator(".project-role")).toHaveText("Chip lead");
   await expect(index.locator(".list-item .item-meta")).toHaveText([
     "Analog Devices",
     "Georgia Tech",
     "Georgia Tech",
     "Technion",
     "BITS Pilani",
-    "BITS Pilani / CSIR-CEERI",
     "Ideal-component model",
   ]);
 
@@ -536,7 +536,7 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
         }
         expect(styles.siteTitle.family).toMatch(editorialFamily);
         expect(styles.siteTitle.size).toBe("22px");
-        if (name === "home") expect(styles.entries).toHaveLength(7);
+        if (name === "home") expect(styles.entries).toHaveLength(INDEX_ROUTES.length);
         for (const s of styles.entries) {
           const size = mobile ? 19 : 20;
           expect(s).toMatchObject({

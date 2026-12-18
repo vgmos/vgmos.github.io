@@ -1,5 +1,14 @@
 import { test, expect } from "./fixtures.mjs";
-import { BUCK_LOSS_V2_ROUTE, LT83402_PROJECT_ROUTE, observeRuntimeIssues, pageOverflow, settlePage, LOSS_TOOL_SERVED, LOSS_TOOL_SKIP } from "./site.mjs";
+import {
+  BUCK_LOSS_V2_ROUTE,
+  LOSS_TOOL_SERVED,
+  LOSS_TOOL_SKIP,
+  LT83402_PROJECT_ROUTE,
+  PROJECT_ROUTES,
+  observeRuntimeIssues,
+  pageOverflow,
+  settlePage,
+} from "./site.mjs";
 
 const GMID_PROJECT_ROUTE = "/projects/bits-gmid-op-amp/";
 const SAR_PROJECT_ROUTE = "/projects/georgia-tech-noise-shaping-sar-adc/";
@@ -151,8 +160,9 @@ test.describe("global navigation", () => {
       await page.goto(LED_PROJECT_ROUTE);
       await homeLink(page).press("Enter");
       await expect(page).toHaveURL("/");
-      await expect(page.locator("#projects .list-item--project h3 a")).toHaveCount(6);
-      await expect(page.locator("#projects .list-item--project h3 a").first()).toBeInViewport();
+      const projects = page.locator("#projects .list-item--project h3 a");
+      await expect(projects).toHaveCount(PROJECT_ROUTES.length);
+      await expect(projects.first()).toBeInViewport();
       await page.goBack();
       await expect(page).toHaveURL(LED_PROJECT_ROUTE);
       await expect(page.locator("h1")).toHaveText("Analog and PWM Dimming of LEDs");

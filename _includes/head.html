@@ -1,24 +1,19 @@
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {%- if page.url == "/" -%}
-    <title>{{ site.title | escape }}</title>
-    {%- seo title=false -%}
-  {%- else -%}
-    {%- seo -%}
-  {%- endif -%}
-  <link rel="icon" type="image/svg+xml" href="{{ "/favicon.svg" | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}">
+  {%- seo -%}
+  {%- assign asset_version = site.time | date: '%Y%m%d%H%M%S' -%}
+  <link rel="icon" type="image/svg+xml" href="{{ "/favicon.svg" | relative_url }}?v={{ asset_version }}">
   <link rel="apple-touch-icon" href="{{ "/assets/apple-touch-icon.png" | relative_url }}">
   {%- feed_meta -%}
   {%- if jekyll.environment == 'production' and site.google_analytics -%}
     {%- include google-analytics.html -%}
   {%- endif -%}
 
-  <link rel="stylesheet" href="{{ "/css/site.css" | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}">
+  <link rel="stylesheet" href="{{ "/css/site.css" | relative_url }}?v={{ asset_version }}">
   {%- for stylesheet in page.stylesheets -%}
-    <link rel="stylesheet" href="{{ stylesheet | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}" data-vgmos-page-style>
+    <link rel="stylesheet" href="{{ stylesheet | relative_url }}?v={{ asset_version }}" data-vgmos-page-style>
   {%- endfor -%}
-  <script defer src="{{ '/js/ui.js' | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}"></script>
-  <script defer src="{{ '/js/site-features.js' | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}"></script>
+  <script defer src="{{ '/js/ui.js' | relative_url }}?v={{ asset_version }}"></script>
+  <script defer src="{{ '/js/site-features.js' | relative_url }}?v={{ asset_version }}"></script>
 </head>
