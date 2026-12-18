@@ -22,15 +22,14 @@ layout: default
         <h3><a href="{{ project.url | relative_url }}">{{ project.display_title | default: project.title }}</a></h3>
         <div class="index-meta">
           <span class="item-meta">{{ project.institution }}</span>
-          {% if project.show_role_on_index %}
-            <span class="project-role">{{ project.role }}</span>
-          {% endif %}
           {% if project.papers %}
             <span class="project-publications">
               {% for paper in project.papers %}
                 {% include paper-link.html paper=paper separator=" ·" %}
               {% endfor %}
             </span>
+          {% elsif project.index_note or project.role %}
+            <span class="project-note">{{ project.index_note | default: project.role }}</span>
           {% endif %}
         </div>
       </li>

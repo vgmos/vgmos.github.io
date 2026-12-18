@@ -5,7 +5,7 @@ test.describe("article sidenotes without JavaScript", () => {
 
   for (const [project, id] of [
     ["georgia-tech-noise-shaping-sar-adc", "unit-delay"],
-    ["bits-gmid-op-amp", "overdrive"],
+    ["georgia-tech-pipeline-sar-adc", "interval"],
   ]) {
     test(`${project} keeps its note with the passage and links back to it`, async ({ page }) => {
       await page.goto(`/projects/${project}/`);

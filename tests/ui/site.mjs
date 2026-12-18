@@ -1,6 +1,7 @@
 export const SITE_URL = process.env.SITE_URL || "http://127.0.0.1:4000";
 export const LIVE_COMMIT = process.env.LIVE_COMMIT || process.env.GITHUB_SHA || "unknown";
 export const BUCK_LOSS_V2_ROUTE = "/tools/buck-losses/?m=2&p=12v-to-3v3-pol&device=epc2090&i=2";
+export const PIPELINE_PROJECT_ROUTE = "/projects/georgia-tech-pipeline-sar-adc/";
 export const LT83402_PROJECT_ROUTE = "/projects/analog-devices-lt83402/";
 
 // The Buck Converter Loss Tool is unpublished (`published: false` in
@@ -18,8 +19,8 @@ export const PROJECT_ROUTES = [
   LT83402_PROJECT_ROUTE,
   "/projects/georgia-tech-led-driver-dimming/",
   "/projects/georgia-tech-noise-shaping-sar-adc/",
-  "/projects/technion-y-flash/",
-  "/projects/bits-gmid-op-amp/"
+  PIPELINE_PROJECT_ROUTE,
+  "/projects/technion-y-flash/"
 ];
 export const INDEX_ROUTES = [...PROJECT_ROUTES, "/tools/buck-converter/"];
 export const HTML_ROUTES = ["/", ...INDEX_ROUTES, "/tools/buck-losses/"].filter(served);
@@ -36,7 +37,7 @@ export const CRITICAL_VISUAL_ROUTES = [
   { name: "buck-loss-entry", path: "/tools/buck-losses/" },
   { name: "buck-losses", path: BUCK_LOSS_V2_ROUTE },
   { name: "sar-project", path: "/projects/georgia-tech-noise-shaping-sar-adc/" },
-  { name: "gmid-project", path: "/projects/bits-gmid-op-amp/" },
+  { name: "pipeline-project", path: PIPELINE_PROJECT_ROUTE },
   { name: "not-found", path: "/404.html" }
 ].filter(({ path }) => served(path));
 
@@ -118,6 +119,8 @@ export function observeRuntimeIssues(page) {
   page.on("requestfailed", (request) => {
     const failure = request.failure()?.errorText || "unknown failure";
     if (failure.includes("ERR_ABORTED") || failure.includes("NS_BINDING_ABORTED")) return;
+    // WebKit cancels an in-flight video range request when its page is replaced.
+    if (failure === "cancelled" && request.resourceType() === "media") return;
     issues.push(`requestfailed: ${request.method()} ${request.url()} (${failure})`);
   });
   return issues;

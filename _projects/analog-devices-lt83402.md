@@ -4,7 +4,6 @@ display_title: 'LT83402: 42V <span class="title-compound">Low-Noise</span> Buck 
 institution: Analog Devices
 period: "2025"
 role: Chip lead
-show_role_on_index: true
 date: 2026-09-04
 last_modified_at: 2026-12-12
 description: My first chip release at Analog Devices. How the LT83402 senses its output, filters reference noise and carries the switching current on the board.

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./fixtures.mjs";
-import { INDEX_ROUTES, LT83402_PROJECT_ROUTE, openDesignNotes, pageOverflow, settlePage } from "./site.mjs";
+import { INDEX_ROUTES, LT83402_PROJECT_ROUTE, PIPELINE_PROJECT_ROUTE, openDesignNotes, pageOverflow, settlePage } from "./site.mjs";
 
 const SAR_PROJECT = "/projects/georgia-tech-noise-shaping-sar-adc/";
 const BOARD_VIDEO = /lt83402-board-turntable\.mp4(?:\?v=[\da-f]+)?$/;
@@ -620,7 +620,7 @@ test.describe("published display equations", () => {
   test("native fractions fit a narrow article without JavaScript", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     for (const [route, equationCount, fractionCount] of [
-      ["/projects/bits-gmid-op-amp/", 1, 1],
+      [PIPELINE_PROJECT_ROUTE, 1, 1],
       ["/tools/buck-converter/", 3, 4]
     ]) {
       await page.goto(route);

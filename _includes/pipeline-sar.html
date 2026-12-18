@@ -1,0 +1,33 @@
+<figure class="source-figure source-figure--margin-caption">
+  <div class="sar-transfer" data-sar-transfer>
+    <div class="sar-transfer__readings">
+      <span><label for="sar-input">Input<span class="visually-hidden"> voltage</span></label> <strong data-input>262.35 mV</strong></span>
+      <span>Residue × 64 <strong data-residue>+1.191 V</strong></span>
+    </div>
+    <div class="sar-transfer__graph" role="img" aria-label="Amplified residue rises from −1.2 to +1.2 volts in each coarse interval. It resets at 262.5 millivolts as the coarse code goes from 38 to 39.">
+      <div class="sar-transfer__axis" aria-hidden="true"><span>+1.2</span><span>0</span><span>−1.2</span></div>
+      <svg viewBox="0 0 256 128" preserveAspectRatio="none" aria-hidden="true">
+        <path class="sar-transfer__grid" d="M0 0H256 M0 64H256 M0 128H256"/>
+        <path class="sar-transfer__boundary" d="M128 0V128"/>
+        <path class="sar-transfer__ramps" d="M0 128L128 0 M128 128L256 0"/>
+      </svg>
+      <span class="sar-transfer__marker" data-marker></span>
+    </div>
+    <div class="sar-transfer__scale">
+      <input id="sar-input" type="range" min="0" max="255" value="127" aria-describedby="sar-caption" hidden>
+      <div aria-hidden="true"><span>225</span><span>262.5</span><span>300</span></div>
+    </div>
+    <dl class="sar-transfer__codes">
+      <div><dt>Coarse</dt><dd data-coarse>38</dd></div>
+      <div><dt>Fine</dt><dd data-fine>127</dd></div>
+      <div><dt>Output</dt><dd data-code>4991</dd></div>
+    </dl>
+  </div>
+  <figcaption id="sar-caption"><strong>One step across the boundary.</strong> The ideal output is 128 times the coarse code plus the fine code. At 262.5mV, the pair changes from (38, 127) to (39, 0). The output advances from 4991 to 4992.</figcaption>
+</figure>
+
+<script type="module">
+  import mountTransfer from "{{ '/js/figures/pipeline-sar.js' | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}";
+  const figure = document.querySelector("[data-sar-transfer]");
+  if (figure) mountTransfer(figure);
+</script>

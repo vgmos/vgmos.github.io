@@ -6,6 +6,7 @@ import {
   BUCK_LOSS_V2_ROUTE,
   INDEX_ROUTES,
   LT83402_PROJECT_ROUTE,
+  PIPELINE_PROJECT_ROUTE,
   openDesignNotes,
   pageOverflow,
   settleVisualPage,
@@ -17,7 +18,7 @@ const pages = [
   ["project", "/projects/georgia-tech-noise-shaping-sar-adc/"],
   ["led", "/projects/georgia-tech-led-driver-dimming/"],
   ["y-flash", "/projects/technion-y-flash/"],
-  ["op-amp", "/projects/bits-gmid-op-amp/"],
+  ["pipeline", PIPELINE_PROJECT_ROUTE],
   ["lt83402", LT83402_PROJECT_ROUTE],
   ["converter", "/tools/buck-converter/"],
   ["loss-entry", "/tools/buck-losses/"],
@@ -47,13 +48,13 @@ test("the reading index keeps titles, institutions and papers together at every 
   const heading = index.getByRole("heading", { name: "Projects", exact: true });
   await expect(heading).toHaveCSS("position", "absolute");
   await expect(heading).toHaveCSS("height", "1px");
-  await expect(index.locator(".list-item").first().locator(".project-role")).toHaveText("Chip lead");
+  await expect(index.locator(".project-note")).toHaveText(["Chip lead", "25MS/s simulation"]);
   await expect(index.locator(".list-item .item-meta")).toHaveText([
     "Analog Devices",
     "Georgia Tech",
     "Georgia Tech",
+    "Georgia Tech",
     "Technion",
-    "BITS Pilani",
     "Ideal-component model",
   ]);
 
@@ -323,11 +324,11 @@ test.describe("project articles without JavaScript", () => {
           .map(element => element.textContent.trim().slice(0, 80)));
       expect(overflowingText, route).toEqual([]);
 
-      if (name === "op-amp") {
+      if (name === "pipeline") {
         const equation = article.locator(".project-equation");
         await expect(equation.locator('math[display="block"] mfrac')).toHaveCount(1);
         await expect(equation).toHaveRole("region");
-        await expect(equation).toHaveAccessibleName(/transconductance/i);
+        await expect(equation).toHaveAccessibleName(/input reconstruction/i);
         await expect(equation).toHaveAttribute("tabindex", "0");
         expect(await equation.evaluate(element => element.scrollWidth - element.clientWidth), route).toBeGreaterThan(1);
       }
@@ -351,12 +352,12 @@ test.describe("project articles without JavaScript", () => {
   });
 });
 
-test("keyboard scrolling exposes the full transconductance equation at 200% text", async ({ page }) => {
+test("keyboard scrolling exposes the full input reconstruction equation at 200% text", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
-  await page.goto("/projects/bits-gmid-op-amp/");
+  await page.goto(PIPELINE_PROJECT_ROUTE);
   await page.addStyleTag({ content: "html { font-size: 200%; }" });
   await page.evaluate(() => document.fonts.ready);
-  const equation = page.getByRole("region", { name: /transconductance/i });
+  const equation = page.getByRole("region", { name: /input reconstruction/i });
   const extent = await equation.evaluate(element => element.scrollWidth - element.clientWidth);
   expect(extent).toBeGreaterThan(1);
   await equation.focus();
@@ -441,10 +442,10 @@ for (const [systemPreference, widths] of [["light", [1440, 768, 320]], ["dark", 
           const balance = page.getByRole("heading", { level: 2, name: "Steady-state balance and DCM" });
           await expect(balance.getByText("DCM", { exact: true })).toHaveCSS("font-style", "normal");
         }
-        if (name === "op-amp") {
-          await expect(page.locator("h1")).toHaveText("gm/ID Op-Amp Sizing");
-          await expect(page.locator("h1 var")).toHaveCount(2);
-          await expect(page.locator(".project-dek")).toContainText("single-stage amplifier in 45nm CMOS");
+        if (name === "pipeline") {
+          await expect(page.locator("h1")).toHaveText("Two-Stage Pipeline SAR ADC");
+          await expect(page.locator(".project-credits")).toContainText("StrongARM comparator");
+          await expect(page.locator(".project-dek")).toContainText("25MS/s converter");
         }
         if (name === "project") {
           const emphasis = page.locator(".project-body em").filter({ hasText: /^upper$/ });
@@ -653,7 +654,7 @@ test.describe("native engineering notation", () => {
 
   test("single-letter MathML identifiers remain upright and equations fit on narrow screens", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 });
-    for (const [route, equationCount] of [["/projects/bits-gmid-op-amp/", 1], ["/tools/buck-converter/", 3]]) {
+    for (const [route, equationCount] of [[PIPELINE_PROJECT_ROUTE, 1], ["/tools/buck-converter/", 3]]) {
       await page.goto(route);
       await page.evaluate(() => document.fonts.ready);
       const equations = page.locator('math[display="block"]');

@@ -4,13 +4,13 @@ import {
   LOSS_TOOL_SERVED,
   LOSS_TOOL_SKIP,
   LT83402_PROJECT_ROUTE,
+  PIPELINE_PROJECT_ROUTE,
   PROJECT_ROUTES,
   observeRuntimeIssues,
   pageOverflow,
   settlePage,
 } from "./site.mjs";
 
-const GMID_PROJECT_ROUTE = "/projects/bits-gmid-op-amp/";
 const SAR_PROJECT_ROUTE = "/projects/georgia-tech-noise-shaping-sar-adc/";
 
 const LED_PROJECT_ROUTE = "/projects/georgia-tech-led-driver-dimming/";
@@ -189,18 +189,18 @@ test.describe("global navigation", () => {
         await ledLink(page).tap();
         await requested;
         await expect(page.locator("main.page-content")).not.toHaveAttribute("inert");
-        await page.locator(`#projects a[href="${GMID_PROJECT_ROUTE}"]`).tap();
-        await expect(page).toHaveURL(GMID_PROJECT_ROUTE);
+        await page.locator(`#projects a[href="${PIPELINE_PROJECT_ROUTE}"]`).tap();
+        await expect(page).toHaveURL(PIPELINE_PROJECT_ROUTE);
         const response = page.waitForResponse(LED_PROJECT_ROUTE);
         releaseFirst();
         await (await response).finished();
         await settlePage(page);
-        await expect(page).toHaveURL(GMID_PROJECT_ROUTE);
-        await expect(page.locator("h1")).toContainText("Op-Amp Sizing");
+        await expect(page).toHaveURL(PIPELINE_PROJECT_ROUTE);
+        await expect(page.locator("h1")).toContainText("Pipeline SAR ADC");
         await page.goBack();
         await expect(page).toHaveURL("/");
         await page.goForward();
-        await expect(page).toHaveURL(GMID_PROJECT_ROUTE);
+        await expect(page).toHaveURL(PIPELINE_PROJECT_ROUTE);
       } finally {
         releaseFirst();
       }
@@ -328,8 +328,8 @@ test.describe("global navigation", () => {
     const savedScroll = await page.evaluate(() => window.scrollY);
     expect(savedScroll).toBeGreaterThan(100);
 
-    await page.locator(`#projects a[href="${GMID_PROJECT_ROUTE}"]`).click();
-    await expect(page).toHaveURL(url => url.pathname === GMID_PROJECT_ROUTE);
+    await page.locator(`#projects a[href="${PIPELINE_PROJECT_ROUTE}"]`).click();
+    await expect(page).toHaveURL(url => url.pathname === PIPELINE_PROJECT_ROUTE);
     await expect(page.locator("body > main.page-content")).toBeFocused();
     await page.waitForTimeout(400);
     await page.goBack();
@@ -502,7 +502,7 @@ test.describe("global navigation", () => {
       };
       document.addEventListener("vgmos:mainchange", advance);
       window.vgmosNavigation.navigate(ledRoute);
-    }), [LED_PROJECT_ROUTE, GMID_PROJECT_ROUTE]);
+    }), [LED_PROJECT_ROUTE, PIPELINE_PROJECT_ROUTE]);
 
     expect(entryIds.ledEntryId).toBeTruthy();
     expect(entryIds.projectEntryId).toBeTruthy();
@@ -626,11 +626,11 @@ test.describe("global navigation", () => {
         resolve();
       }, { once: true });
       window.history.back();
-    }), GMID_PROJECT_ROUTE);
+    }), PIPELINE_PROJECT_ROUTE);
 
-    await expect(page).toHaveURL(url => url.pathname === GMID_PROJECT_ROUTE);
+    await expect(page).toHaveURL(url => url.pathname === PIPELINE_PROJECT_ROUTE);
     await settlePage(page);
-    await expect(page.getByRole("heading", { level: 1, name: /Op-Amp Sizing/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Pipeline SAR ADC/ })).toBeVisible();
     expect(await page.evaluate(() => window.__documentBoundaryMarker)).toBe("home");
 
     await page.goBack();
@@ -675,7 +675,7 @@ test.describe("global navigation", () => {
 
   test("the narrow header contains one accessible link home", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto(GMID_PROJECT_ROUTE);
+    await page.goto(PIPELINE_PROJECT_ROUTE);
     await settlePage(page);
     const header = page.getByRole("banner");
     await expect(header.locator("a, button")).toHaveText(["Vasu Gupta"]);
